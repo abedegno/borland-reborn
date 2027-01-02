@@ -79,7 +79,7 @@ It needs Borland C++ 3.0, Borland C++ 2.0 and Turbo C++ 1.01 in `../toolchains` 
 | The same files as in 2.0, so they are done | `GREP`, `TOUCH`, `EMSTEST`, `README.COM`, `TCREF`, `TD286INS`, `TDDEV`, `TDMAP`, `TDMEM`, `WINDEBUG.DLL`, two graphics drivers |
 | Near to 2.0: 75 to 100% of the instructions | `BGIOBJ` and four graphics drivers, `TDNMI`, `TDSTRIP`, `TLIB`, `TRIGRAPH`, `TD286`, `IMPLIB`, `TF386`, `TD386`, `TDH386.SYS`, `TRANCOPY`, the message filters, `TFREMOTE`, `TDREMOTE`, `TDINST`, `TFINST`, `TDWINST`, `TDRF`, `WRSETUP`, `PRJCNVT`, `TASM` |
 | Changed more: 50 to 75% | `PRJCFG`, `TD`, `TPROF`, `MAKER`, `TASMX`, `IMPDEF`, `TDUMP`, `WREMOTE`, `TDW`, `OBJXREF`, `TPROFW` |
-| The IDE, `BC` | 82% of its code is like sources that are here: the compiler of 3.0, 2.0's IDE and `TLINK`. [`bc/PLAN.md`](bc/PLAN.md) has the survey |
+| The IDE, `BC` | Not linked yet. 91% of its code has a source that compiles to the same bytes: the compiler, the editor, the debugger, the windows and the projects. The linker inside it is next. [`bc/PLAN.md`](bc/PLAN.md) has the state |
 | Changed very much: below 50% | `BCC`, `CPP`, `MAKE`, `TEMC`, `PRJ2MAK`, `INSTALL`, `IMPLIBW`, `THELP`, `DPMILOAD` |
 | New | `TCW` (the IDE for Windows), the resource workshop, `WINSIGHT`, `BWCC.DLL`, `H2ASH`, the DPMI host, the libraries as DLLs, and small Windows programs |
 | Not Borland's | `HC`, `RC`, `RCPP`, `WINSTUB` (Microsoft), `UNZIP` (PKWARE); all five are the same files as in 2.0 |

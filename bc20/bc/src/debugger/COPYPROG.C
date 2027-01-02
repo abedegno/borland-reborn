@@ -1,7 +1,11 @@
 /* target: seg104 */
 /* opts: -mm -p -Y -Z -d -y -B -DIDE */
+/* in 3.0: 74 at 1B53 */
+/* cc in 3.0: BC30 */
+/* opts in 3.0: -K -d -B */
 /* COPYPROG.C: the evaluator's way to the memory of the debugged program, and two small functions about a program that is gone */
 #include <dos.h>
+#include "NAMES30.H"
 #include "RTL.H"
 #include "DEBUGTAB.H"
 #include "INSPITEM.H"
@@ -19,10 +23,10 @@ void far forgetProgram(void)
 }
 
 /* copies N bytes from or to the program. What it should see as interrupt vectors is in programVectors[]; the protected-mode IDE,
-   BCX, does not look after that */
+   BCX, and 3.0 do not look after that */
 void far copyProgram(void far *to, void far *from, unsigned n)
 {
-#ifndef BCX
+#if !defined(BCX) && !defined(BC30)
 	unsigned at, part;
 
 	if (!(FP_OFF(from) & ~(VECTORS - 1)) && !(FP_SEG(from) & ~(VECTORS / 16 - 1))) {

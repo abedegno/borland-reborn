@@ -68,17 +68,27 @@ struct searchRecord {
 #define DC_FRAME	0x09		/* dialogColours: lines inside a list */
 #define TYPED		(-1)		/* keyOf(): a character */
 
+#ifdef BC30
+#define TEXT_AREA	far		/* 3.0 has the texts of this file in a data segment of their own */
+#define DRIVE_NAME_SIZE	3
+#define TYPED_DIRECTORY_SIZE 79
+#else
+#define TEXT_AREA
+#define DRIVE_NAME_SIZE	DRIVE_SIZE
+#define TYPED_DIRECTORY_SIZE PATH_SIZE
+#endif
+
 int compareFiles(void far *a, void far *b);
 static void near goToChosen(void);
 
-static char driveLetters[28] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";	/* listDrives() leaves only those that exist */
+static char TEXT_AREA driveLetters[28] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";	/* listDrives() leaves only those that exist */
 static int (far *fileOrder)(void far *a, void far *b) = compareFiles;
-static char dateFormat[] = " %s %u,%u";
+static char TEXT_AREA dateFormat[] = " %s %u,%u";
 static int wasInvalid = 0;		/* takePathName() has just put the old directory back */
 
 /* ---- the dialog that is open */
 static char *resultPath;		/* where the caller wants the name */
-static char enteredName[PATH_SIZE];	/* the text of the input field */
+static char TEXT_AREA enteredName[PATH_SIZE];	/* the text of the input field */
 static inputField far *inputWithFileName;	/* the input field */
 static listBox far *fileList;		/* the list of files, or 0 */
 static listBox far *dirList;		/* the tree, or 0 */
@@ -91,15 +101,15 @@ static int usedLast;			/* which control had the keys last */
 static int nameWrong;			/* the user has typed a directory that does not exist */
 
 /* ---- the name that was typed last, taken apart. What a new one leaves out comes from here */
-static char askedDriveName[DRIVE_SIZE];
-static char isDir[PATH_SIZE];
-static char givenNamePattern[NAME_SIZE];
-static char endingPattern[EXTENSION_SIZE];
+static char TEXT_AREA askedDriveName[DRIVE_NAME_SIZE];
+static char TEXT_AREA isDir[TYPED_DIRECTORY_SIZE];
+static char TEXT_AREA givenNamePattern[NAME_SIZE];
+static char TEXT_AREA endingPattern[EXTENSION_SIZE];
 static int typedBits;			/* HAS_ */
-static char standardName[NAME_SIZE];	/* when the user types only a directory */
-static char standardExt[EXTENSION_SIZE];
-static char shownDir[PATH_SIZE];	/* drive and directory, with a slash at the end */
-static char lastPath[PATH_SIZE];	/* what the lists were read with */
+static char TEXT_AREA standardName[NAME_SIZE];	/* when the user types only a directory */
+static char TEXT_AREA standardExt[EXTENSION_SIZE];
+static char TEXT_AREA shownDir[PATH_SIZE];	/* drive and directory, with a slash at the end */
+static char TEXT_AREA lastPath[PATH_SIZE];	/* what the lists were read with */
 
 /* ---- the lists */
 static unsigned fileRecords;		/* handle: the files, and behind them the directories */
@@ -121,7 +131,7 @@ static int rowsInWindow;
 static int numberShown;		/* as many have room */
 
 /* ---- the user types the beginning of a name in the list */
-static char soughtName[TITLE_SIZE];	/* it, filled up with question marks */
+static char TEXT_AREA soughtName[TITLE_SIZE];	/* it, filled up with question marks */
 static int letterCount;
 static int searchingGoesOn;		/* the last key was part of it */
 
@@ -135,6 +145,47 @@ static struct foundFile far * near directoryAt(int number)
 	return (struct foundFile far *)handleAddress(listedDirs) + number;
 }
 
+#ifdef BC30
+/* by DOS: makes DRIVE the current one, from 0 on; returns the number of drives */
+static int near useDrive(char drive)
+{
+	_DL = drive;
+	_AH = 0x0E;
+	DOS_CALL();
+	_AH = 0;
+	return _AX;
+}
+
+static int near driveInUse(void)
+{
+	_AH = 0x19;
+	DOS_CALL();
+	_AH = 0;
+	return _AX;
+}
+
+/* makes the list of the drives, with the bar on the current one; returns their number. A drive is there when DOS can
+   make it the current one */
+static int near listDrives(void)
+{
+	unsigned drive;
+	int before;
+	char letter[2];
+
+	letter[1] = driveLetters[0] = 0;
+	before = driveInUse();
+	for (drive = 0; drive <= 25; drive++) {
+		useDrive(drive);
+		if (driveInUse() == drive) {
+			letter[0] = drive + 'A';
+			joinText(driveLetters, letter);
+			if (*shownDir == letter[0]) directoryLineNumber = PANE(dirList)->current = textLength(driveLetters) + 1;
+		}
+	}
+	useDrive(before);
+	return textLength(driveLetters);
+}
+#else
 /* makes the list of the drives, with the bar on the current one; returns their number. A and B are always in it */
 static int near listDrives(void)
 {
@@ -154,6 +205,7 @@ static int near listDrives(void)
 	}
 	return textLength(driveLetters);
 }
+#endif
 
 /* the function of the tree: draws a line, which is indented as deep as the directory lies. Which button Enter presses
    depends on whether the tree has the keys. Gives nothing back, though the record of the list wants an int.
@@ -164,10 +216,10 @@ void listTreeLine(void far *list, int line, int event)
 	int i;
 	int last;			/* the line of the current directory, from 0 on */
 	int count;
+	register char *to;
 	char far *branch;
 	int how;
 	char text[PATH_SIZE];
-	register char *to;
 
 	for (to = text, i = PATH_SIZE; i != 0; i--) *to++ = ' ';
 	*to = 0;
@@ -192,9 +244,15 @@ void listTreeLine(void far *list, int line, int event)
 		}
 	}
 	if (drivesShown) {
+#ifdef BC30
+		char letter[2];
+
+		if (line) {
+#else
 		if (line) {
 			char letter[2];
 
+#endif
 			letter[1] = 0;
 			letter[0] = driveLetters[line - 1];
 			joinText(text, letter);
@@ -358,8 +416,24 @@ static int near findTyped(char *typed)
    From FILENAME.C's pathDrive to pathSuffix */
 static void near keepParts(register int parts)
 {
+#ifdef BC30
+	if (parts & HAS_DRIVE) {
+		if (!*pathDrive) *pathDrive = currentDrive() + 'A';	/* bug (read, not run): it is a letter already */
+		copyText(askedDriveName, pathDrive);
+	}
+	if (parts & HAS_DIRECTORY) {
+		if (!*pathDirectory) {
+			char current[PATH_SIZE];
+
+			currentDirectory(*askedDriveName, current);
+			splitPath(current, 0, pathDirectory, 0, 0);
+		}
+		copyText(isDir, pathDirectory);
+	}
+#else
 	if (parts & HAS_DRIVE) copyText(askedDriveName, pathDrive);
 	if (parts & HAS_DIRECTORY) copyText(isDir, pathDirectory);
+#endif
 	if (parts & HAS_NAME) copyText(givenNamePattern, pathName);
 	if (parts & HAS_EXTENSION) copyText(endingPattern, pathSuffix);
 }
@@ -404,10 +478,10 @@ static void near readDirectory(void)
 {
 	struct foundFile far *entry;
 	char next;
+	register char *name;
 	void far *oldDta;
 	char pattern[PATH_SIZE];
 	struct searchRecord dta;
-	register char *name;
 	register int directories;
 
 	joinInto(pattern, askedDriveName, isDir, "*", ".*");
@@ -416,14 +490,29 @@ static void near readDirectory(void)
 	directories = next = 0;
 	name = dta.found.name;
 	if (!CATCH_ERROR()) {
+#ifdef BC30
+		if (isDir[1]) {			/* all but the root have "..", whether DOS finds it or not */
+			dta.found.attributes = DIRECTORY;
+			copyText(dta.found.name, "..");
+			if (resizeHandle(fileRecords, (filesFound + 1) * sizeof(struct foundFile))) goto done;
+			RTL_MEMMOVE(fileAt(filesFound++), &dta.found, sizeof(struct foundFile));
+			directories++;
+		}
+#endif
 		while (FIND_FILE(pattern, next, DIRECTORY) == 0) {
 			next = 1;
 			if (dta.found.attributes & DIRECTORY) {
+#ifdef BC30
+				if (*name == '.') continue;
+#else
 				if (*name == '.' && name[1] != '.') continue;
+#endif
 				if (resizeHandle(fileRecords, (filesFound + 1) * sizeof(struct foundFile))) break;
 				RTL_MEMMOVE(fileAt(filesFound++), &dta.found, sizeof(struct foundFile));
 				directories++;
+#ifndef BC30
 				if (*name == '.') continue;
+#endif
 				if (resizeHandle(listedDirs, (numberInTree + 1) * sizeof(struct foundFile))) break;
 				entry = directoryAt(numberInTree++);
 				RTL_MEMMOVE(entry, &dta.found, sizeof(struct foundFile));
@@ -433,6 +522,9 @@ static void near readDirectory(void)
 			}
 		}
 	}
+#ifdef BC30
+done:
+#endif
 	directoriesAt = filesFound - directories;
 	SET_DTA(oldDta);
 	catchDepth--;
@@ -442,12 +534,12 @@ static void near readDirectory(void)
    drives A and B, where the disk can be another one. Returns filesFound */
 static int near readLists(void)
 {
+	register char *end;
+	register char *part;
 	struct foundFile far *entry;
 	caption far *title;
 	listPane far *tree;
 	char path[PATH_SIZE];
-	register char *end;
-	register char *part;
 
 	if (!(typedBits & IS_COMPLETE)) {
 		showFatal(invalidDirectory, 0L);
@@ -485,7 +577,7 @@ static int near readLists(void)
 				}
 				if (fileList) PANE(fileList)->count = filesFound;
 				if (filesFound > 0)
-					sortRecords(filesFound, (void far *)((unsigned long)fileRecords << 16), sizeof(struct foundFile), fileOrder);
+					sortRecords(filesFound, ADDRESS(fileRecords, 0), sizeof(struct foundFile), fileOrder);
 			}
 		}
 done:
@@ -538,13 +630,13 @@ void copyFileName(char *to)
 /* draws one file. EVENT, here and below: CD_ */
 static void near drawFile(int number, int event)
 {
+	register char *to;
 	int i;
 	int left, right, row;
 	int isDirectory;
 	char far *name;
 	char colour;
 	char cells[COLUMN_WIDTH * 2];	/* character and colour in turn */
-	register char *to;
 
 	if (filesFound == 0) event = CD_DISABLED;
 	switch (event & CD_KIND) {
@@ -764,8 +856,8 @@ static void near toNextPage(void)
    with it; a character for which there is none is taken away again */
 static int near searchFile(int meaning, int key)
 {
-	int found;
 	register char *end;
+	int found;
 	register int left;
 
 	searchingGoesOn++;
@@ -783,8 +875,7 @@ static int near searchFile(int meaning, int key)
 		/* fall through */
 	case BACKSPACE:
 		if (letterCount) {
-			letterCount--;
-			if (*(end = soughtName + letterCount) == '.') {
+			if (*(end = soughtName + --letterCount) == '.') {
 				left = NAME_LETTERS - (end - soughtName);
 				while (left--) *end++ = '?';
 				copyText(end, ".???");
@@ -1014,11 +1105,21 @@ static int near beginName(char *to, register char *from, REGISTER_20 char *usual
 	emptyLists();
 	if (!CATCH_ERROR()) {
 		if (usual) {
+#ifdef BC30
+			typedBits = splitPath(usual, pathDrive, pathDirectory, standardName, standardExt);
+#else
 			typedBits = splitPath(usual, 0, 0, standardName, standardExt);
+#endif
 			if (!(typedBits & HAS_NAME)) copyText(standardName, "*");
 			if (!(typedBits & HAS_EXTENSION)) copyText(standardExt, dottedExtension);
+#ifdef BC30
+			if (typedBits & (HAS_DRIVE | HAS_DIRECTORY)) joinInto(shownDir, pathDrive, pathDirectory, 0, 0);
+			else currentDirectory(0, shownDir);
+		} else currentDirectory(0, shownDir);
+#else
 		}
 		currentDirectory(0, shownDir);
+#endif
 		if (from) copyText(resultPath, from);
 		copyText(enteredName, resultPath);
 		typedBits = completeName(enteredName, shownDir, standardName, standardExt);
@@ -1143,7 +1244,14 @@ static void near takeTyped(void)
 /* the input field: when it is left for a control other than Help, the name counts */
 int checkFile(void far *field, register int key, int event)
 {
+#ifdef BC30
+	int wasWrong;
+
+#endif
 	if (event & CD_END) {
+#ifdef BC30
+		wasWrong = nameWrong;
+#endif
 		nameWrong = 0;
 		usedLast = NAME_USED;
 		if (CATCH_ERROR()) {
@@ -1171,6 +1279,9 @@ int checkFile(void far *field, register int key, int event)
 					takeTyped();
 					break;
 				}
+#ifdef BC30
+				if (wasWrong) break;
+#endif
 			}
 			break;
 		}
@@ -1189,6 +1300,57 @@ int checkFile(void far *field, register int key, int event)
 }
 
 /* Enter in the tree: goes to the directory or drive under the bar, or shows the drives. 0 when nothing has changed */
+#ifdef BC30
+/* In 3.0 the drives stay when the one that was chosen cannot be read.
+   bug (read, not run): for the line of the current directory the result is what was on the stack */
+int enterTreeLine(void)
+{
+	listPane far *tree;
+	int changed;
+	int count;
+	register int line;
+	register int i;
+
+	splitPath(enteredName, 0, 0, pathName, pathSuffix);
+	keepParts(HAS_NAME | HAS_EXTENSION);
+	tree = farAddress(dirList);
+	if ((line = tree->current) == 1) {
+		if (!drivesShown) keptTreeLine = directoryLineNumber;
+		changed = 1;
+showDrives:
+		count = listDrives() + 1;
+		tree = farAddress(dirList);
+		tree->count = count;
+		tree->top = 0;
+		drivesShown = 1;
+	} else if (drivesShown || line != directoryLineNumber) {
+		if (line--) {
+			if (CATCH_ERROR()) {
+				catchDepth--;
+				changed = 0;
+				goto showDrives;
+			}
+			if (drivesShown) {
+				currentDirectory(driveLetters[line - 1], shownDir);
+				tree = farAddress(dirList);
+				tree->current = directoryLineNumber = keptTreeLine;
+				tree->count = numberInTree;
+			} else {
+				STRING_COPY(shownDir, directoryAt(1)->name);
+				for (i = 2; i <= line; i++)
+					if (directoryLineNumber - 1 >= i || i == line)
+						STRING_APPEND(STRING_APPEND(shownDir, directoryAt(i)->name), &slash);
+			}
+			keepParts(splitPath(shownDir, pathDrive, pathDirectory, 0, 0));
+			readLists();
+			drivesShown = 0;
+			catchDepth--;
+		}
+		changed = 1;
+	}
+	return changed;
+}
+#else
 int enterTreeLine(void)
 {
 	listPane far *tree;
@@ -1239,6 +1401,7 @@ int enterTreeLine(void)
 	}
 	return 0;
 }
+#endif
 
 /* what all buttons but Cancel do first. The dialog ends only when a file is chosen; then this gives FILE_REPLACE, and
    else 0: a directory or a pattern has been read */
@@ -1262,9 +1425,15 @@ int obeyChoice(void)
 		return FILE_REPLACE;
 	default:
 		if (filesFound) {
+#ifdef BC30
+			splitName(lastPath);
+#endif
 			keepParts(HAS_NAME | HAS_EXTENSION);
 			if (fileAt(currentEntry)->attributes & DIRECTORY) {
 				STRING_APPEND(STRING_COPY(pathDirectory, fileAt(currentEntry)->name), &slash);
+#ifdef BC30
+				joinParts(shownDir, HAS_DRIVE | HAS_DIRECTORY);
+#endif
 				wholeDirectory(0, pathDirectory, shownDir);
 				keepParts(HAS_DIRECTORY);
 				joinParts(shownDir, HAS_DRIVE | HAS_DIRECTORY);

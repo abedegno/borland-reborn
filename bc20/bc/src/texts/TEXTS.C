@@ -56,6 +56,9 @@ const char cannotRunWindows[] = "Can't run a Windows EXE file";
 const char pathNotFound[] = "Path not found";
 const char sourceModifiedAsk[] = "\nSource modified, rebuild?";
 const char symbolNotFound[] = "Symbol not found";
+#ifdef BC30
+const char nothingToCompile[] = "The highlighted selection cannot be compiled";
+#endif
 const char watchTitle[] = " Watch ";
 const char messageTitle[] = " Message ";
 const char outputTitle[] = " Output ";
@@ -94,6 +97,9 @@ const char changedOverwriteAsk[] = "Date/time of disk file has changed.\nOverwri
 #endif
 const char configSaveError[] = "Error saving configuration";
 const char notSavedAsk[] = "\nnot saved.  Save?";
+#ifdef BC30
+const char notesNotSavedAsk[] = "Project notes not saved.\nSave project?";
+#endif
 #ifdef TC101
 const char changedReloadAsk[] = "\nis updated on disk. Reload?";
 #else
@@ -124,7 +130,13 @@ const char cLibrary[] = "Cx.LIB";
 const char startupObject[] = "C0x.OBJ";
 #else
 const char mathLibrary[] = "MATH%c.LIB";
+#ifdef BC30
+const char windowsMathLibrary[] = "MATHW%c.LIB";
+#endif
 const char cLibrary[] = "C%c.LIB";
+#ifdef BC30
+const char runTimeDll[] = "CRTLDLL.LIB";		/* the import library of the run-time library as a DLL */
+#endif
 const char startupObject[] = "C0%c.OBJ";
 #endif		/* start-up modules: usual, F (inferred: all segments in _TEXT), Windows, DLL */
 #ifdef TC101
@@ -139,10 +151,21 @@ const char importLibrary[] = "IMPORT.LIB";
 const char fullStartupObject[] = "C0F%c.OBJ";
 const char windowsStartupObject[] = "C0W%c.OBJ";
 const char dllStartupObject[] = "C0D%c.OBJ";
+#ifdef BC30
+const char windowsLibrary[] = "CW%c.LIB";
+#else
 const char windowsLibrary[] = "CWIN%c.LIB";
+#endif
 const char importLibrary[] = "IMPORT.LIB";
 #endif
 const char overlayLibrary[] = "OVERLAY.LIB";
+#ifdef BC30
+const char classLibrary[] = "TCLASS%c.LIB";		/* the container classes */
+const char classDll[] = "TCLASDLL.LIB";
+const char turboVisionLibrary[] = "TV.LIB";
+const char objectWindowsLibrary[] = "OWLW%c.LIB";
+const char objectWindowsDll[] = "OWL.LIB";
+#endif
 const char transferOutputTitle[] = " Transfer Output";
 const char projectNotesTitle[] = " Project Notes";
 const char clipboardTitle[] = " Clipboard";

@@ -15,7 +15,13 @@ _DATA	segment
 editorWindow	dd	?		; the window of the call: offset and handle of its record
 editData	dd	?		; the word that has the segment of its data, see EDIT.INC
 errorFrame	dw	?		; BP of CallEditor, for EK_ERROR
+ifdef	BC30
+	public	paintUntil
+paintUntil	dd	?		; clock ticks, for EDITSHOW.ASM: until then a key that waits stops the painting
+		dw	?
+else
 		dw	3 dup (?)	; to a full paragraph; nothing uses them
+endif
 	extrn	NOMEMORYMODE:word
 _DATA	ends
 
@@ -38,6 +44,8 @@ endif
 ; what the first bytes mean is not known; no code of the IDE reads them
 ifdef	TC101
 editorMark	db	'$*$*$*', 1, 13, 1, 1, 'TEDIT', 0
+elseifdef	BC30
+editorMark	db	'$*$*$*', 1, 'l', 1, 1, 'TEDIT', 0
 else
 editorMark	db	'$*$*$*', 1, '@', 1, 1, 'TEDIT', 0
 endif
@@ -60,16 +68,23 @@ _CallEditor	proc	far
 	push	word ptr editData
 	push	si
 	push	di
+ifdef	BC30
+	FAR_POINTER	ax, [bp+6]
+	mov	word ptr editorWindow+2, dx
+	mov	word ptr editorWindow, ax
+	push	ax
+	push	dx
+else
 	les	ax, [bp+6]
 	mov	word ptr editorWindow+2, es
 	mov	word ptr editorWindow, ax
 	push	ax
 	push	es
+endif
 	call	HANDLEADDRESS
 	mov	es, dx
 	pop	si
-	les	bx, es:[si].edit
-	mov	dx, es
+	FAR_POINTER	bx, es:[si].edit
 	test	dx, dx
 	je	@@newText
 	jmp	@@haveText
@@ -106,10 +121,16 @@ _CallEditor	proc	far
 	pop	bx
 	pop	dx
 	mov	es, dx
+ifdef	BC30
+	IS_PRESENT	<word ptr es:[bx]>
+	je	@@noMemory
+	mov	es, es:[bx]
+else
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	jbe	@@noMemory
 	mov	es, ax
+endif
 	xor	di, di
 	push	di
 	xor	ax, ax
@@ -146,12 +167,20 @@ _CallEditor	proc	far
 	call	HANDLEADDRESS
 	mov	si, word ptr editorWindow
 	les	bx, editData
+ifdef	BC30
+	IS_PRESENT	<word ptr es:[bx]>
+	jne	@@inMemory
+	jmp	@@noMemory
+@@inMemory:
+	mov	es, es:[bx]
+else
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@inMemory
 	jmp	@@noMemory
 @@inMemory:
 	mov	es, ax
+endif
 	sub	di, di
 	mov	ds, dx
 	assume	ds:nothing
@@ -265,11 +294,19 @@ endif
 	push	ss
 	pop	ds
 	assume	ds:DGROUP
+ifdef	BC30
+	mov	ax, word ptr editData+2
+	mov	di, word ptr editData
+	test	ax, ax
+	je	@@unlocked
+	push	ax
+else
 	les	di, editData
 	mov	ax, es
 	test	ax, ax
 	je	@@unlocked
 	push	es
+endif
 	push	di
 	call	HEAP_MODE_SET_BIT5
 @@unlocked:

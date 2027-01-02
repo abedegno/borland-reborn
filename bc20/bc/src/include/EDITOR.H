@@ -29,16 +29,15 @@ struct editorWindow {
 	int flags;			/* BLOCK_HIDDEN and the other options */
 	int tabSize;
 	unsigned far *text;		/* the word that has the segment of its struct editorText */
-#ifdef BC30
-	char repaintFrom, repaintTo, rowLength[52];	/* inferred: the record is 2 bytes longer before CORNER */
-#else
 	char repaintFrom, repaintTo, rowLength[50];
-#endif
 #ifdef TC101
 	int restoreLength;		/* for ED_RESTORE_LINE */
 	unsigned far *restoreText;
 #endif
 	void far *errorRoutine;
+#ifdef BC30
+	int macroPlace;			/* not 0: a macro has given the IDE a command, and goes on with ED_CONTINUE_MACRO */
+#endif
 	struct textPlace corner, cursor;	/* corner: what the window shows at the top left */
 	struct textPlace previous;		/* ED_MOVE_TO_PREV_POS goes there */
 	struct textPlace blockStart, blockEnd;
@@ -58,6 +57,8 @@ struct editorText {
 	int foundColumn;		/* the other end of what ED_SEARCH has found; NOTHING_FOUND */
 #ifdef TC101
 	char alsoUnused[12];
+#elif defined(BC30)
+	char alsoUnused[18];
 #else
 	char alsoUnused[20];
 #endif
@@ -82,8 +83,13 @@ extern int cdecl CallEditor(windowHandle window, int command, ...);	/* the ED_ c
 #define KEEP_PLACES	0x0080
 #define OPTIMAL_FILL	0x0100
 #define CURSOR_IN_TABS	0x0200
+#define NO_UNDO		0x0040
 #define GROUP_UNDO	0x0400
 #define REPLACE_BLOCK	0x1000
+#ifdef BC30
+#define OVERWRITE_BLOCK	0x2000
+#define SHOW_SYNTAX	0x4000		/* nothing sets it */
+#endif
 /* editorWindow.redraw */
 #define DRAW_LINE	4
 #define DRAW_ANY	0x3C		/* this one and the others that draw */
@@ -108,6 +114,9 @@ extern void cutSelectedText(windowHandle window);	/* Edit|Cut */
 extern void lineNumberDialog(windowHandle window);	/* Search|Go to line number */
 extern void copyPart(windowHandle window);		/* Edit|Copy */
 extern void makeEditorRecord(windowHandle far *window);	/* a new one, without a text */
+#ifdef BC30
+extern int askSavingNotes(void);			/* the notes have changed, and the user wants to save them */
+#endif
 extern int saveEditorsTexts(int all);			/* 0: asks for each file; gives 0 when the user cancels */
 extern int writeTextPart(int file, void far *from, unsigned size);
 extern void dropTextWindow(windowHandle window);
@@ -119,7 +128,11 @@ extern int writeEditorFile(windowHandle window, char *name);	/* 0, or WRITE_ */
 #define WRITE_CLOSE	3		/* for closing it; writeEditorFile() never gives this */
 extern void writeEditorTitle(windowHandle window, char colour);
 extern char *whichFile(windowHandle window);		/* its name, in a buffer of EDITWIN.C */
+#ifdef BC30
+extern int runKey(windowHandle window, unsigned *place, int editorKey, int key);
+#else
 extern int runKey(windowHandle window, unsigned *place, int key);
+#endif
 extern void startNotes(int load);			/* the project's notes, empty or from movedBlockText */
 extern void clearChanged(windowHandle window);		/* the text counts as saved */
 extern void showScrolled(windowHandle window);		/* after corner has changed */

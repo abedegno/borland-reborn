@@ -2,6 +2,426 @@
 #ifndef HELPNUMS_H
 #define HELPNUMS_H
 
+/* 3.0 has the same topics and new ones, and other numbers. They were found with the hints that stand beside them in the menus and dialogs; (inferred): from
+   the numbers around them */
+#ifdef BC30
+#define HC_NO_TOPIC                     399
+#define HC_IN_WINDOW                    400
+#define HC_EDITOR_WINDOW                402
+#define HC_WATCH_WINDOW                 403
+#define HC_OUTPUT_WINDOW                404
+#define HC_MESSAGE_WINDOW               405
+#define HC_PROGRESS_WINDOW              406
+#define HC_INSPECTOR_WINDOW             407
+#define HC_REGISTER_WINDOW              408
+#define HC_PROJECT_WINDOW               409
+#define HC_COMPILER_MESSAGE             0	/* and the number of the message; likewise the next two */
+#define HC_LIBRARIAN_MESSAGE            1030
+#define HC_LINKER_MESSAGE               945
+#define HC_SYSTEM                       410
+#define HC_FILE_MENU                    411
+#define HC_EDIT_MENU                    412
+#define HC_SEARCH_MENU                  413
+#define HC_RUN_MENU                     414
+#define HC_COMPILE_MENU                 415
+#define HC_DEBUG_MENU                   416
+#define HC_PROJECT_MENU                 417
+#define HC_OPTIONS_MENU                 418
+#define HC_HELP_MENU                    420
+#define HC_ABOUT                        421
+#define HC_CLEAR_DESKTOP                422	/* (inferred) */
+#define HC_REPAINT_DESKTOP              423
+#define HC_TRANSFER_TO                  424
+#define HC_OPEN                         425
+#define HC_NEW                          426
+#define HC_SAVE                         427	/* (inferred) */
+#define HC_SAVE_AS                      428	/* (inferred) */
+#define HC_SAVE_ALL                     429
+#define HC_CHANGE_DIR                   430	/* (inferred) */
+#define HC_PRINT                        431
+#define HC_GET_INFO                     432	/* (inferred) */
+#define HC_DOS_SHELL                    433
+#define HC_QUIT                         434
+#define HC_UNDO                         435
+#define HC_CUT                          436
+#define HC_COPY                         437
+#define HC_PASTE                        438
+#define HC_COPY_EXAMPLE                 439
+#define HC_SHOW_CLIPBOARD               440
+#define HC_CLEAR                        441
+#define HC_REDO                         442
+#define HC_FIND                         443
+#define HC_REPLACE                      444
+#define HC_SEARCH_AGAIN                 445
+#define HC_GO_TO_LINE_NUMBER            446	/* (inferred) */
+#define HC_PREVIOUS_ERROR               447	/* (inferred) */
+#define HC_NEXT_ERROR                   448	/* (inferred) */
+#define HC_LOCATE_FUNCTION              449
+#define HC_RUN                          450	/* (inferred) */
+#define HC_PROGRAM_RESET                451	/* (inferred) */
+#define HC_GO_TO_CURSOR                 452	/* (inferred) */
+#define HC_TRACE_INTO                   453	/* (inferred) */
+#define HC_STEP_OVER                    454	/* (inferred) */
+#define HC_ARGUMENTS                    455
+#define HC_COMPILE_TO_OBJ               456	/* (inferred) */
+#define HC_MAKE_EXE_FILE                457	/* (inferred) */
+#define HC_LINK_EXE_FILE                458	/* (inferred) */
+#define HC_BUILD_ALL                    459
+#define HC_REMOVE_MESSAGES              460
+#define HC_INSPECT                      461	/* (inferred) */
+#define HC_EVALUATE_MODIFY              462
+#define HC_CALL_STACK                   463
+#define HC_WATCHES                      464
+#define HC_TOGGLE_BREAKPOINT            465
+#define HC_BREAKPOINTS                  466	/* (inferred) */
+#define HC_ADD_WATCH                    467
+#define HC_DELETE_WATCH                 468
+#define HC_EDIT_WATCH                   469
+#define HC_REMOVE_ALL_WATCHES           470
+#define HC_OPEN_PROJECT                 471
+#define HC_CLOSE_PROJECT                472
+#define HC_ADD_ITEM                     473
+#define HC_DELETE_ITEM                  474
+#define HC_LOCAL_OPTIONS                475	/* (inferred) */
+#define HC_INCLUDE_FILES                476	/* (inferred) */
+#define HC_ADD_ITEM_ADD                 477
+#define HC_ADD_ITEM_DONE                478
+#define HC_FULL_MENUS                   479	/* (inferred) */
+#define HC_COMPILER                     480
+#define HC_TRANSFER                     481
+#define HC_MAKE                         482
+#define HC_LINKER                       483
+#define HC_DEBUGGER                     485
+#define HC_DIRECTORIES                  486
+#define HC_ENVIRONMENT                  487
+#define HC_SAVE_OPTIONS                 488
+#define HC_WINDOW_MENU                  419
+#define HC_APPLICATION                  484	/* (inferred) */
+#define HC_CODE_GENERATION              489
+#define HC_CPP_OPTIONS                  490
+#define HC_OPTIMIZATIONS                491
+#define HC_SOURCE                       492
+#define HC_MESSAGES                     493
+#define HC_NAMES                        494
+#define HC_ENTRY_EXIT_CODE              495
+#define HC_PREFERENCES                  496
+#define HC_EDITOR                       497
+#define HC_MOUSE                        498
+#define HC_DESKTOP                      499
+#define HC_SIZE_MOVE                    502
+#define HC_ZOOM                         503
+#define HC_TILE                         504	/* (inferred) */
+#define HC_CASCADE                      505	/* (inferred) */
+#define HC_NEXT                         506
+#define HC_CLOSE                        507
+#define HC_MESSAGE                      508
+#define HC_OUTPUT                       509
+#define HC_WATCH                        510
+#define HC_USER_SCREEN                  511
+#define HC_REGISTER                     512
+#define HC_PROJECT                      513
+#define HC_PROJECT_NOTES                514
+#define HC_LIST                         515
+#define HC_CONTENTS                     516
+#define HC_INDEX                        517
+#define HC_TOPIC_SEARCH                 518
+#define HC_PREVIOUS_TOPIC               519
+#define HC_HELP_ON_HELP                 520
+#define HC_HISTORY_LISTS                904
+#define HC_CLIPBOARD                    905
+#define HC_WATCH_EXPRESSIONS            906
+#define HC_DESKTOP_BREAKPOINTS          907
+#define HC_OK                           522
+#define HC_CANCEL                       523
+#define HC_MESSAGE_OK                   524
+#define HC_PROLOG_HELP                  525	/* (inferred) */
+#define HC_APPLICATION_HELP             526	/* (inferred) */
+#define HC_FILE_NAME                    527
+#define HC_OPEN_FILE_HELP               528	/* (inferred) */
+#define HC_FILE_LIST                    529
+#define HC_OPEN_FILE_OPEN               530	/* (inferred) */
+#define HC_OPEN_FILE_REPLACE            531	/* (inferred) */
+#define HC_DOS_STANDARD                 532
+#define HC_DOS_OVERLAY                  533
+#define HC_WINDOWS_APP                  534
+#define HC_WINDOWS_DLL                  535
+#define HC_YES                          536
+#define HC_NO                           537
+#define HC_RETRY                        538
+#define HC_ENTER                        539
+#define HC_PROLOG_DOS                   540
+#define HC_PROLOG_DOS_OVERLAY           540	/* (inferred) */
+#define HC_PROLOG_WINDOWS_ALL           540
+#define HC_PROLOG_DLL_ALL               540
+#define HC_PROLOG_WINDOWS_EXPORTED      540
+#define HC_PROLOG_WINDOWS_SMART         540
+#define HC_PROLOG_DLL_EXPORTED          540
+#define HC_ABOUT_OK                     541
+#define HC_PROGRAM_PARAMETERS           542
+#define HC_PARAMETERS_HELP              543	/* (inferred) */
+#define HC_DIRECTORY_TREE_LIST          544
+#define HC_CHANGE_DIR_OK                545
+#define HC_CHANGE_DIR_HELP              548	/* (inferred) */
+#define HC_INFORMATION_HELP             554	/* (inferred) */
+#define HC_TEXT_TO_FIND                 555
+#define HC_CASE_SENSITIVE               556
+#define HC_WHOLE_WORDS_ONLY             557
+#define HC_REGULAR_EXPRESSION           558
+#define HC_DIRECTION                    559
+#define HC_SCOPE                        560
+#define HC_ORIGIN                       561
+#define HC_FIND_HELP                    562	/* (inferred) */
+#define HC_NEW_TEXT                     563
+#define HC_PROMPT_ON_REPLACE            564
+#define HC_REPLACE_OK                   565
+#define HC_REPLACE_HELP                 566	/* (inferred) */
+#define HC_ENTER_NEW_LINE_NUMBER        567
+#define HC_GO_TO_LINE_HELP              568
+#define HC_FUNCTION_NAME                569
+#define HC_LOCATE_HELP                  570	/* (inferred) */
+#define HC_PROGRAM_ARGUMENTS            571
+#define HC_ARGUMENTS_HELP               572
+#define HC_INSPECT_OBJECT               573
+#define HC_INSPECT_HELP                 574	/* (inferred) */
+#define HC_MODIFY_NEW_VALUE             575
+#define HC_MODIFY_HELP                  576	/* (inferred) */
+#define HC_STARTING_INDEX               577
+#define HC_COUNT                        578
+#define HC_RANGE_HELP                   579	/* (inferred) */
+#define HC_EXPRESSION                   580
+#define HC_RESULT                       581
+#define HC_EVALUATE_NEW_VALUE           582
+#define HC_EVALUATE                     583
+#define HC_MODIFY_EXPRESSION            584
+#define HC_EVALUATE_HELP                585	/* (inferred) */
+#define HC_CALL_STACK_LIST              586
+#define HC_CALL_STACK_HELP              587	/* (inferred) */
+#define HC_WATCH_EXPRESSION             588	/* (inferred) */
+#define HC_WATCH_NEW_EXPRESSION         589	/* (inferred) */
+#define HC_WATCH_HELP                   590	/* (inferred) */
+#define HC_EDIT_WATCH_HELP              591	/* (inferred) */
+#define HC_BREAKPOINT_LIST              592
+#define HC_BREAKPOINTS_EDIT             593
+#define HC_BREAKPOINTS_DELETE           594
+#define HC_BREAKPOINTS_VIEW             595
+#define HC_AT                           596
+#define HC_BREAKPOINTS_HELP             597	/* (inferred) */
+#define HC_CONDITION                    598
+#define HC_PASS_COUNT                   599
+#define HC_BREAK_FILE                   600
+#define HC_BREAK_LINE                   601
+#define HC_BREAK_EDIT_MODIFY            602
+#define HC_BREAK_EDIT_NEW               603
+#define HC_BREAK_EDIT_HELP              604	/* (inferred) */
+#define HC_SYMBOL_NAME                  605
+#define HC_BREAK_AT_HELP                606	/* (inferred) */
+#define HC_COMMAND_LINE_OPTIONS         607
+#define HC_OUTPUT_PATH                  608
+#define HC_PROJECT_FILE_TRANSLATORS_LIST 609
+#define HC_OVERLAY_THIS_MODULE          610	/* (inferred) */
+#define HC_EXCLUDE_DEBUG_INFORMATION    611	/* (inferred) */
+#define HC_EXCLUDE_FROM_LINK            612	/* (inferred) */
+#define HC_LOCAL_OPTIONS_HELP           613	/* (inferred) */
+#define HC_INCLUDE_FILES_LIST           614
+#define HC_INCLUDES_VIEW                615
+#define HC_INCLUDES_HELP                616	/* (inferred) */
+#define HC_OVERLAY_CODE                 617	/* (inferred) */
+#define HC_WORD_ALIGNMENT               618
+#define HC_MERGE_STRINGS                619
+#define HC_UNSIGNED_CHARACTERS          620
+#define HC_STANDARD_STACK_FRAME         621
+#define HC_TEST_STACK_OVERFLOW          622
+#define HC_MODEL_TINY                   623
+#define HC_MODEL_SMALL                  624
+#define HC_MODEL_MEDIUM                 625
+#define HC_MODEL_COMPACT                626
+#define HC_MODEL_LARGE                  627
+#define HC_MODEL_HUGE                   628
+#define HC_DEFINES                      629
+#define HC_CODE_GEN_MORE                630
+#define HC_CODE_GEN_HELP                631	/* (inferred) */
+#define HC_SHORT_CODE_GEN_HELP          632	/* (inferred) */
+#define HC_FLOATING_POINT               633
+#define HC_CALLING_CONVENTION           637
+#define HC_INSTRUCTION_SET              640
+#define HC_AUTOMATIC_FAR_DATA           643
+#define HC_SS_ALWAYS_DS                 644	/* (inferred) */
+#define HC_GENERATE_UNDERBARS           645
+#define HC_LINE_NUMBERS_DEBUG_INFO      646
+#define HC_DEBUG_INFO_IN_OBJS           647
+#define HC_TREAT_ENUMS_AS_INTS          648
+#define HC_FAST_FLOATING_POINT          649	/* (inferred) */
+#define HC_SS_NEVER_DS                  650	/* (inferred) */
+#define HC_MORE_CODE_HELP               651	/* (inferred) */
+#define HC_PRE_COMPILED_HEADERS         652
+#define HC_SS_BY_MODEL                  653
+#define HC_GENERATE_COMDEFS             654
+#define HC_FAST_HUGE_POINTERS           655
+#define HC_FAR_DATA_THRESHOLD           656
+#define HC_CPP_VIRTUAL_TABLES           657
+#define HC_USE_CPP_COMPILER             661
+#define HC_OUT_LINE_INLINE_FUNCTIONS    663
+#define HC_CPP_HELP                     664
+#define HC_FAR_VIRTUAL_TABLES           665
+#define HC_REGISTER_OPTIMIZATION        667
+#define HC_JUMP_OPTIMIZATION            668
+#define HC_REGISTER_VARIABLES           701
+#define HC_OPTIMIZE_FOR                 702
+#define HC_OPTIMIZE_HELP                704
+#define HC_NESTED_COMMENTS              705
+#define HC_KEYWORDS                     706
+#define HC_IDENTIFIER_LENGTH            710
+#define HC_SOURCE_HELP                  711
+#define HC_ERRORS_STOP_AFTER            712
+#define HC_WARNINGS_STOP_AFTER          713
+#define HC_DISPLAY_WARNINGS             715
+#define HC_PORTABILITY                  719
+#define HC_ANSI_VIOLATIONS              720
+#define HC_CPP_WARNINGS                 721
+#define HC_FREQUENT_ERRORS              722
+#define HC_SHORT_MESSAGES_HELP          723	/* (inferred) */
+#define HC_MESSAGES_HELP                724	/* (inferred) */
+#define HC_PORTABILITY_HELP             731	/* (inferred) */
+#define HC_ANSI_MORE                    726	/* (inferred) */
+#define HC_ANSI_HELP                    739	/* (inferred) */
+#define HC_MORE_ANSI_HELP               728	/* (inferred) */
+#define HC_CPP_WARNINGS_HELP            763	/* (inferred) */
+#define HC_FREQUENT_MORE                771
+#define HC_FREQUENT_HELP                772	/* (inferred) */
+#define HC_MORE_FREQUENT_HELP           773	/* (inferred) */
+#define HC_NAME_OF_SEGMENT              785
+#define HC_TRANSFER_EDIT                798
+#define HC_TRANSFER_DELETE              799
+#define HC_TRANSFER_HELP                800
+#define HC_PROGRAM_TITLES_LIST          801
+#define HC_PROGRAM_TITLE                802
+#define HC_PROGRAM_PATH                 803
+#define HC_COMMAND_LINE                 804
+#define HC_HOT_KEY                      805
+#define HC_TRANSFER_EDIT_NEW            806
+#define HC_TRANSFER_EDIT_MODIFY         807
+#define HC_TRANSFER_EDIT_HELP           808
+#define HC_TRANSLATOR                   809
+#define HC_BREAK_MAKE_ON                810
+#define HC_GENERATE_IMPORT_LIBRARY      814
+#define HC_CHECK_AUTO_DEPENDENCIES      820
+#define HC_MAKE_HELP                    821
+#define HC_MAP_FILE                     822
+#define HC_INITIALIZE_SEGMENTS          826
+#define HC_DEFAULT_LIBRARIES            827
+#define HC_GRAPHICS_LIBRARY             832
+#define HC_WARN_DUPLICATE_SYMBOLS       828
+#define HC_NO_STACK_WARNING             829
+#define HC_CASE_SENSITIVE_LINK          830
+#define HC_CASE_SENSITIVE_EXPORTS       831
+#define HC_LINKER_HELP                  843
+#define HC_PACK_CODE_SEGMENTS           844
+#define HC_CODE_PACK_SIZE               845
+#define HC_SOURCE_DEBUGGING             853
+#define HC_SEGMENT_ALIGNMENT            846
+#define HC_DISPLAY_SWAPPING             856
+#define HC_SHOW_INHERITED               859
+#define HC_SHOW_METHODS                 860
+#define HC_SHOW_DECIMAL                 861
+#define HC_PROGRAM_HEAP_SIZE            864
+#define HC_DEBUGGER_HELP                865
+#define HC_INCLUDE_DIRECTORIES          866
+#define HC_LIBRARY_DIRECTORIES          867
+#define HC_OUTPUT_DIRECTORY             868
+#define HC_DIRECTORIES_HELP             869
+#define HC_SCREEN_SIZE                  871
+#define HC_EDITOR_FILES                 873
+#define HC_PREFERENCES_ENVIRONMENT      874
+#define HC_PREFERENCES_DESKTOP          875
+#define HC_PREFERENCES_PROJECT          876
+#define HC_SOURCE_TRACKING              877
+#define HC_SAVE_OLD_MESSAGES            884
+#define HC_PREFERENCES_HELP             885
+#define HC_SHORT_PREFERENCES_HELP       886	/* (inferred) */
+#define HC_CREATE_BACKUP_FILES          887
+#define HC_INSERT_MODE                  888
+#define HC_AUTOINDENT_MODE              889
+#define HC_USE_TAB_CHARACTER            890
+#define HC_OPTIMAL_FILL                 891
+#define HC_BACKSPACE_UNINDENTS          892
+#define HC_CURSOR_THROUGH_TABS          893
+#define HC_TAB_SIZE                     897
+#define HC_DEFAULT_EXTENSION            898
+#define HC_EDITOR_HELP                  899
+#define HC_GROUP_UNDO                   894
+#define HC_PERSISTENT_BLOCKS            895
+#define HC_RIGHT_MOUSE_BUTTON           900
+#define HC_MOUSE_DOUBLE_CLICK_LIST      901
+#define HC_REVERSE_MOUSE_BUTTONS        902
+#define HC_MOUSE_HELP                   903
+#define HC_DESKTOP_HELP                 908
+#define HC_SAVE_OPTIONS_ENVIRONMENT     928
+#define HC_SAVE_OPTIONS_DESKTOP         929
+#define HC_SAVE_OPTIONS_PROJECT         930
+#define HC_SAVE_OPTIONS_HELP            931
+#define HC_WINDOWS_LIST                 932
+#define HC_WINDOW_LIST_DELETE           933
+#define HC_WINDOW_LIST_HELP             934
+#define HC_OUTPUT_DOS                   935
+#define HC_OUTPUT_OVERLAID              935
+#define HC_OUTPUT_WINDOWS               935
+#define HC_OUTPUT_WINDOWS_DLL           935	/* (inferred) */
+#define HC_WARNINGS                     322
+#define HC_WARN_ATT                     335
+#define HC_WARN_BBF                     326
+#define HC_WARN_BDF                     338
+#define HC_WARN_BEI                     336
+#define HC_WARN_SCP                     348
+#define HC_WARN_LIN                     HC_WARNINGS	/* not known */
+#define HC_WARN_LVC4                    HC_WARNINGS	/* not known */
+#define HC_WARN_RET                     347
+#define HC_WARN_NCI                     343
+#define HC_WARN_INL                     349
+#define HC_WARN_OBI                     361
+#define HC_WARN_OFP                     353
+#define HC_WARN_OVL                     354
+#define HC_WARN_PIN                     355
+#define HC_WARN_OMF                     HC_WARNINGS	/* not known */
+#define HC_WARN_DCL                     HC_WARNINGS	/* not known */
+#define HC_WARN_AMB                     322
+#define HC_WARN_AMP                     337
+#define HC_WARN_PAR                     351
+#define HC_WARN_ASC                     HC_WARNINGS	/* not known */
+#define HC_WARN_ASM                     324
+#define HC_WARN_BGT                     HC_WARNINGS	/* not known */
+#define HC_WARN_PRO2                    327
+#define HC_WARN_CLN                     329
+#define HC_WARN_CPT                     367
+#define HC_WARN_DEF                     371
+#define HC_WARN_RNG                     332
+#define HC_WARN_DUP                     345
+#define HC_WARN_PIA                     323
+#define HC_WARN_RVL                     352
+#define HC_WARN_SIG                     344
+#define HC_WARN_NOD                     369
+#define HC_WARN_EFF                     350
+#define HC_WARN_AUS                     372
+#define HC_WARN_ILL                     330
+#define HC_WARN_SUS                     368
+#define HC_WARN_RCH                     360
+#define HC_WARN_RPT                     359
+#define HC_WARN_STV                     366
+#define HC_WARN_VRT                     373
+#define HC_WARN_BIG                     339
+#define HC_WARN_UCP                     346
+#define HC_WARN_USE                     331
+#define HC_WARN_ZDI                     334
+#define HC_WARN_BCS                     HC_WARNINGS	/* not known */
+#define HC_WARN_STU                     370
+#define HC_WARN_EXT                     HC_WARNINGS	/* not known */
+#define HC_WARN_BFS                     HC_WARNINGS	/* not known */
+#define HC_WARN_DPU                     358
+#define HC_WARN_FDT                     357
+#define HC_WARN_EAS                     335
+#define HC_WARN_HID                     341
+#define HC_WARN_NCF                     374
+#define HC_WARN_IAS                     342
+#else
 #define HC_NO_TOPIC                     2	/* where nothing else is said */
 #define HC_IN_WINDOW                    3
 #define HC_EDITOR_WINDOW                7
@@ -452,5 +872,7 @@
 #define HC_WARN_HID                     (HC_WARNINGS + 56)
 #define HC_WARN_NCF                     (HC_WARNINGS + 57)
 #define HC_WARN_IAS                     (HC_WARNINGS + 59)
+
+#endif
 
 #endif

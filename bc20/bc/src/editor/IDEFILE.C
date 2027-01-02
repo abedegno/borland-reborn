@@ -10,6 +10,11 @@
    Names and buffers lie in heap blocks.  The callers pass the address of the variable with the block's
    segment, and the offset; what a block's variable holds below 1000h is not a segment yet but says that
    the block is swapped out, and HEAP_MODE_SET_BIT13 brings it back. */
+#include "NAMES30.H"
+#ifdef BC30
+#define IDE_CREATE		IDE_CREAT
+#define HEAP_MODE_SET_BIT13	LOADBLOCK
+#endif
 #include <dos.h>
 #include "RTL.H"
 #include "HEAPPOOL.H"

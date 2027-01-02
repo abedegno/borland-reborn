@@ -38,9 +38,7 @@ ifndef	TC101
 	ja	@@failed
 endif
 	push	ax
-	les	bx, ds:win.edit
-	push	es
-	push	bx
+	PUSH_POINTER	ds:win.edit
 	push	ax
 	push	ss
 	pop	ds
@@ -288,8 +286,7 @@ EK_DELETE_CURRENT_SEGMENT	proc	far
 	mov	bx, ds:current
 	cmp	bx, ds:textsEnd
 	jae	@@none
-	les	bx, [bx].textBlock
-	mov	dx, es
+	FAR_POINTER	bx, [bx].textBlock
 	call	EK_FREE_BLOCK
 	call	EK_LOAD_EDIT
 	push	ds
@@ -345,8 +342,7 @@ EK_CURRENT_SEGMENT	proc	far
 	mov	bx, ds:current
 	cmp	bx, ds:textsEnd
 	jae	@@none
-	les	ax, [bx].textBlock
-	mov	dx, es
+	FAR_POINTER	ax, [bx].textBlock
 	mov	bx, ds:current
 	clc
 	jmp	@@leave
@@ -370,6 +366,17 @@ KeepBlock	proc	near
 	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
+ifdef	BC30
+	IS_PRESENT	<word ptr es:[bx]>
+	jne	@@kept
+	jmp	EK_ERROR
+@@kept:
+	mov	word ptr ds:keptText, bx
+	mov	word ptr ds:keptText+2, es
+	mov	ax, es:[bx]
+	clc
+	ret
+else
 	mov	word ptr ds:keptText, bx
 	mov	word ptr ds:keptText+2, es
 	mov	ax, es:[bx]
@@ -384,6 +391,7 @@ else
 	clc
 endif
 	ret
+endif
 KeepBlock	endp
 
 ; the same for the present block. Carry: there is none
@@ -395,9 +403,13 @@ EK_KEEP_CURRENT_SEGMENT	proc	far
 	stc
 	jmp	@@leave
 @@keep:
+ifdef	BC30
+	FAR_POINTER	ax, [bx].textBlock
+else
 	les	bx, [bx].textBlock
 	mov	dx, es
 	mov	ax, bx
+endif
 	call	KeepBlock
 @@leave:
 	LEAVEPROC
@@ -416,11 +428,19 @@ EK_UNLOCK_THIS_SEGMENT	proc	far
 	mov	bx, ds:current
 	cmp	bx, ds:textsEnd
 	jae	@@clear
+ifdef	BC30
+	FAR_POINTER	bx, ds:keptText
+	mov	ax, dx
+	or	ax, bx
+	je	@@leave
+	push	dx
+else
 	les	bx, ds:keptText
 	mov	ax, es
 	or	ax, bx
 	je	@@leave
 	push	es
+endif
 	push	bx
 	push	ss
 	pop	ds
@@ -448,9 +468,7 @@ EK_GET_NEXT_SEGMENT	proc	near
 	mov	bx, ds:current
 	les	bx, [bx+size TEXT].textBlock
 	mov	dx, es
-	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[bx]>, @@loaded
 	push	es
 	push	bx
 	push	es
@@ -462,9 +480,7 @@ EK_GET_NEXT_SEGMENT	proc	near
 	pop	bx
 	pop	es
 	mov	dx, es
-	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[bx]>, @@loaded
 	jmp	EK_ERROR
 @@loaded:
 	mov	ax, bx

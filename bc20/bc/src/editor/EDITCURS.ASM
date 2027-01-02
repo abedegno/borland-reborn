@@ -1,7 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:0000 */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 67 at 0044 */
+; /* in 3.0: 67 at 0000 */
 ; EDITCURS.ASM: the commands that move the cursor or the window.
 ;
 ifdef	TC101
@@ -48,13 +48,26 @@ BeginMove	proc	near
 	call	EK_LOAD_EDIT
 	test	ds:win.options, REPLACE_BLOCK
 	je	@@leave
+ifdef	BC30
+	test	ds:win.options, EXTENDING
+	jne	@@leave
+	and	ds:win.options, not REPLACE_BLOCK
+endif
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
+ifdef	BC30
+	je	@@hidden
+else
 	je	@@leave
+endif
 	call	MCMD_HIDE_BLOCK
 	call	MCMD_SET_BLOCK_BEG
 	call	MCMD_SET_BLOCK_END
 	call	EK_LOAD_EDIT
+ifdef	BC30
+@@hidden:
+	or	ds:win.options, REPLACE_BLOCK
+endif
 @@leave:
 	ret
 BeginMove	endp
@@ -322,7 +335,9 @@ EK_IS_WORD_CHARACTER	proc	far
 	push	es
 	push	bx
 	les	bx, ds:win.keyTable
+ifndef	BC30
 	mov	es, es:[bx]
+endif
 	and	ch, es:[si].wordChars
 	pop	bx
 	pop	es
@@ -344,12 +359,17 @@ EK_CHECK_WHITESPACE	proc	far
 	add	ax, LINE_HEAD
 	add	ax, di
 	cmp	bx, ax
+ifndef	BC30
 	mov	al, byte ptr es:[bx]
+endif
 	jb	@@check
 	or	al, 1
 	stc
 	jmp	@@leave
 @@check:
+ifdef	BC30
+	mov	al, byte ptr es:[bx]
+endif
 	cmp	al, ' '
 	je	@@inLine
 	cmp	al, 9
@@ -371,8 +391,13 @@ ColumnRight	proc	near
 endif
 	mov	ax, ds:win.column
 	inc	ax
+ifdef	BC30
+	cmp	ax, MAX_LINE
+	ja	@@leave
+else
 	cmp	ax, MOST_COLUMNS
 	jae	@@leave
+endif
 	mov	ds:win.column, ax
 	call	EK_FIX_SCREEN_POS
 @@leave:
@@ -537,8 +562,13 @@ endif
 MCMD_RIGHT_OF_LINE	endp
 
 ToBeginOfLine	proc	near
+ifdef	BC30
+	cmp	ds:win.column, 1
+	je	@@leave
+endif
 	mov	ds:win.column, 1
 	call	EK_FIX_SCREEN_POS
+@@leave:
 	ret
 ToBeginOfLine	endp
 
@@ -551,15 +581,26 @@ EK_LEFT_OF_LINE	endp
 ; command
 MCMD_LEFT_OF_LINE	proc	far
 	EDITPROC
+ifdef	BC30
+	cmp	ds:win.column, 1		; nothing to move: the selection stays
+	je	@@leave
+endif
 ifndef	TC101
 	call	BeginMove
 endif
 	call	ToBeginOfLine
+@@leave:
 	LEAVEPROC
 MCMD_LEFT_OF_LINE	endp
 
 ; moves the window so that it shows the cursor. Without CURSOR_IN_TABS a cursor inside a tab goes behind it
 MakeVisible	proc	near
+ifdef	BC30
+	cmp	ds:win.column, MAX_LINE
+	jbe	@@notTooFar
+	mov	ds:win.column, MAX_LINE
+@@notTooFar:
+endif
 	test	ds:win.options, CURSOR_IN_TABS
 	jne	@@column
 	call	EK_FIND_CURSOR
@@ -587,6 +628,12 @@ MakeVisible	proc	near
 	pop	ax
 	sub	ax, dx
 @@setColumn:
+ifdef	BC30
+	cmp	ax, MAX_LINE
+	jbe	@@inside
+	sub	ax, ds:win.tabSize
+@@inside:
+endif
 	mov	ds:win.column, ax
 @@column:
 	mov	ax, ds:win.column
@@ -789,6 +836,31 @@ endif
 	LEAVEPROC
 MCMD_CURSOR_DOWN	endp
 
+ifdef	BC30
+; line AX becomes the first one of the window, or the last line, if the text ends before
+ScrollTo	proc	near
+	push	ax
+	test	ax, ax
+	je	@@firstLine
+	call	EK_FIND_LINE_SEGMENT
+	call	EK_LOAD_EDIT
+	jb	@@firstLine
+	mov	cx, ds:firstLine
+	add	cx, [bx].textLines
+	dec	cx
+	je	@@firstLine
+	pop	ax
+	cmp	cx, ax
+	jae	@@setTop
+	jmp	@@useCX
+@@firstLine:
+	pop	ax
+	mov	cx, 1
+@@useCX:
+	mov	ax, cx
+@@setTop:
+	mov	ds:win.topLine, ax
+else
 ; line AX becomes the first one of the window, if the text has it
 ScrollTo	proc	near
 	cmp	ax, 1
@@ -804,6 +876,7 @@ ScrollTo	proc	near
 	mov	cx, ax
 	mov	ds:win.topLine, ax
 @@leave:
+endif
 	mov	ax, ds:win.line
 	mov	ds:paintLine, ax
 	ret
@@ -1041,7 +1114,11 @@ endif
 @@column:
 	mov	ax, ds:argument+2
 	mov	ds:win.column, ax
+ifdef	BC30
+	call	EK_FIX_SCREEN_POS
+else
 	call	EK_CHECK_PLACE
+endif
 	LEAVEPROC
 MCMD_GO_TO_POSITION	endp
 endif

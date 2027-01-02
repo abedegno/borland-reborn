@@ -11,11 +11,18 @@ extern int mayOverwrite(char *name);			/* asks before a file is written over */
    the screen, and the user types a letter */
 extern int cdecl showNoticeBox(int kind, ...);
 extern int cdecl showNoticeOver(int kind, int keepMenus, ...);	/* KEEPMENUS: the open menus stay */
+#ifdef BC30
+#define FILE_NAME_NEXT	((char far *)0xFFFFFFFFL)
+#else
 #define FILE_NAME_NEXT	((char far *)(char near *)0xFFFF)
+#endif
 
 /* a kind: the buttons, and the word before the text */
 #define NK_BUTTONS	0x0F
 #define NK_RETRY	2		/* Retry and Cancel */
+#ifdef BC30
+#define NK_YES_OR_NO	4		/* Yes and No */
+#endif
 #define NK_YES_NO	5		/* Yes, No and Cancel */
 #define NK_CANCEL	6		/* Cancel; any other number too */
 #define NK_ENTER	8		/* Enter and Cancel */

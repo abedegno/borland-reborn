@@ -31,6 +31,74 @@ endif
 _DATA	ends
 
 SWAPPED_OUT	equ	1000h		; a word of the heap that is not above it is no segment: the block is on disk
+ifdef	BC30
+	.286p
+; AX and the zero flag say whether the block with the selector at PLACE is in memory; zero: the heap has it on disk. 3.0 runs in
+; protected mode, and the present bit of the descriptor tells it. The selector of a block that is not there must not be loaded
+IS_PRESENT	macro	place
+	xor	ax, ax
+	lar	ax, place
+	and	ax, 8000h
+	endm
+endif
+
+; jump to TARGET when the block with the segment at PLACE is in memory, or when it is not. They change AX, but not in 2.0
+; with DIRECT, which compares PLACE itself
+JUMP_PRESENT	macro	place, target, direct
+ifdef	BC30
+	IS_PRESENT	<place>
+	jne	target
+else
+ifnb	<direct>
+	cmp	place, SWAPPED_OUT
+else
+	mov	ax, place
+	cmp	ax, SWAPPED_OUT
+endif
+	ja	target
+endif
+	endm
+
+JUMP_ABSENT	macro	place, target, direct
+ifdef	BC30
+	IS_PRESENT	<place>
+	je	target
+else
+ifnb	<direct>
+	cmp	place, SWAPPED_OUT
+else
+	mov	ax, place
+	cmp	ax, SWAPPED_OUT
+endif
+	jbe	target
+endif
+	endm
+
+	include	HEAPNAME.INC
+
+; DX:REG = the far pointer at PLACE. 3.0 does not load ES with it when it is not needed there: a selector that is not valid any more
+; must not be loaded
+FAR_POINTER	macro	reg, place
+ifdef	BC30
+	mov	dx, word ptr place+2
+	mov	reg, word ptr place
+else
+	les	reg, place
+	mov	dx, es
+endif
+	endm
+
+; pushes it. 2.0 changes ES:BX
+PUSH_POINTER	macro	place
+ifdef	BC30
+	push	word ptr place+2
+	push	word ptr place
+else
+	les	bx, place
+	push	es
+	push	bx
+endif
+	endm
 MOST_EDIT_DATA	equ	8000h		; bytes that EDITDATA can grow to
 MOST_COLUMNS	equ	4000h		; the cursor stays left of this column
 STUB_BLOCK	equ	0eh		; in the stub of an overlay: the word that the heap has for its code
@@ -59,6 +127,9 @@ restoreLength	dw	?		; what MCMD_RESTORE_LINE puts back, see EDITUNDO.ASM: how ma
 restoreText	dd	?		; the word that has the segment of them
 endif
 errorRoutine	dd	?		; called with an error number, or 0
+ifdef	BC30
+macroPlace	dw	?		; the next command of the macro; not 0: the IDE has one of its commands to do, then the macro goes on
+endif
 leftColumn	dw	?		; the corner of the window in the text
 topLine		dw	?
 column		dw	?		; the cursor
@@ -100,6 +171,7 @@ OVERWRITE_MODE	equ	1		; a character takes the place of the one at the cursor
 AUTO_INDENT	equ	2
 TAB_MODE	equ	4		; the Tab key gives a tab, not blanks
 HIDE_BLOCK	equ	8
+EXTENDING	equ	10h		; 3.0, from MCMD_EXTEND_BLOCK_BEG to MCMD_EXTEND_BLOCK_END: REPLACE_BLOCK does not count
 AUTO_OUTDENT	equ	20h
 NO_UNDO		equ	40h		; write no records
 KEEP_PLACES	equ	80h		; the engine edits by itself: leave the ends of lines and the cursor alone
@@ -107,12 +179,21 @@ OPTIMAL_FILL	equ	100h		; tabs in the blanks that a line begins with
 CURSOR_IN_TABS	equ	200h		; the cursor can stand inside a tab
 GROUP_UNDO	equ	400h		; undo commands of the same kind together
 WRITE_BLANKS	equ	800h		; blanks for tabs in what is written
+ifdef	BC30
+REPLACE_BLOCK	equ	1000h		; the block is a selection: moving the cursor hides it. Typing too, or, with OVERWRITE_BLOCK, it replaces it
+OVERWRITE_BLOCK	equ	2000h
+else
 REPLACE_BLOCK	equ	1000h		; the block is a selection: typing replaces it, moving hides it
+endif
+SHOW_SYNTAX	equ	4000h		; 3.0: words in colours (inferred); nothing sets it, and it does nothing yet
 
 TEXT		struc
 textEnd		dw	?		; offset behind the last line
 textLines	dw	?		; how many
 textNumber	dw	?		; lineNumber of the first when they are consecutive, else 0 and each line has its own
+ifdef	BC30
+textState	db	?, ?		; lineZero of its first line (inferred: EDITREAD.ASM writes it, and nothing reads it)
+endif
 textBlock	dd	?		; the word that has the segment
 TEXT		ends
 
@@ -133,7 +214,11 @@ lineZero	db	?
 lineText	db	?		; the first character, at 5
 LINE		ends
 LINE_HEAD	equ	lineText
+ifdef	BC30
+MAX_LINE	equ	3ffh		; characters, and columns
+else
 MAX_LINE	equ	0ffah		; characters
+endif
 
 POS		struc
 posColumn	dw	?
@@ -170,7 +255,9 @@ current		dw	?		; the TEXT of the line that was looked for last
 firstLine	dw	?		; and the number of its first line
 foundColumn	dw	?		; MCMD_SEARCH: the other end of what it found, up to tempColumn; -1: nothing
 keptText	dd	?		; a block that the heap must keep in memory
+ifndef	BC30
 macroPlace	dw	?		; offset in the key table: the next command
+endif
 result		dw	?		; for the caller; not 0: stop
 ifndef	TC101
 undoOldest	dd	?		; the records for undo, see EDITUNDO.ASM: the first block
@@ -211,6 +298,17 @@ READ_ERROR	equ	4
 NO_ROOM		equ	8
 FILE_ERROR	equ	10h
 TOO_MANY_TEXTS	equ	20h
+
+ifdef	BC30
+; AX, a column, is not more than MAX_LINE
+LIMIT_COLUMN	macro
+	local	inside
+	cmp	ax, MAX_LINE
+	jbe	inside
+	mov	ax, MAX_LINE
+inside:
+	endm
+endif
 
 ; begins a far procedure; FRAME: bytes for variables
 EDITPROC	macro	frame

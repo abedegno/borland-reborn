@@ -97,7 +97,12 @@ void updateStatusWindow(int pass, int withMessages)
 		STATUS_FILE_CHANGED = 0;
 		if (!linking) {
 			if (CURRENT_FILE_NAME) {
+#ifdef BC30
+				CURRENT_FILE_POOL = (unsigned far *)&CURRENT_FILE_NAME + 1;
+				if (!CURRENT_FILE_POOL) return;
+#else
 				if (!*CURRENT_FILE_POOL) return;
+#endif
 				STRING_COPY(path, ADDRESS(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
 				if (inEditor(path)) {
 					splitPath(path, 0, 0, pathName, pathSuffix);
@@ -135,6 +140,35 @@ void updateStatusWindow(int pass, int withMessages)
 		writeAt(THIS_COLUMN, ERRORS_LINE, number);
 	}
 }
+
+#ifdef BC30
+/* for the librarian and the program in segment 69 (inferred: the import librarian), which are part of the IDE: shows the file, when there is a name, and the messages so far, and
+   adds them to the sums */
+void showToolProgress(char far *file)
+{
+	char text[80];
+	char path[PATH_SIZE];
+	char number[20];
+
+	if (file) {
+		STRING_COPY(path, file);
+		shortPath(path, text, FILE_WIDTH);
+		writeAt(FILE_COLUMN, FILE_LINE, text);
+		clearRest();
+	}
+	unsignedText(messagesMade - mistakesMade + (DIAGNOSTIC_COUNT - ERROR_TOTAL), number);
+	writeAt(SUM_COLUMN, WARNINGS_LINE, number);
+	unsignedText(DIAGNOSTIC_COUNT - ERROR_TOTAL, number);
+	writeAt(THIS_COLUMN, WARNINGS_LINE, number);
+	unsignedText(mistakesMade + ERROR_TOTAL, number);
+	writeAt(SUM_COLUMN, ERRORS_LINE, number);
+	unsignedText(ERROR_TOTAL, number);
+	writeAt(THIS_COLUMN, ERRORS_LINE, number);
+	messagesMade += DIAGNOSTIC_COUNT;
+	mistakesMade += ERROR_TOTAL;
+	showRoom();
+}
+#endif
 
 /* pass: of the linker; 0 for the compiler */
 void STOP_COMPILING(int pass)

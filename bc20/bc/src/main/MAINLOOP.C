@@ -1,6 +1,7 @@
 /* target: ovr172 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 42 at 0000 */
+/* opts in 3.0: -y */
 /* MAINLOOP.C: gives the keyboard and the mouse to one part of the IDE after the other: the menus, the editor, or what
    another window shows (runMenusAndWindows()), and obeys the orders that the parts give back (doOrder()). Also here:
    which commands of the menus are possible, moving windows and changing their size, and the list of windows.
@@ -8,6 +9,7 @@
    A window's record moves when another window comes to the top; so most functions work on activeWindow, or look for the
    window again */
 #include "VERSION.H"
+#include "NAMES30.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
@@ -58,6 +60,9 @@ static int selectedLine;			/* of the list of windows: 1 is the user's screen */
 int saveProjectNow;			/* the boxes of the dialog Save */
 int saveDesktopNow;
 int saveEnvironmentNow;
+#ifdef BC30
+int frameMoving;
+#endif
 
 /* ---- the mouse */
 /* the right button, where there is no text: what it means, but without a word */
@@ -76,6 +81,17 @@ static void near obeyWithoutText(int order)
 		case ORDER_INSPECT_AT_MOUSE:
 			pushKey(command(ORDER_INSPECT_EMPTY));
 			break;
+#ifdef BC30
+		case ORDER_FIND_AT_MOUSE:
+			pushKey(command(ORDER_FIND));
+			break;
+		case ORDER_SEARCH_AGAIN_AT_MOUSE:
+			pushKey(command(ORDER_SEARCH_AGAIN));
+			break;
+		case ORDER_REPLACE_AT_MOUSE:
+			pushKey(command(ORDER_REPLACE));
+			break;
+#endif
 	}
 }
 
@@ -111,6 +127,11 @@ static int near pressMouse(int order)
 						case ORDER_BREAKPOINT_AT_MOUSE:
 						case ORDER_ADD_WATCH_AT_MOUSE:
 						case ORDER_INSPECT_AT_MOUSE:
+#ifdef BC30
+						case ORDER_FIND_AT_MOUSE:
+						case ORDER_SEARCH_AGAIN_AT_MOUSE:
+						case ORDER_REPLACE_AT_MOUSE:
+#endif
 							pushKey(command(order));
 							break;
 					}
@@ -188,10 +209,24 @@ int doOrder(register int order)
 			return loadOtherFileCommand();
 		case SK_SAVE:
 			return writeFileCommand();
+#ifdef BC30
+		case ORDER_SAVE_AS:
+			return writeFileAs();
+		case ORDER_SAVE_ALL:
+			return saveChangedFilesCommand();
+		case ORDER_CHANGE_DIRECTORY:
+			return commandChdir();
+#endif
 		case ORDER_QUIT:
 			return quitProgramCommand();
 		case ORDER_ZOOM:
 			return zoomThisWindowCommand();
+#ifdef BC30
+		case ORDER_TILE:
+			return shareOut();
+		case ORDER_CASCADE:
+			return staggerAll();
+#endif
 		case SK_CLOSE:
 			return closeActiveWindowCommand();
 		case ORDER_USER_SCREEN:
@@ -254,6 +289,11 @@ int doOrder(register int order)
 		case ORDER_BREAKPOINT_AT_MOUSE:
 		case ORDER_ADD_WATCH_AT_MOUSE:
 		case ORDER_INSPECT_AT_MOUSE:
+#ifdef BC30
+		case ORDER_FIND_AT_MOUSE:
+		case ORDER_SEARCH_AGAIN_AT_MOUSE:
+		case ORDER_REPLACE_AT_MOUSE:
+#endif
 			return pressMouse(order);
 		case ORDER_DRAG_TOP_LEFT:
 		case ORDER_DRAG_TOP_RIGHT:
@@ -288,6 +328,16 @@ int doOrder(register int order)
 			return clipboardWindowCommand();
 		case ORDER_SIZE_MOVE:
 			return sizeMoveCommand();
+#ifdef BC30
+		case ORDER_FIND:
+			return searchForStringCommand();
+		case ORDER_SEARCH_AGAIN:
+			return commandRepeatFind();
+		case ORDER_REPLACE:
+			return commandSearchReplace();
+		case ORDER_GO_TO_LINE:
+			return askForLineNumber();
+#endif
 		case SHIFT_F2:
 		case SHIFT_F3:
 		case SHIFT_F4:
@@ -356,27 +406,33 @@ static char far *near textOfLine(register char *to, unsigned line)
 					goto done;
 				case OUTPUT_WINDOW:
 					from = (char far *)outputTitle;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 				case WATCH_WINDOW:
 					from = (char far *)watchTitle;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 				case HELP_WINDOW:
 					from = (char far *)helpTitle;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 				case MESSAGE_WINDOW:
 					from = (char far *)messageTitle;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 				case REGISTER_WINDOW:
 					from = (char far *)cpuTitle;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 				case INSPECTOR_WINDOW:
 					from = (char far *)inspectTitle;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 				case PROJECT_WINDOW:
 					from = (char far *)projectWindowName;
+					STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 					break;
 			}
-			STRING_APPEND(to, OVR_ENSURE_IMAGE_LOADED(from));
 			goto done;
 		}
 	} else {
@@ -445,6 +501,9 @@ int commandListWindows(void)
 	list = farAddress(&windowsList);
 	list->count = count;
 	list->current = list->top = 1;
+#ifdef BC30
+	list->shift = 0;
+#endif
 	if (showDialog(&windowListDialog) != ANSWER_OK) return DONE;
 	if ((line = ((listPane far *)farAddress(&windowsList))->current - 1) != 0) {
 		if (line <= windowCount) {
@@ -480,34 +539,39 @@ int zoomThisWindowCommand(void)
 	return DONE;
 }
 
+#ifdef BC30
+#define DISTANCE	int
+#else
+#define DISTANCE	char
+#endif
 /* these six only change the record of the active window: where it is, and where it goes back to after a zoom */
-static void near moveTop(char lines)
+static void near moveTop(DISTANCE lines)
 {
 	OF(activeWindow, unzoomed.top) = OF(activeWindow, place.top) += lines;
 }
 
-static void near moveBottom(char lines)
+static void near moveBottom(DISTANCE lines)
 {
 	OF(activeWindow, unzoomed.bottom) = OF(activeWindow, place.bottom) += lines;
 }
 
-static void near moveLines(char lines)
+static void near moveLines(DISTANCE lines)
 {
 	moveTop(lines);
 	moveBottom(lines);
 }
 
-static void near moveLeft(char columns)
+static void near moveLeft(DISTANCE columns)
 {
 	OF(activeWindow, unzoomed.left) = OF(activeWindow, place.left) += columns;
 }
 
-static void near moveRight(char columns)
+static void near moveRight(DISTANCE columns)
 {
 	OF(activeWindow, unzoomed.right) = OF(activeWindow, place.right) += columns;
 }
 
-static void near moveColumns(char columns)
+static void near moveColumns(DISTANCE columns)
 {
 	moveLeft(columns);
 	moveRight(columns);
@@ -654,6 +718,9 @@ int moveWindow(int order)
 
 	setMousePlace(column = COLUMN_OF(lastKey->at), row = ROW_OF(lastKey->at));
 	watchMoves(1);
+#ifdef BC30
+	frameMoving = 1;
+#endif
 	kind = OF(activeWindow, kind);
 	usePage(OF(activeWindow, page));
 #ifndef TC101
@@ -676,8 +743,14 @@ int moveWindow(int order)
 			if ((meaning = keyOf(key)) == MOUSE_UP) {
 				watchMoves(0);
 				if (changed) drawContents();
+#ifdef BC30
+				if (order != ORDER_DRAG_TITLE) fitEditor();
+				showLastWindow();
+				frameMoving = 0;
+#else
 				fitEditor();
 				showLastWindow();
+#endif
 				return DONE;
 			}
 			if (meaning != MOUSE_MOVED) continue;
@@ -729,22 +802,37 @@ int moveWindow(int order)
 	}
 }
 
+/* 3.0 leaves the cursor alone when the window has only moved */
+#ifdef BC30
+#define RESIZE(moved)	{ changed |= moved; resized = 1; }
+#else
+#define RESIZE(moved)	changed |= moved
+#endif
 #define FAR_AWAY	80		/* lines or columns: to the edge of the screen, or to the least size */
 
 /* Size/Move: the arrows move the window; with Shift they move its lower or right edge. Another order ends it, too */
 int sizeMoveCommand(void)
 {
+#ifdef BC30
+	int resized;
+#endif
 	int done, key;
 	struct windowKind *kind;
 	int flags;
 	register int changed = 0;
 	register int allowed;
 
+#ifdef BC30
+	resized = 0;
+#endif
 	done = 0;
 	kind = OF(activeWindow, kind);
 	closeMenus(-1);
 	putWindowOnTop(activeWindow);
 	flags = allowed = OF(activeWindow, flags);
+#ifdef BC30
+	frameMoving = 1;
+#endif
 	OF(activeWindow, flags) = allowed = flags & (CAN_MOVE | HAS_CORNER);
 #ifndef TC101
 	if (kind->flags & HAS_SHADOW) closeBothShadows();
@@ -777,16 +865,16 @@ int sizeMoveCommand(void)
 				shiftActiveWindow(0, 0, 1, 1);
 				break;
 			case MARK_UP:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, -1, 0, 0);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, -1, 0, 0));
 				break;
 			case MARK_DOWN:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 1, 0, 0);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, 1, 0, 0));
 				break;
 			case MARK_LEFT:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 0, 0, -1);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, 0, 0, -1));
 				break;
 			case MARK_RIGHT:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 0, 0, 1);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, 0, 0, 1));
 				break;
 #ifndef TC101
 			case PAGE_UP:
@@ -802,16 +890,16 @@ int sizeMoveCommand(void)
 				shiftActiveWindow(0, 0, FAR_AWAY, FAR_AWAY);
 				break;
 			case MARK_PAGE_UP:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(-FAR_AWAY, 0, 0, 0);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(-FAR_AWAY, 0, 0, 0));
 				break;
 			case MARK_PAGE_DOWN:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, FAR_AWAY, 0, 0);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, FAR_AWAY, 0, 0));
 				break;
 			case MARK_LEFT_END:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 0, -FAR_AWAY, 0);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, 0, -FAR_AWAY, 0));
 				break;
 			case MARK_RIGHT_END:
-				if (allowed & HAS_CORNER) changed |= shiftActiveWindow(0, 0, 0, FAR_AWAY);
+				if (allowed & HAS_CORNER) RESIZE(shiftActiveWindow(0, 0, 0, FAR_AWAY));
 				break;
 #endif
 			case ENTER:
@@ -833,8 +921,14 @@ int sizeMoveCommand(void)
 	}
 	OF(activeWindow, flags) = flags;
 	if (changed) drawContents();
+#ifdef BC30
+	if (resized) fitEditor();
+	showLastWindow();
+	frameMoving = 0;
+#else
 	fitEditor();
 	showLastWindow();
+#endif
 	return key;
 }
 
@@ -897,9 +991,25 @@ int findTopicCommand(void)
 /* ---- which commands are possible now */
 static int near runMenus(void)
 {
+#ifndef BC30
 	nameResults();				/* the menus show them */
+#endif
 	return doMenu();
 }
+
+#ifdef BC30
+/* is the active window that of the project, */
+int isProjectActive(void)
+{
+	return windowCount && OF(activeWindow, kind) == &windowKinds[PROJECT_WINDOW] ? 1 : 0;
+}
+
+/* or that of the messages? */
+int areMessagesActive(void)
+{
+	return windowCount && OF(activeWindow, kind) == &windowKinds[MESSAGE_WINDOW] ? 1 : 0;
+}
+#endif
 
 int isSpecialWindow(windowHandle window)
 {
@@ -933,6 +1043,26 @@ static int near hasBlock(windowHandle window)
 #define CAN_UNDO	8
 #define CAN_REDO	0x10
 
+#ifdef BC30
+#pragma option -1			/* from here to the end of the file 3.0 has instructions of the 80186 */
+static void near enableEditing(void)
+{
+	unsigned far *text;
+	register int status = 0;
+
+	enableCommands(COMMAND_BIT(CB_SAVE_ALL), !isFileOpen());
+	if (windowCount && OF(activeWindow, editor)) {
+		enableCommands(COMMAND_BIT(CB_COPY) | COMMAND_BIT(CB_CUT), !hasBlock(EDITED_WINDOW));
+		text = EDITOR_RECORD(EDITED_WINDOW)->text;
+		NEED(text);
+		status = ((struct editorText _seg *)*text)->status;
+		enableCommands(COMMAND_BIT(CB_PASTE), !hasBlock(clipboardEditor));
+		(void)0;			/* match: without it the compiler joins this call with the one below */
+	} else enableCommands(COMMAND_BIT(CB_PASTE) | COMMAND_BIT(CB_CUT), 1);
+	enableCommands(COMMAND_BIT(CB_UNDO), !(status & CAN_UNDO));
+	enableCommands(COMMAND_BIT(CB_REDO), !(status & CAN_REDO));
+}
+#else
 static void near enableEditing(void)
 {
 	windowHandle window;
@@ -953,6 +1083,7 @@ static void near enableEditing(void)
 	enableCommands(COMMAND_BIT(CB_UNDO), !(status & CAN_UNDO));
 	enableCommands(COMMAND_BIT(CB_REDO), !(status & CAN_REDO));
 }
+#endif
 #endif
 
 static void near enableUsual(void)
@@ -995,6 +1126,12 @@ static void near enableOfProject(void)
 #define NEEDS_WINDOW	(COMMAND_BIT(CB_ZOOM) | COMMAND_BIT(CB_WINDOW))
 #define NEEDS_ITEM	(COMMAND_BIT(CB_ADD_ITEM) | COMMAND_BIT(CB_DELETE_ITEM))
 
+#ifdef BC30
+#define NEEDS_SOURCE	COMMAND_BIT(CB_COMPILE)
+#else
+#define NEEDS_SOURCE	0
+#endif
+
 /* ---- the main loop. PART gets the keyboard first; it never returns. An error that comes back to here opens the menus */
 void runMenusAndWindows(register int part)
 {
@@ -1015,7 +1152,7 @@ void runMenusAndWindows(register int part)
 				if (!windowCount) {
 					enableUsual();
 					enableOfProject();
-					DISABLE(NEEDS_FILE | NEEDS_EDITOR | NEEDS_WINDOW | NEEDS_ITEM | COMMAND_BIT(CB_INCLUDES));
+					DISABLE(NEEDS_FILE | NEEDS_EDITOR | NEEDS_WINDOW | NEEDS_ITEM | COMMAND_BIT(CB_INCLUDES) | NEEDS_SOURCE);
 #ifdef TC101
 				}
 #else
@@ -1035,7 +1172,15 @@ void runMenusAndWindows(register int part)
 		}
 		if (part != PART_PROJECT) {
 			DISABLE(NEEDS_ITEM);
+#ifdef BC30
+			if (defaultProject) DISABLE(COMMAND_BIT(CB_INCLUDES));
+			if (part != PART_EDITOR || isSpecialWindow(EDITED_WINDOW)) {
+				DISABLE(COMMAND_BIT(CB_INCLUDES));
+				if (part != PART_MESSAGES) DISABLE(NEEDS_SOURCE);
+			}
+#else
 			if (defaultProject || part != PART_EDITOR || isSpecialWindow(EDITED_WINDOW)) DISABLE(COMMAND_BIT(CB_INCLUDES));
+#endif
 		}
 		switch (part) {
 			case PART_EDITOR:

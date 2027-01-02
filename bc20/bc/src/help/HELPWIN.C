@@ -23,7 +23,12 @@
 #define MOVED_DOWN	2
 #define ALL_DRAWN	4
 
+#ifdef BC30
+int cdecl __abs__(int value);		/* the compiler makes code for it */
+#define absolute(value)	__abs__(value)
+#else
 extern int absolute(int value);
+#endif
 
 /* what the marked block does when the cursor moves */
 #define BLOCK_ENDS	0
@@ -472,7 +477,7 @@ int useHelp(struct helpPage near *p, unsigned history, int dialogToo, int firstK
 {
 	REGISTER_101 unsigned key;
 	int given;
-	char *word;
+	char near *word;
 	int meaning;
 
 	meaning = -1;

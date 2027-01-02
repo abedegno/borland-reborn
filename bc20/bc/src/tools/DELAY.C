@@ -1,10 +1,16 @@
 /* target: seg006 */
 /* opts: -mm -p -Y -O -Z -d -y -B */
 /* in 3.0: 3 at 0000 */
+/* opts in 3.0: -B */
 /* DELAY.C: waits some milliseconds by watching the timer chip.  The run-time library's delay() (rtl/lib/clib/DELAY.C), written a
    little differently. */
 
+#ifdef BC30
+extern unsigned biosSegment;			/* in protected mode a selector, which the start of the screen's part has got */
+#define BIOS_DATA	biosSegment
+#else
 #define BIOS_DATA	40h
+#endif
 #define TICK_COUNT	6Ch
 #define INT_CONTROLLER	20h
 #define INT_MASK	21h

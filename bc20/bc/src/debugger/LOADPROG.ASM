@@ -3,7 +3,7 @@
 ; /* place: _DATA DS:2594 */
 ; /* place: _BSS DS:9E80 */
 ; /* opts: /mu */
-; /* in 3.0: 63 at 008B */
+; /* in 3.0: 64 at 0000, with tables in the code */
 ; LOADPROG.ASM: loading a program, starting it, and ending it.  The IDE loads every program itself (INT 21h,
 ; 4B01h: load, do not start), the user's program for the debugger as well as others that it only runs.
 ;
@@ -14,8 +14,57 @@
 ;
 ; In BCX.OVY, the protected-mode IDE, haveExtended is set and BCX.EXE does all this in real mode (BCXSERV.INC).
 ;
+; 3.0 has the loader's functions in BC.EXE itself, in a segment for real mode (bc20/xloader/src/loader/PROGRAM.ASM), and always
+; uses them.  Its part of this file comes first.
+;
 ; All functions are far and pascal, and called from C.
 
+ifdef	BC30
+	INCLUDE	BCXSERV.INC
+
+EXTENDER	EQU	2Fh		; an interrupt, with EXTENDER_CALLS in AX and a number in BX
+EXTENDER_CALLS	EQU	0FB42h
+EXT_PARAGRAPH	EQU	23h		; CX: a selector, comes back as its paragraph (inferred)
+DOS_PARSE_NAME	EQU	2901h		; pass over separators in front
+DOS_GET_PSP	EQU	51h
+PSP_ENVIRONMENT	EQU	2Ch		; in the program segment prefix
+PSP_FCB1	EQU	5Ch
+PSP_FCB2	EQU	6Ch
+PSP_TAIL	EQU	80h
+PSP_SIZE	EQU	10h		; paragraphs
+REGISTER_DS	EQU	0Eh		; in the program's registers; its prefix when it begins
+PROGRAM_LOADED	EQU	2		; DEBUG_STATE
+PROGRAM_ENDED	EQU	3
+
+DEBUG_SERVER	SEGMENT	WORD PUBLIC 'FAR_DATA'	; DEBUGGER.ASM: the data of the code for real mode
+	EXTRN	taskData:DWORD, programPath:BYTE, noSymbols:BYTE
+DEBUG_SERVER	ENDS
+	EXTRN	serveProgram:FAR	; PROGRAM.ASM
+	EXTRN	fetchRegisters:FAR	; RUNDEBUG.ASM
+
+DGROUP	GROUP	_DATA
+
+_DATA	SEGMENT	WORD PUBLIC 'DATA'
+	EXTRN	DEBUG_STATE:WORD, PROGRAM_SEGMENT:WORD, programKept:WORD
+	EXTRN	PROGRAM_REGISTERS:DWORD, ourRegisters:BYTE
+	EXTRN	ownBP:WORD, ownSP:WORD, ownSS:WORD	; RUNDEBUG.ASM
+
+	PUBLIC	debuggedPsp, serverBlock, serverRegisters, REGISTERS_FOR_PROGRAM
+debuggedPsp	DW	0			; always 0 here; the real one is in DEBUG_SERVER
+serverBlock	DD	0			; the addresses from SERVE_INIT
+REGISTERS_FOR_PROGRAM DD 0			; room for the registers once more
+serverRegisters	DD	0			; the program's registers
+ourData		DD	programKept, ourRegisters	; for SERVE_INIT, which does not use them
+noStack		DW	0
+connected	DW	0			; SERVE_INIT has been called
+_DATA	ENDS
+
+LOADPROG_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
+	ASSUME	CS:LOADPROG_TEXT, DS:DGROUP
+
+	PUBLIC	loadCommandLine, BEGIN_EVALUATION_MEMORY, loadProgram, startProgram, startDebugging, endProgram
+
+else
 ifdef	BCX
 	INCLUDE	BCXSERV.INC
 SERVED		MACRO	real			; to the label REAL when the IDE runs without the loader
@@ -102,6 +151,8 @@ LOADPROG_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 
 	PUBLIC	loadCommandLine, loadProgram, startProgram, startDebugging, endProgram
 
+endif				; BC30
+
 ; loadCommandLine(char far *arguments): puts the tail into the IDE's own prefix, where loadProgram's
 ; block points to, and makes the two file control blocks from it.
 loadCommandLine	PROC	FAR
@@ -110,7 +161,13 @@ loadCommandLine	PROC	FAR
 	push	si
 	push	di
 	push	ds
+ifdef	BC30
+	mov	ah, DOS_GET_PSP
+	int	21h
+	mov	es, bx
+else
 	mov	es, PROGRAM_PSP
+endif
 	mov	di, PSP_TAIL + 1
 	lds	si, [bp+6]
 	xor	cx, cx
@@ -147,6 +204,134 @@ tailEnd:
 	ret	4
 loadCommandLine	ENDP
 
+ifdef	BC30
+; asks for the addresses of the debugger's data in real mode, once, and tells it whether the program has debugging information
+BEGIN_EVALUATION_MEMORY	PROC	FAR
+	push	si
+	push	di
+	push	es
+	push	ds
+	mov	ax, DGROUP
+	mov	ds, ax
+	mov	ax, connected
+	or	ax, ax
+	jne	isConnected
+	mov	connected, 1
+	mov	si, OFFSET DGROUP:ourData
+	mov	ax, DEBUG_SERVER
+	mov	es, ax
+	mov	di, OFFSET taskData
+	mov	cx, 8
+	cld
+	rep	movsb
+	mov	cx, SEG noSymbols
+	mov	es, cx
+	mov	al, BYTE PTR programKept
+	mov	es:noSymbols, al
+	pop	ds
+	mov	bx, SERVE_INIT
+	CALL_SERVER	serveProgram
+	mov	WORD PTR serverBlock, ax
+	mov	WORD PTR serverBlock+2, dx
+	mov	WORD PTR serverRegisters, bx
+	mov	WORD PTR serverRegisters+2, cx
+	mov	WORD PTR REGISTERS_FOR_PROGRAM, si
+	mov	WORD PTR REGISTERS_FOR_PROGRAM+2, di
+	jmp	SHORT connectDone
+isConnected:
+	pop	ds
+connectDone:
+	pop	es
+	pop	di
+	pop	si
+	ret
+BEGIN_EVALUATION_MEMORY	ENDP
+
+; int loadProgram(char far *path): 0; -2 not found, -4 not enough memory, -6 another error
+loadProgram	PROC	FAR
+	push	bp
+	mov	bp, sp
+	push	si
+	push	di
+	push	cs
+	call	NEAR PTR BEGIN_EVALUATION_MEMORY
+	les	di, [bp+6]
+	mov	cx, 0FFFFh
+	cld
+	xor	al, al
+	repne	scasb
+	neg	cx			; the length with the 0, and one more
+	push	ds
+	lds	si, [bp+6]
+	mov	ax, DEBUG_SERVER
+	mov	es, ax
+	mov	di, OFFSET programPath
+	cld
+	rep	movsb
+	pop	ds
+	push	es
+	push	cx
+	mov	ax, PROGRAM_SEGMENT
+	mov	es, ax
+	mov	cx, es:[PSP_ENVIRONMENT]
+	mov	ax, EXTENDER_CALLS
+	mov	bx, EXT_PARAGRAPH
+	int	EXTENDER
+	mov	dx, cx
+	pop	cx
+	pop	es
+	mov	bx, SERVE_LOAD
+	CALL_SERVER	serveProgram
+	pop	di
+	pop	si
+	pop	bp
+	ret	4
+loadProgram	ENDP
+
+; int startProgram(void): runs the loaded program to its end; the result is its exit code, with how it ended in
+; the high byte
+startProgram	PROC	FAR
+	push	si
+	push	di
+	push	cs
+	call	NEAR PTR BEGIN_EVALUATION_MEMORY
+	mov	bx, SERVE_START
+	CALL_SERVER	serveProgram
+	pop	di
+	pop	si
+	ret
+startProgram	ENDP
+
+; unsigned startDebugging(void): gives the loaded program to the debugger; the result is the paragraph of its first segment
+startDebugging	PROC	FAR
+	push	si
+	push	di
+	push	cs
+	call	NEAR PTR BEGIN_EVALUATION_MEMORY
+	mov	bx, SERVE_ATTACH
+	CALL_SERVER	serveProgram
+	call	fetchRegisters
+	mov	DEBUG_STATE, PROGRAM_LOADED
+	les	di, PROGRAM_REGISTERS
+	mov	ax, es:[di+REGISTER_DS]
+	add	ax, PSP_SIZE
+	pop	di
+	pop	si
+	ret
+startDebugging	ENDP
+
+; endProgram(void): ends the debugged program, if there is one
+endProgram	PROC	FAR
+	push	si
+	push	di
+	mov	bx, SERVE_END
+	CALL_SERVER	serveProgram
+	mov	DEBUG_STATE, PROGRAM_ENDED
+	pop	di
+	pop	si
+	ret
+endProgram	ENDP
+else
 keepDosStack	PROC	NEAR
 	mov	es, PROGRAM_PSP
 	mov	ax, es:[PSP_STACK]
@@ -471,6 +656,7 @@ noProgram:
 	pop	bp
 	ret
 endProgram	ENDP
+endif				; BC30
 
 LOADPROG_TEXT	ENDS
 	END

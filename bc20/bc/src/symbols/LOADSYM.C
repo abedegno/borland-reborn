@@ -2,6 +2,7 @@
 /* opts: -mm -p -Y -Z -d -y -DIDE */
 /* in 3.0: 183 at 0023 */
 /* cc in 3.0: BC30 */
+/* opts in 3.0: -K -d */
 /* LOADSYM.C: the debugger: loads a program and its symbol table.
 
    TLINK writes the table behind the program's image: a header (debugHeader), since version 2.09 an extension of it, and then the
@@ -13,6 +14,7 @@
    global and local symbols are read once in groups, to make the hash table: for each name that a symbol has, a hashedName with
    the numbers of these symbols. */
 #include <dos.h>
+#include "NAMES30.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
@@ -31,11 +33,15 @@ extern void SET_DEFAULT_OWNER_TAG(char owner);
 extern unsigned char GET_DEFAULT_OWNER_TAG(void);
 extern char ALLOCATE_OWNER_TAG(void);
 extern void FREE_OWNER_TAG(int owner);
+#ifdef BC30
+extern unsigned long HEAP_SPACE_BELOW_LIMIT(void);
+#else
 extern long HEAP_SPACE_BELOW_LIMIT(void);
+#endif
 extern void POOL_SET_USED(unsigned far *pool, unsigned size);
 extern void overlayHook(void);				/* the program's overlay manager calls it */
 
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 #define SPARE_BYTE	1	/* the last field of a symbol is one byte; reading it as a word must not fail at the end of the segment (inferred) */
 #else
 #define SPARE_BYTE	0
@@ -57,7 +63,6 @@ extern void overlayHook(void);				/* the program's overlay manager calls it */
 #define overloadsAt		overloadsAtWord
 #define overloadBytes		overloadBytesItem
 #define fileBytes		theFileBytes
-#define hasExtension		ownHasExtension
 #define ownerBefore		ownerBeforeKept
 #define classBytes		classBytesSet
 #define namesStart		ownNamesStartNow
@@ -68,59 +73,69 @@ extern void overlayHook(void);				/* the program's overlay manager calls it */
 #define tablesOwner		ideTablesOwnerVar
 #define memberBytes		ownMemberBytesStore
 
-/* in the order in which they lie in _BSS */
-long parentBytes;
-long symbolBytes;
-nameBlock near *firstFreeBlock;
-debugExtension optionalInfoPart;
-long segmentBytes;
+/* in the order in which 3.0 has them in _BSS, from its end */
+debugHeader tableHeader;
 int tablesInFile;
-segmentPool pagePool;
-long lineTableStart;
-long typeTableStart;
-long namesAt;
-int loadSegment;
-long scopesAt;
-nameBlock near *firstName;
-long modulesAt;
-long filesAt;
-long classTableAt;
-unsigned headBytes;
-unsigned pageBytes;
-long symbolsAt;
-long correlationsAt;
-long membersAt;
-unsigned (far *moduleOverlay)(void);
-long parentsAt;
-long overloadsAt;
-long overloadBytes;
-long segmentsAt;
 char _seg *fileNames;
-long scopeTableBytes;
-int overlaid;
-long correlationBytes;
-long moduleTableBytes;
-long fileBytes;
-int hasExtension;
-int ownerBefore;	/* of heap blocks, when loadSymbols() was called */
-long classBytes;
 unsigned fileNamesUsed;
-segmentPool symbolNumbers;
-unsigned namesStart;	/* the part of pagePool for texts of names */
+int loadSegment;
+int overlaid;
+int hasExtension;
+long timeOfProgram;
+unsigned (far *moduleOverlay)(void);
+segmentPool pagePool;
+nameBlock near *firstFreeBlock;
+nameBlock near *firstName;
 hashedName near *_seg *nameHash;
 segmentPool hashedNames;
-long lineBytes;
-unsigned namesSize;	/* its size */
-long typeBytes;
-debugHeader tableHeader;
-long timeOfProgram;
-unsigned _seg *hashKeys;	/* of each name */
-unsigned hashedCount;	/* how many addSymbol() has had */
+segmentPool symbolNumbers;
+int ownerBefore;	/* of heap blocks, when loadSymbols() was called */
 int symbolsOwner;
 int tablesOwner;
+debugExtension optionalInfoPart;
+long symbolBytes;
+long moduleTableBytes;
+long fileBytes;
+long lineBytes;
+long scopeTableBytes;
+long segmentBytes;
+long correlationBytes;
+long typeBytes;
+long memberBytes;
+long classBytes;
+long parentBytes;
+#ifdef BC30
+long browserBytes;
+long rangeBytes;
+#else
+long overloadBytes;
+#endif
+long symbolsAt;
+long modulesAt;
+long lineTableStart;
+long scopesAt;
+long typeTableStart;
+long membersAt;
+long filesAt;
+long segmentsAt;
+long correlationsAt;
+long namesAt;
+long classTableAt;
+long parentsAt;
+#ifdef BC30
+long browserAt;		/* not read */
+long rangesAt;
+#else
+long overloadsAt;
+#endif
+unsigned _seg *hashKeys;	/* of each name */
 segmentPool chainSymbolLinks;	/* lists of symbols with the same name: the next one */
 segmentPool listNumbers;	/* and its number */
-long memberBytes;
+unsigned headBytes;
+unsigned pageBytes;
+unsigned hashedCount;	/* how many addSymbol() has had */
+unsigned namesStart;	/* the part of pagePool for texts of names */
+unsigned namesSize;	/* its size */
 
 #define NAMES_SIZE	1024
 #define MOST_NAMES	0xFFF0		/* bytes of names that are read at a time */
@@ -129,9 +144,25 @@ long memberBytes;
 /* bytes of a record */
 #define MEMBER_SIZE	5
 #define CLASS_SIZE	11
+#ifdef BC30
+#define BROWSER_SIZE	6		/* where a symbol is defined, for a browser */
+/* the last table that is read */
+#define LAST_TABLE	variableRanges
+#define LAST_AT		rangesAt
+#define LAST_BYTES	rangeBytes
+#else
 #define OVERLOAD_SIZE	8
+#define LAST_TABLE	overloadsOfProgram
+#define LAST_AT		overloadsAt
+#define LAST_BYTES	overloadBytes
+#endif
 
 #define POOL(p)		((unsigned far *)&(p))
+#ifdef BC30
+typedef unsigned COUNTER;	/* the counts of the records were signed before */
+#else
+typedef int COUNTER;
+#endif
 #define HIGH_WORD(n)	(((unsigned *)&(n))[1])
 
 typedef struct {
@@ -157,13 +188,13 @@ typedef struct {			/* in front of the overlays */
 #define SYMBOLS_MAGIC	0x52FB
 #define OVERLAYS_MAGIC	0x4246
 
-#ifndef TC101
+#if !defined(TC101) && !defined(BC30)
 /* match: tableKinds begins one byte later than the text needs. Perhaps the text was in a small file of its own, whose data the linker
    put here */
 char thisText[6] = "this";
 #endif
 
-static int near readTable(void *to, long position, unsigned size);
+static int near readTable(void near *to, long position, unsigned size);
 static int near initPages(void);
 
 /* the end of loadSymbols() after an error */
@@ -194,18 +225,22 @@ sourceLine loadSymbols(char far *file, unsigned paragraphs)
 	long end;
 	long rest;
 	segmentRecord near *s;
+	symbol *found;
 	sourceFile near *f;
 	sourceLine start;
 	moduleRecord near *m;
 	unsigned used;
+#ifndef BC30
 	long before;
 	long taken;			/* never used */
+#endif
 	exeHeader exe;
 	overlayHeader overlays;
 	int i;
-	symbol near *found;
 
+#ifndef BC30
 	before = HEAP_SPACE_BELOW_LIMIT();
+#endif
 	ownerBefore = GET_DEFAULT_OWNER_TAG();
 	symbolsOwner = ALLOCATE_OWNER_TAG();
 	tablesOwner = ALLOCATE_OWNER_TAG();
@@ -302,9 +337,16 @@ again:
 	if (hasExtension) {
 		classBytes = (unsigned long)optionalInfoPart.classes * CLASS_SIZE;
 		parentBytes = (unsigned long)optionalInfoPart.parents * sizeof(unsigned);
+#ifdef BC30
+		browserBytes = (unsigned long)optionalInfoPart.browserEntries * BROWSER_SIZE;
+		rangeBytes = (unsigned long)optionalInfoPart.variableRanges * sizeof(variableRange);
+	} else
+		classBytes = parentBytes = browserBytes = rangeBytes = 0;
+#else
 		overloadBytes = (unsigned long)optionalInfoPart.overloads * OVERLOAD_SIZE;
 	} else
 		classBytes = parentBytes = overloadBytes = 0;
+#endif
 
 	symbolsAt = position;
 	position = position + symbolBytes;
@@ -330,9 +372,20 @@ again:
 		classTableAt = position;
 		position = position + (classBytes + optionalInfoPart.globalClasses * 4);
 		parentsAt = position;
+#ifdef BC30
+		position = position + (parentBytes + optionalInfoPart.scopeClasses * 4 + optionalInfoPart.moduleClasses * 8 +
+			optionalInfoPart.coverageOffsets * 2);
+		if (optionalInfoPart.coverageOffsets)
+			position += tableHeader.segments * 2;
+		browserAt = position;
+		position = position + browserBytes;
+		rangesAt = position;
+		position = position + rangeBytes;
+#else
 		position = position + parentBytes;
 		overloadsAt = position;
 		position = position + (overloadBytes + optionalInfoPart.scopeClasses * 4 + optionalInfoPart.moduleClasses * 8);
+#endif
 	}
 #ifndef TC101
 	if (!namesAt)
@@ -342,12 +395,12 @@ again:
 	SET_DEFAULT_OWNER_TAG(tablesOwner);
 	if ((HIGH_WORD(symbolBytes) | HIGH_WORD(moduleTableBytes) | HIGH_WORD(fileBytes) | HIGH_WORD(lineBytes) | HIGH_WORD(scopeTableBytes) |
 	     HIGH_WORD(segmentBytes) | HIGH_WORD(correlationBytes) | HIGH_WORD(typeBytes) | HIGH_WORD(memberBytes) |
-	     HIGH_WORD(classBytes) | HIGH_WORD(parentBytes) | HIGH_WORD(overloadBytes) | HIGH_WORD(tableHeader.nameBytes)) == 0) {
+	     HIGH_WORD(classBytes) | HIGH_WORD(parentBytes) | HIGH_WORD(LAST_BYTES) | HIGH_WORD(tableHeader.nameBytes)) == 0) {
 		unsigned long needed;
 		int failed;
 
 		needed = symbolBytes + moduleTableBytes + fileBytes + lineBytes + scopeTableBytes + segmentBytes + correlationBytes + typeBytes +
-			memberBytes + classBytes + parentBytes + overloadBytes + tableHeader.nameBytes;
+			memberBytes + classBytes + parentBytes + LAST_BYTES + tableHeader.nameBytes;
 		needed += tableHeader.names * 4;
 		needed += (unsigned long)(exe.pages * PAGE_PARAGRAPHS + paragraphs) << 4;
 		if (HEAP_SPACE_BELOW_LIMIT() * 2 / 3 > needed) {
@@ -362,7 +415,7 @@ again:
 				readTable(&debugCorrelationTable, correlationsAt, (unsigned)correlationBytes) |
 				readTable(&classList, classTableAt, (unsigned)classBytes) |
 				readTable(&parentTable, parentsAt, (unsigned)parentBytes) |
-				readTable(&overloadsOfProgram, overloadsAt, (unsigned)overloadBytes) |
+				readTable(&LAST_TABLE, LAST_AT, (unsigned)LAST_BYTES) |
 				readTable(&nameTable, namesAt, (unsigned)tableHeader.nameBytes);
 			if (!failed) {
 				if ((tableHeader.flags & DF_CASE) == 0) {
@@ -404,6 +457,10 @@ again:
 		unsigned length;
 
 		/* the names are read in parts, for their places in the file and their hash keys */
+#ifdef BC30
+		name = 0;
+		size = 0;
+#endif
 		left = tableHeader.nameBytes;
 		at = namesAt;
 		if (HIGH_WORD(left))
@@ -465,7 +522,7 @@ loaded:
 	POOL_INIT(POOL(fileNames), used);
 	if (!fileNames)
 		return failLoading(NO_MEMORY);
-	for (f = 0, i = 0; i < (int)tableHeader.files; i++, f++)
+	for (f = 0, i = 0; i < (COUNTER)tableHeader.files; i++, f++)
 		if (FIELD(programFilesTable, f, name)) {
 			unsigned size;
 
@@ -480,7 +537,9 @@ loaded:
 			used = size;
 		}
 	fileNamesUsed = used;
+#ifndef BC30
 	taken = before - HEAP_SPACE_BELOW_LIMIT();
+#endif
 
 	giveMemory(exe.pages * PAGE_PARAGRAPHS + paragraphs, GIVE_KEEP_OVERLAY);
 	i = loadProgram(file);
@@ -491,7 +550,7 @@ loaded:
 	loadSegment = startDebugging();
 	symbolsLoaded = 1;
 	timeOfProgram = FILE_TIME(file);
-	for (m = 0, i = 0; i < (int)tableHeader.modules; m++, i++)
+	for (m = 0, i = 0; i < (COUNTER)tableHeader.modules; m++, i++)
 		if (FIELD(allModules, m, language) == LANGUAGE_CPP) {
 			DEBUG_LANGUAGE = 1;
 			break;
@@ -499,11 +558,11 @@ loaded:
 	if (!tablesInFile) {
 		symbol near *p;
 
-		for (p = 0, i = 0; i < (int)tableHeader.symbols; i++, p++)
+		for (p = 0, i = 0; i < (COUNTER)tableHeader.symbols; i++, p++)
 			if (FIELD(symbolTable, p, flags).class == SC_STATIC)
 				ADD_TO(FIELD(symbolTable, p, segment), loadSegment);
 	}
-	for (s = 0, i = 0; i < (int)tableHeader.segments; i++, s++)
+	for (s = 0, i = 0; i < (COUNTER)tableHeader.segments; i++, s++)
 		ADD_TO(FIELD(segmentsTable, s, segment), loadSegment);
 	SET_DEFAULT_OWNER_TAG(ownerBefore);
 	if (overlaid) {
@@ -513,12 +572,16 @@ loaded:
 		if (!found)
 			return failLoading(WRONG_SYMBOLS);
 		hook = FAR_POINTER(found->segment, found->offset);
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 		if (haveExtended) {	/* the program calls its hook in real mode, where the IDE has no code: it gets the loader's */
 			void (far *loaders)(void);
 
 			_BX = SERVE_OVERLAY_HOOK;
+#ifdef BC30
+			callServer(0, 0);
+#else
 			geninterrupt(0x41);
+#endif
 			loaders = MK_FP(_DX, _AX);
 			_AX = 0;		/* match: nothing uses it, but no other form is known that clears AX here */
 			storeLong(hook, (long)loaders);
@@ -564,11 +627,15 @@ tableKind tableKinds[TABLES] = {
 	{ 0L, MEMBER_SIZE, 128, 0, 0, "member", (void _seg **)&memberTable },
 	{ 0L, LINES_IN_PAGE * sizeof(lineRecord), 32, 0, 0, "line", (void _seg **)&lineList },
 	{ 0L, CLASS_SIZE, 32, 0, 0, "class", (void _seg **)&classList },
+#ifdef BC30
+	{ 0L, sizeof(variableRange), 32, 0, 0, "opt-sym", (void _seg **)&variableRanges }
+#else
 	{ 0L, OVERLOAD_SIZE, 32, 0, 0, "overload", (void _seg **)&overloadsOfProgram }
+#endif
 };
 
 /* reads a table into a block of its own; 1 when there is no memory for it */
-static int near readTable(void *to, long position, unsigned size)
+static int near readTable(void near *to, long position, unsigned size)
 {
 	if (!size)
 		return 0;
@@ -658,10 +725,17 @@ static void near orderNumbers(void)
    second name as long as that block is there */
 static void near initNames(REGISTER_20 nameBlock near *start, unsigned size)
 {
-	REGISTER_101 nameBlock near *second;
+#ifdef TC101
+	register nameBlock near *second;
 	unsigned length, secondLength;
 	unsigned firstSize, secondSize;
-	REGISTER_20 nameBlock near *first;
+	nameBlock near *first;
+#else
+	nameBlock near *first;
+	nameBlock near *second;
+	unsigned length, secondLength;
+	unsigned firstSize, secondSize;
+#endif
 
 	namesStart = (unsigned)start;
 	namesSize = size;
@@ -734,7 +808,11 @@ static int near initPages(void)
 	tableKinds[T_MEMBERS].position = membersAt;
 	tableKinds[T_LINES].position = lineTableStart;
 	tableKinds[T_CLASSES].position = classTableAt;
+#ifdef BC30
+	tableKinds[T_RANGES].position = rangesAt;
+#else
 	tableKinds[T_OVERLOADS].position = overloadsAt;
+#endif
 	return 0;
 }
 

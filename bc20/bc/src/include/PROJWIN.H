@@ -8,6 +8,9 @@ extern void showItemsList(struct window near *window);
 extern int visitProject(void);
 extern void switchOptionsShown(void far *list, int chosen, int old);
 extern void showProjectAgain(void);
+#ifdef BC30
+extern char *fileWithBar(void);
+#endif
 
 extern char far projectTitle[];				/* declared far, but it is in DGROUP all the same */
 

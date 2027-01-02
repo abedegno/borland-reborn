@@ -1,6 +1,7 @@
 /* target: ovr120 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 2 at 0000 */
+/* opts in 3.0: -y */
 /* PROGRESS.C: what the window of COMPRUN.C shows besides the numbers: which step is at work, and how it has ended. Also the text of the
    dialog File|Get info */
 #include <dos.h>
@@ -192,17 +193,39 @@ int closeProgress(int state)
 	return next;
 }
 
-/* the window as it is while the linker works on PROGRAM */
+/* the window as it is while the linker works on PROGRAM. In 3.0 also for the librarian: NEXT is afterCompiling */
+#ifdef BC30
+void showLinkerTitles(char *program, int next)
+#else
 void showLinkerTitles(char *program)
+#endif
 {
 	usePage(boxes[STATUS_WINDOW].page);
+#ifdef BC30
+	if (next == RUN_LIBRARIAN) setTitle(buildingTitle, boxes[STATUS_WINDOW].colours[TITLE_COLOUR]);
+	else setTitle(linkingTitle, boxes[STATUS_WINDOW].colours[TITLE_COLOUR]);
+#else
 	setTitle(linkingTitle, boxes[STATUS_WINDOW].colours[TITLE_COLOUR]);
+#endif
 	if (!progressReady) showFrame();
 	showCurrentFile(program);
+#ifdef BC30
+	if (next == RUN_LIBRARIAN) {
+		writeAt(TITLE_COLUMN, MAIN_FILE_LINE, libraryFileTitle);
+		writeAt(TITLE_COLUMN, FILE_LINE, addingFile);
+		writeAt(SUM_COLUMN, COLUMNS_LINE, compileColumns);
+	} else {
+		writeAt(TITLE_COLUMN, MAIN_FILE_LINE, exeFileTitle);
+		writeAt(TITLE_COLUMN, FILE_LINE, linkingFile);
+		writeAt(SUM_COLUMN, COLUMNS_LINE, linkColumns);
+		writeAt(THIS_COLUMN, LINES_LINE, firstPass);
+	}
+#else
 	writeAt(TITLE_COLUMN, MAIN_FILE_LINE, exeFileTitle);
 	writeAt(TITLE_COLUMN, FILE_LINE, linkingFile);
 	writeAt(SUM_COLUMN, COLUMNS_LINE, linkColumns);
 	writeAt(THIS_COLUMN, LINES_LINE, firstPass);
+#endif
 	progressReady = linking = 1;
 	linkPass = 1;
 }
@@ -262,10 +285,10 @@ static unsigned far roomInDos(void)
 /* draws the text of the dialog File|Get info: a control of it has this function */
 void drawInfo(void far *control, int event)
 {
+	register char *state;
 	unsigned long room;
 	char line[80];
 	char text[80];
-	register char *state;
 	register int length;
 
 	copyText(line, directoryInfo);

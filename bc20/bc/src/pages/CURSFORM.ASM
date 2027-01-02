@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0405 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0AD1 */
 ; CURSFORM.ASM: int cursorShape(char kind): the shape for setCursor; kind is CURSOR_HIDDEN, CURSOR_LINE or CURSOR_BLOCK
 	include	PAGES.INC
 	extrn	formOfCursor:far

@@ -15,7 +15,18 @@
 _DATA	segment	word public 'DATA'
 	extrn	editData:dword
 	extrn	editorWindow:dword
+ifdef	BC30
+	extrn	paintUntil:dword
+endif
 _DATA	ends
+
+ifdef	BC30
+; for the colours of words (inferred). In 3.0 it is empty, and nobody uses it but PaintWindow, which has its segment in a variable
+SYNTAX_DATA	segment	para public 'FAR_DATA'
+syntaxTable	db	400h dup (0)
+SYNTAX_DATA	ends
+	extrn	CLOCKTICKS:far
+endif
 
 	extrn	CURRENTPAGE:far, DRAWLINE:far, EK_ERROR:far, EK_LOAD_EDIT:far
 	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far, KEYISWAITING:far, PLACEEDITCURSOR:far
@@ -26,7 +37,14 @@ ifdef	TC101
 FRAME		equ	18h
 else
 ; variables on the stack, set up by the far procedures and used by all. The row lies below them
+ifdef	BC30
+FRAME		equ	24h
+firstState	equ	byte ptr [bp-20h]	; lineZero of the first line that is painted
+syntaxSegment	equ	word ptr [bp-22h]	; of syntaxTable with SHOW_SYNTAX, or 0. Nothing reads these three
+hiddenLength	equ	word ptr [bp-24h]	; characters to the left of the window
+else
 FRAME		equ	1eh
+endif
 endif
 row		equ	word ptr [bp-2]
 toNextColour	equ	word ptr [bp-4]	; characters until the colour changes, -1: it does not
@@ -63,6 +81,9 @@ else
 endif
 	public	EK_PAINT_ALL_WINDOWS, EK_PAINT_IF_NO_KEY, MCMD_FULL_PAINT_SCREEN
 	public	MCMD_PAINT_SCREEN, MCMD_SMART_REFRESH_SCREEN
+ifdef	BC30
+	public	MCMD_EMPTY_91, MCMD_EMPTY_92
+endif
 
 ; looks for line BX in the list of MARKs at the word ES:SI. AL = AH = its colour. Carry: found
 FindMark	proc	near
@@ -92,9 +113,34 @@ FindMark	proc	near
 	ret
 FindMark	endp
 
+ifdef	BC30
+; no row is known to be blank anywhere
+ForgetLengths	proc	near
+	push	es
+	push	di
+	push	cx
+	push	ax
+	push	ds
+	pop	es
+	mov	di, offset win.rowLength
+	mov	cx, errorRoutine-rowLength
+	mov	al, 0ffh
+	cld
+	rep stosb
+	pop	ax
+	pop	cx
+	pop	di
+	pop	es
+	ret
+ForgetLengths	endp
+endif
+
 ; command: paints all, also what should be there already
 MCMD_FULL_PAINT_SCREEN	proc	far
 	EDITPROC
+ifdef	BC30
+	call	ForgetLengths
+else
 	push	ds
 	pop	es
 	mov	di, offset win.rowLength
@@ -106,6 +152,7 @@ endif
 	mov	al, 0ffh
 	cld
 	rep stosb
+endif
 	call	MCMD_PAINT_SCREEN
 	LEAVEPROC
 MCMD_FULL_PAINT_SCREEN	endp
@@ -130,7 +177,11 @@ FoundRange	proc	near
 	jb	@@backward
 	ja	@@forward
 	cmp	bx, ds:win.tempColumn
+ifdef	BC30
+	je	@@empty
+else
 	je	@@none
+endif
 	jb	@@backward
 @@forward:
 	dec	bx
@@ -154,6 +205,16 @@ FoundRange	proc	near
 	mov	foundTo, bx
 	mov	foundToLine, ax
 	jmp	@@leave
+ifdef	BC30
+; what was found has no characters
+@@empty:
+	mov	foundTo, bx
+	mov	foundToLine, ax
+	dec	bx
+	mov	foundFrom, bx
+	mov	foundFromLine, ax
+	jmp	@@leave
+endif
 @@none:
 	sub	ax, ax
 	mov	foundFromLine, ax
@@ -188,13 +249,25 @@ endif
 	sub	bx, bx
 	mov	ax, row
 	add	ax, ds:win.topLine
+ifdef	BC30
+	jb	@@jumpColoured		; no text is so long
+	cmp	foundFrom, -1
+	je	@@notFound
+	cmp	ax, foundFromLine
+	jb	@@jumpColoured
+else
 	cmp	ax, foundFromLine
 	jb	@@notFound
+endif
 	ja	@@checkFoundEnd
 	mov	bx, foundFrom
 @@checkFoundEnd:
 	cmp	ax, foundToLine
+ifdef	BC30
+	ja	@@jumpColoured
+else
 	ja	@@notFound
+endif
 	mov	toNextColour, bx
 	mov	bx, foundTo
 	jne	@@jumpColoured
@@ -252,11 +325,20 @@ endif
 ; the line. First what is to the left of the window: DX = the column, BX = what is left of toNextColour
 	mov	ax, ds:win.topLine
 	add	ax, row
+ifdef	BC30
+	jb	@@jumpEmpty
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
+	jb	@@jumpEmpty
+	cmp	bx, dx
+	jae	@@jumpEmpty
+else
 	call	EK_FIND_A_LINE
 	call	EK_LOAD_SEGMENT
 	jb	@@emptyRow
 	cmp	bx, dx
 	jae	@@emptyRow
+endif
 	mov	cx, es:[bx].lineLength
 	lea	si, [bx].lineText
 	sub	dx, dx
@@ -272,10 +354,19 @@ endif
 	cmp	dx, di
 	jae	@@visible
 	lods	byte ptr es:[si]
+ifdef	BC30
+	inc	hiddenLength
+endif
 	cmp	al, 9
 	je	@@hiddenTab
 	inc	dx
+ifdef	BC30
+	dec	cx
+	jmp	@@nextHidden
+else
 	loop	@@nextHidden
+endif
+@@jumpEmpty:
 	jmp	@@emptyRow
 @@changeHidden:
 	mov	ax, colours
@@ -364,9 +455,13 @@ endif
 	pop	cx
 	jmp	@@counted
 ; from here DS:SI = the text, ES:DI = the row
+ifdef	BC30
+@@nextVisible:
+else
 @@nextChar:
 	cmp	di, bx
 	jae	@@endOfLine
+endif
 	lodsb
 	cmp	al, 9
 	je	@@tab
@@ -377,6 +472,12 @@ endif
 	je	@@change
 	loop	@@nextChar
 	jmp	@@endOfLine
+ifdef	BC30
+@@nextChar:
+	cmp	di, bx
+	jae	@@endOfLine
+	jmp	@@nextVisible
+endif
 ifdef	TC101
 @@tab:
 else
@@ -516,17 +617,30 @@ PaintWindow	proc	near
 	call	USEPAGE
 	call	EK_LOAD_EDIT
 	call	FoundRange
+ifdef	BC30
+	cmp	foundFrom, -1
+	je	@@whichRows
+	mov	ds:win.paintedTop, 0	; no line: all rows are painted
+else
 	mov	ax, foundFrom
 	test	ax, ax
 	js	@@whichRows
 	or	ds:win.redraw, DRAW_ALL
+endif
 ; BX = the first row to paint, CX = the row behind the last one
 @@whichRows:
 	sub	bx, bx
 	mov	cx, ds:win.rows
 	mov	ax, ds:win.topLine
 	cmp	ds:win.paintedTop, ax
+ifdef	BC30
+	je	@@sameTop
+	call	ForgetLengths
+	jmp	@@all
+@@sameTop:
+else
 	jne	@@all
+endif
 	mov	ax, ds:win.leftColumn
 	test	ax, ax
 	jg	@@haveLeft
@@ -589,6 +703,78 @@ else
 	jmp	@@nothingLeft
 @@paint:
 endif
+ifdef	BC30
+; It begins with the first row now. A key that waits can stop it when something was painted less than four ticks before
+	push	bx
+	push	ss
+	pop	ds
+	assume	ds:DGROUP
+	call	CLOCKTICKS
+	cmp	stopForKey, 0
+	je	@@noKey
+	cmp	dx, word ptr paintUntil+2
+	jg	@@noKey
+	jl	@@askForKey
+	cmp	ax, word ptr paintUntil
+	jae	@@noKey
+@@askForKey:
+	push	ax
+	push	dx
+	call	KEYISWAITING
+	test	ax, ax
+	pop	dx
+	pop	ax
+	je	@@noKey
+	pop	bx
+	assume	ds:nothing
+	call	EK_LOAD_EDIT
+	or	ds:status, KEY_WAITS
+	jmp	@@nothingLeft
+@@noKey:
+	pop	bx
+	assume	ds:DGROUP
+	add	ax, 4
+	adc	dx, 0
+	mov	word ptr paintUntil+2, dx
+	mov	word ptr paintUntil, ax
+	assume	ds:nothing
+	mov	al, bl
+	sub	ah, ah
+	inc	ax
+	push	ax
+	mov	al, 1
+	push	ax
+	call	STARTLINEDRAWING
+	call	EK_LOAD_EDIT
+	sub	ah, ah
+	mov	firstState, ah
+	mov	al, ds:win.repaintFrom
+	add	ax, ds:win.topLine
+	dec	ax
+	je	@@haveState
+	call	EK_FIND_A_LINE
+	call	EK_LOAD_SEGMENT
+	jb	@@haveState
+	cmp	bx, dx
+	jae	@@haveState
+	mov	al, es:[bx].lineZero
+	mov	firstState, al
+@@haveState:
+	sub	ax, ax
+	test	ds:win.options, SHOW_SYNTAX
+	je	@@haveSyntax
+	mov	ax, seg syntaxTable
+@@haveSyntax:
+	mov	syntaxSegment, ax
+@@nextDown:
+	mov	al, ds:win.repaintFrom
+	sub	ah, ah
+	call	PaintRow
+	inc	ds:win.repaintFrom
+	mov	al, ds:win.repaintFrom
+	cmp	al, ds:win.repaintTo
+	jb	@@nextDown
+else
 	mov	ax, ds:paintLine
 	sub	ax, ds:win.topLine
 	cmp	al, bl
@@ -660,6 +846,7 @@ endif
 	cmp	al, ds:win.repaintTo
 	jbe	@@nextUp
 @@painted:
+endif
 	push	ss
 	pop	ds
 	call	STOPLINEDRAWING
@@ -781,8 +968,7 @@ endif
 	mov	thisWindow, ax
 	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	cmp	dx, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	dx, @@loaded, direct
 	jmp	EK_ERROR
 @@loaded:
 	mov	es, dx
@@ -858,8 +1044,7 @@ endif
 	assume	ds:DGROUP
 	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	cmp	dx, SWAPPED_OUT
-	ja	@@loadedAgain
+	JUMP_PRESENT	dx, @@loadedAgain, direct
 	jmp	EK_ERROR
 @@loadedAgain:
 	lds	si, editData
@@ -894,13 +1079,28 @@ EK_PAINT_IF_NO_KEY	proc	far
 	sub	sp, ax
 	push	ax
 	mov	otherWindow, 0
+ifdef	BC30
+	mov	stopForKey, 0
+	test	ds:win.redraw, DRAW_ALL	; one line is painted at once
+	je	@@paint
+	inc	stopForKey
+@@paint:
+else
 	mov	stopForKey, 1
+endif
 	call	PaintWindow
 	pop	ax
 	add	sp, ax
 	call	EK_PAINT_ALL_WINDOWS
 	call	EK_LOAD_EDIT
+ifdef	BC30
+	test	ds:status, KEY_WAITS	; the rest is painted next time
+	jne	@@leave
 	and	ds:win.redraw, not DRAW_ANY
+@@leave:
+else
+	and	ds:win.redraw, not DRAW_ANY
+endif
 	LEAVEPROC
 EK_PAINT_IF_NO_KEY	endp
 
@@ -922,6 +1122,19 @@ MCMD_SMART_REFRESH_SCREEN	proc	far
 	and	ds:win.redraw, not DRAW_ANY
 	LEAVEPROC
 MCMD_SMART_REFRESH_SCREEN	endp
+endif
+
+ifdef	BC30
+; commands 91 and 92: they do nothing. TEMC has no names for them
+MCMD_EMPTY_91	proc	far
+	EDITPROC
+	LEAVEPROC
+MCMD_EMPTY_91	endp
+
+MCMD_EMPTY_92	proc	far
+	EDITPROC
+	LEAVEPROC
+MCMD_EMPTY_92	endp
 endif
 
 EDIT0_TEXT	ends

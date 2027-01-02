@@ -7,6 +7,9 @@
 #ifdef TC101		/* Turbo C++ 1.01 has a command 42 that is gone in 2.0, and no undo: 93 and 94 are 92 and 93 */
 #define LATER_COMMAND(n)	EDIT_COMMAND((n) + 1)
 #define FILE_COMMAND(n)		EDIT_COMMAND((n) - 1)
+#elif defined(BC30)	/* 3.0 has three commands that do nothing before 94, UnDo */
+#define LATER_COMMAND(n)	EDIT_COMMAND(n)
+#define FILE_COMMAND(n)		EDIT_COMMAND((n) + 3)
 #else
 #define LATER_COMMAND(n)	EDIT_COMMAND(n)
 #define FILE_COMMAND(n)		EDIT_COMMAND(n)
@@ -100,12 +103,17 @@
 #define ED_CURSOR_OFFSET		LATER_COMMAND(88)	/* returns the character in the line */
 #define ED_TOGGLE_CURSOR_THROUGH_TAB_MODE	LATER_COMMAND(89)
 #define ED_SET_CURSOR_THROUGH_TAB_MODE	LATER_COMMAND(90)
-#define ED_UN_DO			EDIT_COMMAND(91)
-#define ED_RE_DO			EDIT_COMMAND(92)
+#define ED_UN_DO			FILE_COMMAND(91)
+#define ED_RE_DO			FILE_COMMAND(92)
 #define ED_FILE_OPEN			FILE_COMMAND(93)
 #define ED_FILE_CLOSE			FILE_COMMAND(94)
-#define ED_MARK_BUF_MODIFIED		EDIT_COMMAND(95)
-#define ED_MARK_BUF_UN_MODIFIED		EDIT_COMMAND(96)
-#define ED_GOTO_POSITION		EDIT_COMMAND(97)	/* int line, int column */
+#define ED_MARK_BUF_MODIFIED		FILE_COMMAND(95)
+#define ED_MARK_BUF_UN_MODIFIED		FILE_COMMAND(96)
+#define ED_GOTO_POSITION		FILE_COMMAND(97)	/* int line, int column */
+#ifdef BC30
+#define ED_EXTEND_BLOCK_BEG		EDIT_COMMAND(101)	/* the names of these two are TEMC's */
+#define ED_EXTEND_BLOCK_END		EDIT_COMMAND(102)
+#define ED_CONTINUE_MACRO		EDIT_COMMAND(106)	/* when editorWindow.macroPlace is not 0 */
+#endif
 
 #endif

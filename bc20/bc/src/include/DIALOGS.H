@@ -47,6 +47,12 @@ extern dialog far informationDialog;
 
 /* ---- OPTIMDLG.C */
 extern dialog far optimizeDialog;
+#ifdef BC30
+extern radioGroup far optimizeForGroup;
+extern radioGroup far subexpressionsGroup;
+extern radioGroup far registerVariablesGroup;
+extern button far optimizeOk;
+#endif
 
 /* ---- SOURCDLG.C */
 extern dialog far sourceDialog;
@@ -140,11 +146,21 @@ extern button far transferEditNew;
 extern button far transferEditModify;
 extern checkBox far transferEditBoxes[];
 extern dialog far transferEditDialog;
+#ifdef BC30
+/* the same with the keys of the command set Alternate */
+extern radioGroup far alternateHotKeyGroup;
+extern button far alternateEditNew;
+extern button far alternateEditModify;
+extern dialog far alternateEditDialog;
+#endif
 extern inputField far argumentsField;
 extern inputField far enterProgramParametersField;
 extern dialog far parametersDialog;
 extern drawnControl far noticeDrawn;
 extern dialog far askCancelDialog;
+#ifdef BC30
+extern dialog far askYesOrNoDialog;	/* without Cancel */
+#endif
 extern dialog far askYesNoDialog;
 extern dialog far askRetryDialog;
 extern dialog far askEnterOrCancelDialog;

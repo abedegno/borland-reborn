@@ -68,7 +68,7 @@ void firstFrame(void)
 	callerIp = savedRegisters.ip;
 	callerBp = programRegisters->bp;
 	callerSp = savedRegisters.sp;
-#ifdef BCX					/* addresses of the program: the values are read with loadWord() */
+#ifdef REAL_MODE_PROGRAM					/* addresses of the program: the values are read with loadWord() */
 	if (haveExtended) {
 		callerSi = &serverCopy->si;
 		callerDi = &serverCopy->di;

@@ -1,7 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:1FFD */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 67 at 0AB8 */
+; /* in 3.0: 67 at 21EA */
 ; EDITPLAC.ASM: the places in the text that the editor remembers: the block, the marks, the previous place and the
 ; temporary one. What happens to them when a block is moved or deleted is here as well; EDITMARK.ASM has the rest.
 
@@ -29,6 +29,9 @@ endif
 	public	MCMD_MOVE_TO_PREV_POS, MCMD_MOVE_TO_TEMP_POS, MCMD_SET_BLOCK_BEG
 	public	MCMD_SET_BLOCK_END, MCMD_SET_MARK, MCMD_SET_PREV_POS, MCMD_SET_TEMP_POS
 	public	MCMD_SHOW_BLOCK, MCMD_SWAP_PREV_POS, MCMD_TOGGLE_HIDE_BLOCK
+ifdef	BC30
+	public	MCMD_EXTEND_BLOCK_BEG, MCMD_EXTEND_BLOCK_END
+endif
 
 ; command: the block is not shown any more
 MCMD_HIDE_BLOCK	proc	far
@@ -90,16 +93,33 @@ PutPlace	proc	near
 	ret
 PutPlace	endp
 
+ifdef	BC30
+; the same for one end of the block
+PutBlockPlace	proc	near
+	call	PutPlace
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
+	je	@@leave
+	or	ds:win.redraw, DRAW_ALL
+@@leave:
+	ret
+PutBlockPlace	endp
+endif
+
 ; command
 MCMD_SET_BLOCK_BEG	proc	far
 	EDITPROC
 	mov	di, offset win.blockColumn
+ifdef	BC30
+	call	PutBlockPlace
+else
 	call	PutPlace
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
 	or	ds:win.redraw, DRAW_ALL
 @@leave:
+endif
 	LEAVEPROC
 MCMD_SET_BLOCK_BEG	endp
 
@@ -107,14 +127,140 @@ MCMD_SET_BLOCK_BEG	endp
 MCMD_SET_BLOCK_END	proc	far
 	EDITPROC
 	mov	di, offset win.endColumn
+ifdef	BC30
+	call	PutBlockPlace
+else
 	call	PutPlace
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
 	or	ds:win.redraw, DRAW_ALL
 @@leave:
+endif
 	LEAVEPROC
 MCMD_SET_BLOCK_END	endp
+
+ifdef	BC30
+; command: the commands that follow, up to MCMD_EXTEND_BLOCK_END, move the cursor and one end of the block with
+; it. The previous place keeps the other end: that of the block that is seen, when the cursor is at one of its
+; ends, else the cursor. Shift and a key for the cursor do that
+MCMD_EXTEND_BLOCK_BEG	proc	far
+	EDITPROC
+	mov	di, offset win.prevColumn
+	call	PutPlace
+	call	EK_BLOCK_VISIBLE
+	call	EK_LOAD_EDIT
+	je	@@newBlock
+	mov	ax, ds:win.blockLine
+	cmp	ax, ds:win.line
+	jne	@@notAtBegin
+	mov	ax, ds:win.blockColumn
+	cmp	ax, ds:win.prevColumn
+	je	@@atBegin
+@@notAtBegin:
+	mov	ax, ds:win.endLine
+	cmp	ax, ds:win.line
+	jne	@@elsewhere
+	mov	ax, ds:win.endColumn
+	cmp	ax, ds:win.prevColumn
+	je	@@atEnd
+@@elsewhere:
+	or	ds:win.redraw, DRAW_ALL
+@@newBlock:
+	call	MCMD_SET_BLOCK_END
+	call	MCMD_SET_BLOCK_BEG
+	call	EK_LOAD_EDIT
+	jmp	@@setOption
+@@atEnd:
+	mov	ax, ds:win.blockColumn
+	mov	ds:win.prevColumn, ax
+	mov	ax, ds:win.blockLine
+	mov	ds:win.prevLine, ax
+	jmp	@@setOption
+@@atBegin:
+	mov	ax, ds:win.endColumn
+	mov	ds:win.prevColumn, ax
+	mov	ax, ds:win.endLine
+	mov	ds:win.prevLine, ax
+@@setOption:
+	or	ds:win.options, EXTENDING
+	LEAVEPROC
+MCMD_EXTEND_BLOCK_BEG	endp
+
+; command: the block goes from the previous place to the cursor. Only the rows that look different are painted
+MCMD_EXTEND_BLOCK_END	proc	far
+	EDITPROC
+	mov	di, offset win.tempColumn
+	call	PutPlace
+	mov	ax, ds:win.tempLine
+	mov	bx, ds:win.tempColumn
+	mov	cx, ds:win.prevLine
+	mov	dx, ds:win.prevColumn
+	mov	di, ds:win.endLine		; DI is not used
+	cmp	ax, cx
+	jb	@@exchange
+	ja	@@inOrder
+	cmp	bx, dx
+	jg	@@inOrder
+@@exchange:
+	xchg	cx, ax
+	xchg	bx, dx
+	mov	di, ds:win.blockLine
+@@inOrder:
+	xchg	cx, ds:win.blockLine
+	xchg	dx, ds:win.blockColumn
+	xchg	ax, ds:win.endLine
+	xchg	bx, ds:win.endColumn
+	and	ds:win.options, not EXTENDING
+; which end is another one now? CX and AX get the lines between which the text looks different
+	cmp	cx, ds:win.blockLine
+	jne	@@beginMoved
+	cmp	dx, ds:win.blockColumn
+	jne	@@beginMoved
+	cmp	ax, ds:win.endLine
+	jne	@@endMoved
+	cmp	bx, ds:win.endColumn
+	je	@@leave
+@@beginMoved:
+	cmp	ax, ds:win.endLine
+	jne	@@bothMoved
+	cmp	bx, ds:win.endColumn
+	jne	@@bothMoved
+	mov	ax, ds:win.blockLine
+	jmp	@@haveLines
+@@endMoved:
+	mov	cx, ds:win.endLine
+	jmp	@@haveLines
+@@bothMoved:
+	cmp	ax, ds:win.endLine
+	jae	@@lastKnown
+	mov	ax, ds:win.endLine
+@@lastKnown:
+	cmp	cx, ds:win.blockLine
+	jbe	@@haveLines
+	mov	cx, ds:win.blockLine
+@@haveLines:
+	cmp	cx, ax
+	ja	@@sorted
+	xchg	cx, ax
+@@sorted:
+	sub	ax, ds:win.topLine
+	jae	@@haveFirst
+	sub	ax, ax
+@@haveFirst:
+	sub	cx, ds:win.topLine
+	jae	@@haveLast
+	mov	cx, -1
+@@haveLast:
+	inc	cx
+	mov	ah, cl
+	mov	word ptr ds:win.repaintFrom, ax
+	test	ax, ax				; match: nothing depends on it
+	je	@@leave
+@@leave:
+	LEAVEPROC
+MCMD_EXTEND_BLOCK_END	endp
+endif
 
 ; command
 MCMD_SET_PREV_POS	proc	far
@@ -454,8 +600,7 @@ EK_UPDATE_AFTER_MOVE	proc	far
 	push	dx
 	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	cmp	dx, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	dx, @@loaded, direct
 	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
@@ -599,8 +744,7 @@ EK_UPDATE_ON_DELETE	proc	far
 	push	dx
 	push	word ptr editorWindow+2
 	call	HANDLEADDRESS
-	cmp	dx, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	dx, @@loaded, direct
 	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
@@ -650,6 +794,9 @@ endif
 
 EDIT2_TEXT	ends
 
+ifdef	BC30
+	extrn	EK_BLOCK_VISIBLE:far
+endif
 	extrn	EK_BLOCK_NOT_EMPTY:far, EK_ERROR:far, EK_FIND_CURSOR:far, EK_FIND_CURSOR_LINE:far
 	extrn	EK_GET_COLUMN:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_NEXT_COMMAND_BYTE:far
 ifdef	TC101

@@ -1,9 +1,10 @@
 /* target: ovr194 */
 /* opts: -mm -p -Y -Z -d -y */
-/* in 3.0: 178 at 051A */
+/* in 3.0: 178 at 04B8 */
 /* cc in 3.0: BC30 */
 /* CALLS.C: the debugger: the functions on the stack of the stopped program, for the window Call Stack: how many, the call with its
    arguments as text, and the line */
+#include "NAMES30.H"
 #include "DEBUGTAB.H"
 #include "EVALUATE.H"
 #include "SHOWVAL.H"
@@ -16,7 +17,7 @@ int numberOfCalls(void)
 	int count;
 
 	savedRegisters = *programRegisters;
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 	if (haveExtended)		/* frameSi and frameDi are to be addresses of the program */
 		storeInProgram(serverCopy, &savedRegisters, sizeof(registers));
 #endif
@@ -47,7 +48,7 @@ char far *describeCall(unsigned number)
 	segmentRecord far *where;
 	unsigned count;
 	int shown;
-	unsigned type;
+	TYPE type;
 	int frames;
 	unsigned blockNumber;
 	symbol argument;

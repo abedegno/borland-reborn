@@ -1,6 +1,7 @@
 /* target: ovr163 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 32 at 0000 */
+/* opts in 3.0: -y */
 /* STARTUP.C: brings up the IDE: the screen, the project, the files of the command line; the dialog About; and the end when there is not
    enough memory to begin */
 #include <dir.h>
@@ -41,6 +42,10 @@
 #include "MENUS.H"
 #include "BREAKS.H"
 #include "TRANSFER.H"
+
+#ifdef BC30
+extern void connectProgram(void);		/* the way from a program in real mode to the debugger (inferred) */
+#endif
 
 extern int screenMode;				/* the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
@@ -146,6 +151,54 @@ int commandAbout(void)
 #define NAMES_SCAN_CODE	0x1700
 
 /* the control of the dialog About that draws itself: its two texts appear only after Alt-I */
+#ifdef BC30
+#define GROUP_LINES	4		/* between the line of the names and the title over them */
+#define GROUP_MIDDLE	13
+#define GROUP_PAUSE	500		/* milliseconds */
+/* In 3.0 the names roll through the window, one after the other; the second text of the control has them with a ~ behind each. A key ends it: then
+   only empty lines follow, which move the last names out */
+void drawAbout(void far *control, int event)
+{
+	char far *name;
+	char far *end;
+	caption far *names;
+	unsigned before;
+	int column, left, row;
+	char text[2048];
+	char line[26];
+	register int stopped;
+
+	addLetter(NAMES_LETTER);
+	if (creditsShown) {
+		before = usePage(OF(((dialog far *)farAddress(theDialog))->record, page));
+		names = ((ownControl far *)farAddress(control))->data;
+		left = names->column;
+		row = names->row;
+		STRING_COPY(text, names->text);
+		name = text;
+		end = name;
+		stopped = 0;
+		while (end != 0) {
+			end = findCharacter(name, '~');
+			if (end != 0) {
+				*end = 0;
+				STRING_COPY(line, name);
+				*end = '~';
+				name = end + 1;
+				rollPart(row, row + GROUP_LINES, 0);
+				column = left + (GROUP_MIDDLE - (STRING_LENGTH(line) >> 1));
+				writeAt(column, row + GROUP_LINES, line);
+				pause(GROUP_PAUSE);
+				if (!stopped && peekInput()) {
+					name = "~~~~~";
+					stopped = 1;
+				}
+			}
+		}
+		usePage(before);
+	}
+}
+#else
 void drawAbout(void far *control, REGISTER_20 int event)
 {
 	addLetter(NAMES_LETTER);
@@ -154,12 +207,17 @@ void drawAbout(void far *control, REGISTER_20 int event)
 		(*controlDraws[CK_TEXT])((caption far *)((ownControl far *)farAddress(control))->data + 1, event);
 	}
 }
+#endif
 
 int letterInAbout(void far *control, char key)
 {
 	if (key == NAMES_LETTER && (lastKey->key & 0xFF00) == NAMES_SCAN_CODE) {
 		creditsShown = 1;
 		paintControls();
+#ifdef BC30
+		creditsShown = 0;
+		paintControls();
+#endif
 	}
 	return 0;
 }
@@ -186,23 +244,38 @@ static char near openFile(register char *name)
 }
 
 /* the files of the command line; without any, and without a project, a new file */
+#ifdef BC30
+static int near openFirstFiles(int command, int *opened)
+{
+	unsigned size;
+#define OPENED	*opened
+#else
+#define OPENED	opened
 static int near openFirstFiles(REGISTER_20 int command)
 {
 	unsigned size;
 	REGISTER_101 int opened = 0;
+#endif
 	char name[PATH_SIZE];
 	register int at;
 
+#ifdef BC30
+	*opened = 0;
+#endif
 	if (commandArguments) {
 		size = blockSize(commandArguments);
 		at = 0;
 		while (at < (int)size) {
 			at = STRING_LENGTH(STRING_COPY(name, farAddress(ADDRESS(commandArguments, (unsigned)at)))) + at + 1;
-			if ((opened += openFile(name)) != 0) command = 1;
+			if ((OPENED += openFile(name)) != 0) command = 1;
 		}
 		freeHandle(commandArguments);
 	}
+#ifdef BC30
+	if (!*opened && !(int)desktopRead) {
+#else
 	if (!opened && command == -1) {
+#endif
 		newNoName(name);
 		openFile(name);
 	}
@@ -221,8 +294,17 @@ static int near openFirstProject(void)
 	GET_DTA(&dta);
 	SET_DTA(&found);
 	if (givenFile[0]) {
+#ifdef BC30
+		noNameChosen = 0;
+#endif
 		command = loadProjectByName(givenFile);
 		givenFile[0] = 0;
+#ifdef BC30
+		if (noNameChosen) {
+			command = commandCloseProject();
+			(void)0;
+		} else (void)0;			/* match: without the two the compiler leaves out a jump to a jump */
+#endif
 	} else {
 		STRING_COPY(pattern, "*.PRJ");
 		if (FIND_FILE(pattern, 0, 0) == 0 && FIND_FILE(pattern, 1, 0) != 0) {
@@ -236,6 +318,57 @@ static int near openFirstProject(void)
 }
 
 /* gives the first command */
+#ifdef BC30
+int startDesktop(void)
+{
+	int command, configured, opened;
+
+	startVideo();
+	configured = readConfigurationFromFile();
+	switch (commandSet) {
+		case COMMANDS_CUA:
+			keyMap = cuaMeanings;
+			useEditorKeys(cuaEditorKeys);
+			setRightButton(rightButtonDoes);
+			alternateKeys = 0;
+			break;
+		default:
+			keyMap = alternateMeanings;
+			useEditorKeys(alternateEditorKeys);
+			setRightButton(rightButtonDoes);
+			alternateKeys = 1;
+	}
+	setColours(ideScreen.colours);
+	prepareMessageText();
+	if (!takeScreenRoom() || !initWatches() || !initMouse()) leaveForGood(1);
+	POOL_INIT((unsigned far *)&windowSegment, 0);
+	findBiosAddresses();
+	clearHiddenCells();
+	applyNewValues();
+	ideScreen.rows = screenSize;
+	if (ideScreen.adapter & VA_NEWER) {
+		_AL = screenSize;	/* match: screenSize - 1 is a DEC */
+		_AL -= 1;
+		ideScreen.lastRow = _AL;
+	}
+	showIdeScreen();
+	RTL_MEMMOVE(&userScreen, &originalScreen, sizeof(videoState));
+	saveMouse(usersMouse);
+	saveMouse(ideMouse);
+	drawDesktop();
+	startMouse();
+	openClipboardText();
+	makeBreakpoints();
+	connectProgram();
+	activeWindow = NO_WINDOW;
+	command = openFirstFiles(openFirstProject(), &opened);
+	if (!batchMode && !configured && !(int)anyProjectLoaded && !opened) {
+		countInstalledPrograms();
+		commandAbout();
+	} else countInstalledPrograms();
+	return command;
+}
+#else
 int startDesktop(void)
 {
 	int configured;
@@ -270,3 +403,4 @@ int startDesktop(void)
 	} else countInstalledPrograms();
 	return command;
 }
+#endif

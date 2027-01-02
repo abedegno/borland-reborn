@@ -34,10 +34,21 @@
 #include "EDBUFFER.H"
 #include "VERSION.H"
 
+#ifdef BC30
+#define NEAR_30		near			/* not in 2.0 */
+#else
+#define NEAR_30
+#endif
 #define RECORD_SIZE	sizeof(struct breakpoint)
 #define TABLE_END	(-1)
 #define IS_BREAKPOINT(b)	(*(int far *)farAddress(b) != TABLE_END)
 #define NUMBERED(number)	(LOCKED(breakArray) + (number))
+
+#ifdef BC30
+#define FORGET_ADDRESS(b)	(LOCKED(b)->addressCount = 0)
+#else
+#define FORGET_ADDRESS(b)	(LOCKED(b)->address = 0)
+#endif
 
 #define BREAK_COLOUR	13			/* in it */
 extern void enableControl(void far *control, int on);	/* OPTFUNCS.C */
@@ -52,6 +63,9 @@ struct runs { int count; struct run run[1]; };
 #define NEW_ONE		0x1001			/* that of the button New */
 #define ITEM_CHOSEN	4			/* event of a list */
 
+#ifdef BC30
+struct breakpoint far *breakWithAddresses;	/* for addAddress() */
+#endif
 struct breakpoint far *breakArray;
 struct breakpoint far *earlierBreaks;	/* the table before the dialog, for Cancel */
 int breakpointCount;
@@ -119,8 +133,44 @@ static void near insertNumbered(register int number)
 }
 
 /* ---- addresses in the program */
+#ifdef BC30
+/* addressesOfLine() calls this for each address. 1: no room for it */
+int addAddress(void far *address)
+{
+	breakWithAddresses = farAddress(breakWithAddresses);
+	if (breakWithAddresses->addressCount < ADDRESSES) {
+		breakWithAddresses->addresses[breakWithAddresses->addressCount++] = address;
+		return 0;
+	}
+	return 1;
+}
+#endif
+
 int setOneBreak(struct breakpoint far *b)
 {
+#ifdef BC30
+	windowHandle window;
+	struct breakpoint copy;
+	int line;
+	int found = 0;
+
+	copy = *LOCKED(b);
+	if ((line = copy.at.line) != 0) {
+		if ((window = editorOfFile(copy.fileName)) != 0)
+			copy.at.line = CallEditor(window, ED_OLD_LINE_NUMBER, line);
+		if (!fileExists(copy.fileName) && !window)
+			return found;
+		copy.at.file = lookUpFile(copy.fileName, copy.at.line);
+		if (!copy.at.file)
+			return found;
+		breakWithAddresses = &copy;
+		if (!(found = addressesOfLine(copy.at, addAddress)))
+			return found;
+	}
+	copy.at.line = line;
+	*LOCKED(b) = copy;
+	return found;
+#else
 	windowHandle window;
 	struct breakpoint copy;
 	int line;
@@ -140,6 +190,7 @@ int setOneBreak(struct breakpoint far *b)
 	copy.at.line = line;
 	*LOCKED(b) = copy;
 	return 1;
+#endif
 }
 
 void giveFileName(int file, char *name)
@@ -159,7 +210,7 @@ void loseBreaksWithoutFile(int file)
 
 	for (b = breakArray + 1; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->at.file == file)
-			LOCKED(b)->address = 0;
+			FORGET_ADDRESS(b);
 }
 
 /* The breakpoint in the line of B, or 0. All callers give 0 for NEVER */
@@ -217,7 +268,7 @@ static void near dropBreakpoint(struct breakpoint far *b)
 	removeRecord(b);
 }
 
-static void redrawBreakpoints(windowHandle window)
+static void NEAR_30 redrawBreakpoints(windowHandle window)
 {
 	showLinesOfBreaks(window);
 	paintBehind(window);
@@ -263,10 +314,32 @@ void clearAllAddresses(void)
 	struct breakpoint far *b;
 
 	for (b = breakArray + 1; IS_BREAKPOINT(b); b++)
-		LOCKED(b)->address = 0;
+		FORGET_ADDRESS(b);
 	stoppedHere.file = breaksHaveAddresses = 0;
 }
 
+#ifdef BC30
+/* the breakpoint at this address, or 0 */
+static struct breakpoint far * near breakAtAddress(void far *address)
+{
+	struct breakpoint far *b;
+	struct breakpoint far *p;
+	unsigned i;
+
+	for (b = breakArray; IS_BREAKPOINT(b); b++) {
+		p = farAddress(b);
+		for (i = p->addressCount; i; )
+			if (p->addresses[--i] == address)
+				return b;
+	}
+	return 0;
+}
+
+int standsAtOneBreakpoint(void)
+{
+	return breakAtAddress(MK_FP(programRegisters->cs, programRegisters->ip)) != 0;
+}
+#else
 int standsAtOneBreakpoint(void)
 {
 	struct breakpoint far *b;
@@ -289,17 +362,31 @@ static struct breakpoint far * near breakAtAddress(void far *address)
 			return b;
 	return 0;
 }
+#endif
 
 void tellConditionalStop(sourceLine at)
 {
+#ifndef BC30
 	void far *address;
+#endif
 	struct breakpoint far *b;
+#ifdef BC30
+	struct breakpoint found;
+#endif
 	char condition[256];
 	char text[350];
 	char name[PATH_SIZE];
 
+#ifdef BC30
+	RTL_MEMSET(&found, 0, RECORD_SIZE);
+	breakWithAddresses = &found;
+	if (addressesOfLine(at, addAddress)) {
+		if ((b = breakAtAddress(found.addresses[0])) != 0
+#else
 	if (addressOfStart(at, &address)) {
-		if ((b = breakAtAddress(address)) != 0 && LOCKED(b)->condition[0]) {
+		if ((b = breakAtAddress(address)) != 0
+#endif
+				&& LOCKED(b)->condition[0]) {
 			STRING_COPY(condition, LOCKED(b)->condition);
 			formatInto(text, "Conditional Breakpoint hit: %s \n In file: ", (char far *)condition);
 			STRING_COPY(name, getFileName(at.file));
@@ -326,6 +413,9 @@ int mustBreakHere(void far *address)
 		stop = 1;
 	else {
 		STRING_COPY(condition, LOCKED(b)->condition);
+#ifdef BC30
+		fetchRegisters();
+#endif
 		if (!openEvaluator()) {
 			answer = conditionMet(condition, error);
 			closeEvaluator();
@@ -336,11 +426,19 @@ int mustBreakHere(void far *address)
 			case 1:
 				stop = 1;
 				break;
+#ifdef BC30
+			default:
+				leaveProgram();
+#else
 			case 2:
+#endif
 				showFatal(error, 0);
 				stop = 1;
 			}
 		} else {
+#ifdef BC30
+			leaveProgram();
+#endif
 			showFatal("Out of memory setting breakpoint", 0);
 			stop = 0;
 		}
@@ -401,7 +499,7 @@ int commandToggleBreakpoint(void)
 }
 
 /* is there a trap at ADDRESS already? */
-static int findTrap(struct trap *traps, void far *address, int count)
+static int NEAR_30 findTrap(struct trap *traps, void far *address, int count)
 {
 	for (; count; count--)
 		if ((traps++)->address == address)
@@ -421,12 +519,30 @@ int collectTraps(struct trap *to)
 	}
 	if (!breaksHaveAddresses && checkBreakpointLines(0) <= 0)
 		return NO_TRAPS;
+#ifdef BC30
+	for (b = breakArray; IS_BREAKPOINT(b); b++) {
+		struct breakpoint far *p;
+
+		if ((p = farAddress(b))->at.line) {
+			unsigned i;
+			void far *address;
+
+			for (i = p->addressCount; i; )
+				if (!findTrap(to, address = p->addresses[--i], count)) {
+					trap->address = address;
+					trap++;
+					count++;
+				}
+		}
+	}
+#else
 	for (b = breakArray; IS_BREAKPOINT(b); b++)
 		if (LOCKED(b)->at.line && !findTrap(to, LOCKED(b)->address, count)) {
 			trap->address = LOCKED(b)->address;
 			trap++;
 			count++;
 		}
+#endif
 	return count;
 }
 
@@ -770,21 +886,34 @@ int pressedAtBreaks(void)
 static int near isGoodBreak(void)
 {
 	sourceLine at;
+#ifndef BC30
 	void far *address;
+#endif
 	int isNumber;
 	char name[PATH_SIZE];
 	char text[80];
+#ifdef BC30
+	struct breakpoint found;
+#endif
 
 	STRING_COPY(name, ((inputField far *)farAddress(&fileNameField))->text);
 	if (inEditor(name) || fileExists(name)) {
 		if (DEBUG_PROGRAM_STATE == PROGRAM_LOADED) {
+#ifdef BC30
+			RTL_MEMSET(&found, 0, RECORD_SIZE);
+#endif
 			STRING_COPY(text, ((inputField far *)farAddress(&lineNumberField))->text);
 			at.line = parseWord(text, &isNumber);
 			if ((at.file = lookUpFile(name, at.line)) == 0) {
 				showFatal(cannotFindFile, name);
 				return 0;
 			}
+#ifdef BC30
+			breakWithAddresses = &found;
+			if (!isNumber || !addressesOfLine(at, addAddress)) {
+#else
 			if (!isNumber || !addressOfStart(at, &address)) {
+#endif
 				formatInto(text, " %d ", at.line);
 				if (showNoticeBox(NK_WARNING | NK_YES_NO, invalidBreakpoint, (char far *)text, inModule, (char far *)name,
 						insertBreakpointAsk, 0L) != ANSWER_YES)
@@ -809,10 +938,16 @@ int changeBreakpoint(void)
 }
 
 /* writes a line of the list; the last one is empty, for a new breakpoint */
-void listBreaks(void far *list, int number, int event)
+void listBreaks(void far *list, register int number, int event)
 {
+#ifdef BC30
+	char breakLine[80];
+	char name[PATH_SIZE];
+	register unsigned passes;
+#else
 	char name[PATH_SIZE];
 	static char breakLine[80];
+#endif
 
 	breakLine[0] = 0;
 	((listPane far *)farAddress(list))->count = breakpointCount + 1;
@@ -822,8 +957,15 @@ void listBreaks(void far *list, int number, int event)
 		if (NUMBERED(number)->at.line) {
 			STRING_COPY(name, NUMBERED(number)->fileName);
 			shortPath(name, name, 26);
+#ifdef BC30
+			passes = NUMBERED(number)->passCount;
+			if (passes < 1U)
+				passes = 1;
+#else
+#define passes	NUMBERED(number)->passCount
+#endif
 			formatInto(breakLine, "%-26s  %-5u  %-23s  %-5u ", (char far *)name, NUMBERED(number)->at.line,
-				NUMBERED(number)->condition, NUMBERED(number)->passCount);
+				NUMBERED(number)->condition, passes);
 		}
 	} else
 		formatInto(breakLine, "%-26s  %-5s  %-23s  %-5s ", (char far *)emptyText, (char far *)emptyText, (char far *)emptyText,

@@ -35,7 +35,7 @@ int programKept;		/* the program runs without the debugger, and the IDE makes ro
 #define PARAGRAPHS(kilobytes)	((kilobytes) << 6)
 
 /* says why the program cannot start. RESULT is that of loadSymbols() or loadProgram() */
-void reportStart(int result, char near *program)
+void reportStart(int result, char *program)
 {
 	const char far *text;
 
@@ -187,7 +187,12 @@ end:
 int runFromStart(int how)
 {
 	if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) {
+#ifdef BC30
+		if ((how = makeAndRun(how)) == -1)
+			endDebuggedProgram();
+#else
 		how = makeAndRun(how);
+#endif
 		totalRunTime = lastTime = 0;
 	}
 	return how;

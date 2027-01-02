@@ -1,3 +1,5 @@
+; /* in 3.0: 63 at 0000, with tables in the code */
+; /* opts in 3.0: /mu */
 ; PROGRAM.ASM: server functions 1100h to 1106h: loading a real-mode program for the protected-mode IDE, starting it, giving it to the
 ; debugger, and ending it.  The real-mode IDE has the same code in ../../../bc/src/debugger/LOADPROG.ASM, and the names here are that file's.
 ;
@@ -5,6 +7,9 @@
 ; program ends, DOS goes on with the stack of its parent's prefix, and that must be the one of the load.  So
 ; keepDosStack and putDosStack save the two words and bring them back.  The address where DOS goes on is
 ; in the loaded program's prefix, at 0Ah; it is set here, and the loader's own stack is back a little later.
+;
+; 3.0's BC.EXE has this code itself, in a segment that the DOS extender runs in real mode, and the prefix is the IDE's own.
+; ../../../bc/src/debugger/LOADPROG.ASM calls serveProgram and copies the program's path to programPath before.
 	.286p
 	LOCALS
 	INCLUDE	LOADER.INC
@@ -33,19 +38,35 @@ PROGRAM_ENDED	EQU	3
 
 INIT_BYTES	EQU	8		; two far pointers, taskData and taskRegistersAt
 
+ifdef	BC30
+	PUBLIC	serveProgram, _callServer	; LOADSYM.C and SYMBOLS.C have the second name, and push the two words themselves
+else
 	PUBLIC	programPrefix
+endif
 	PUBLIC	serveInit, serveLoad, serveAttach, serveStart, serveEnd, serveOverlayHook, serveCall
 
+ifdef	BC30
+SERVER_DATA	SEGMENT WORD PUBLIC 'FAR_DATA'	; DEBUGGER.ASM
+	EXTRN	loaderPsp:WORD, prefixKnown:BYTE, taskData:BYTE, valueRoom:BYTE, serverSS:WORD, serverSP:WORD, serverAX:WORD
+	EXTRN	serverStack:WORD, programFunctions:WORD
+	EXTRN	stopped:registers, programRegisters:DWORD, registersCopy:registers
+	EXTRN	debuggeePsp:WORD, loadWords:WORD, programStack:WORD, programStart:DWORD, loaderSP:WORD, loaderSS:WORD
+	EXTRN	loaderDosStack:WORD, programPath:BYTE, loadStack:WORD
+SERVER_DATA	ENDS
+PROGRAM_PREFIX	EQU	<loaderPsp>
+
+	EXTRN	overlayHook:FAR, prepareVectors:FAR, leaveDebugger:FAR, tellEnd:FAR	; DEBUGGER.ASM
+else
 SERVER_DATA	SEGMENT BYTE PUBLIC 'CODE'	; DEBUGGER.ASM
 	EXTRN	servedTask:WORD, loaderPsp:WORD, loaderEnvironment:WORD, served:requestRegisters, programFunctions:WORD
 	EXTRN	stopped:registers, programRegisters:DWORD, registersCopy:registers, taskRegisters:DWORD
-	EXTRN	debuggedPsp:WORD, loadBlock:WORD, programStack:WORD, programStart:DWORD, loaderSP:WORD, loaderSS:WORD
+	EXTRN	debuggeePsp:WORD, loadWords:WORD, programStack:WORD, programStart:DWORD, loaderSP:WORD, loaderSS:WORD
 	EXTRN	loaderDosStack:WORD, programPath:BYTE, loadStack:WORD, programState:WORD, pspBefore:WORD
 	EXTRN	taskData:DWORD, taskRegistersAt:DWORD
 SERVER_DATA	ENDS
 
 	EXTRN	overlayHook:FAR, prepareVectors:FAR	; HOOKS.ASM
-	EXTRN	sendRegisters:FAR, leaveDebugger:FAR, forgetProgram:FAR	; DEBUGGER.ASM
+	EXTRN	sendRegisters:FAR, leaveDebugger:FAR, tellEnd:FAR	; DEBUGGER.ASM
 	EXTRN	_KERNEL_READ_LINEAR:FAR		; KERNEL.ASM
 
 ;
@@ -55,14 +76,102 @@ PROGRAM_PREFIX	SEGMENT PARA PUBLIC 'CODE'
 programPrefix	DB	PSP_BYTES DUP (0)
 PROGRAM_PREFIX	ENDS
 
-; serveInit gives the task the address.  What it is for is not known; the IDE does not use it (serverBlock in LOADPROG.ASM)
+; serveInit gives the task the address: room for a value of the IDE, which the program can reach (serverBlock in LOADPROG.ASM)
 SERVER_BLOCK	SEGMENT PARA PUBLIC 'CODE'
 		DB	20h DUP (0)
 SERVER_BLOCK	ENDS
 
+endif
+
 PROGRAM_TEXT	SEGMENT BYTE PUBLIC 'CODE'
 	ASSUME	CS:PROGRAM_TEXT, DS:SERVER_DATA
 
+ifdef	BC30
+; server functions 1100h to 1106h in BX
+_callServer	LABEL	FAR
+serveProgram:
+	push	ax
+	mov	ax, SERVER_DATA
+	mov	ds, ax
+	pop	ax
+	mov	serverSS, ss
+	mov	serverSP, sp
+	mov	serverAX, ax
+	cli
+	mov	ax, ds
+	mov	ss, ax
+	mov	sp, offset serverStack
+	sti
+	mov	ax, serverAX
+	sub	bx, 1100h
+	shl	bx, 1
+	call	programFunctions[bx]
+	push	dx
+	mov	dx, SERVER_DATA
+	mov	ds, dx
+	pop	dx
+	cli
+	mov	ss, serverSS
+	mov	sp, serverSP
+	sti
+	retf
+
+; function 1100h: gives the addresses of the debugger's data: DX:AX valueRoom, CX:BX `stopped`, DI:SI registersCopy
+serveInit:
+	cmp	prefixKnown, 0
+	jne	@@known
+	mov	ah, DOS_GET_PSP
+	int	21h
+	mov	loaderPsp, bx
+	inc	prefixKnown
+@@known:
+	mov	ax, offset valueRoom
+	mov	dx, SERVER_DATA
+	mov	bx, offset stopped
+	mov	cx, SERVER_DATA
+	mov	si, offset registersCopy
+	mov	di, SERVER_DATA
+	ret
+
+; function 1101h: loads the program in programPath.  AX as loadProgram; DX is the paragraph of its environment
+serveLoad:
+	push	ds
+	mov	ax, offset programPath
+	push	ax
+	CALL_FAR	loadProgram
+	ret
+
+; function 1102h: the loaded program is to be debugged.  AX is the paragraph of its first segment
+serveAttach:
+	CALL_FAR	startDebugging
+	ret
+
+; function 1103h: runs the loaded program to its end.  AX is its exit code
+serveStart:
+	CALL_FAR	startProgram
+	ret
+
+; function 1104h: ends the debugged program
+serveEnd:
+	CALL_FAR	endProgram
+	ret
+
+; function 1105h: DX:AX the address of overlayHook, for the overlay manager of the program
+serveOverlayHook:
+	mov	ax, offset overlayHook
+	mov	dx, seg overlayHook
+	ret
+
+; function 1106h: calls the function at DX:CX
+serveCall:
+	push	dx
+	push	cx
+	mov	bx, sp
+	call	dword ptr ss:[bx]
+	add	sp, 4
+	ret
+
+else
 ; server functions 1100h to 1106h; BX counts from the first one
 serveProgram:
 	shl	bx, 1
@@ -204,6 +313,8 @@ loadCommandLine:
 	pop	bp
 	retf	4
 
+endif
+
 keepDosStack:
 	mov	es, loaderPsp
 	mov	ax, es:[PSP_STACK]
@@ -226,19 +337,27 @@ loadProgram:
 	mov	bp, sp
 	push	si
 	push	di
+ifdef	BC30
+	push	dx				; the environment
+else
 	mov	ah, DOS_GET_PSP
 	int	21h
 	mov	pspBefore, bx
 	mov	bx, PROGRAM_PREFIX
 	mov	ah, DOS_SET_PSP
 	int	21h
-	mov	bx, offset loadBlock
+endif
+	mov	bx, offset loadWords
 	push	ds
 	pop	es
 	mov	di, bx
 	mov	dx, PROGRAM_PREFIX
 	cld
+ifdef	BC30
+	pop	ax
+else
 	mov	ax, loaderEnvironment
+endif
 	stosw
 	mov	ax, PSP_TAIL
 	stosw
@@ -258,8 +377,15 @@ loadProgram:
 	push	word ptr ds:[PSP_STACK+2]
 	mov	loaderSP, sp
 	mov	loaderSS, ss
+ifdef	BC30
+	lds	dx, [bp+6]			; the path is in SERVER_DATA
+	mov	ax, ds
+	mov	ss, ax
+	mov	sp, offset loadStack
+else
 	mov	sp, offset loadStack
 	lds	dx, [bp+6]
+endif
 	mov	ax, DOS_LOAD
 	int	21h
 	mov	dx, SERVER_DATA
@@ -356,7 +482,7 @@ startDebugging:
 	push	di
 	mov	ah, DOS_GET_PSP
 	int	21h
-	mov	debuggedPsp, bx
+	mov	debuggeePsp, bx
 	les	di, programRegisters
 	cld
 	xor	ax, ax
@@ -384,8 +510,10 @@ startDebugging:
 	mov	bx, loaderPsp
 	mov	ah, DOS_SET_PSP
 	int	21h
+ifndef	BC30
 	mov	programState, PROGRAM_LOADED
-	mov	ax, debuggedPsp
+endif
+	mov	ax, debuggeePsp
 	add	ax, PSP_SIZE
 	pop	di
 	pop	si
@@ -394,13 +522,17 @@ startDebugging:
 
 ; the debugged program has ended by itself
 ; bug: SP is loaded from loadStack, not with its address.  The word there is the first one of taskRegisters.  The IDE has a variable
-; with the address in this place
+; with the address in this place.  3.0 has it right
 afterDebugged:
 	mov	ax, SERVER_DATA
 	mov	ds, ax
 	cli
 	mov	ss, ax
+ifdef	BC30
+	mov	sp, offset loadStack
+else
 	mov	sp, loadStack
+endif
 	sti
 	mov	bx, loaderPsp
 	mov	ah, DOS_SET_PSP
@@ -409,7 +541,7 @@ afterDebugged:
 	int	21h
 	push	ax
 	xor	ax, ax
-	mov	debuggedPsp, ax
+	mov	debuggeePsp, ax
 	call	leaveDebugger
 
 ; endProgram(void): ends the debugged program, if there is one, by a DOS_END in its name
@@ -418,7 +550,7 @@ endProgram:
 	mov	bp, sp
 	push	si
 	push	di
-	mov	bx, debuggedPsp
+	mov	bx, debuggeePsp
 	or	bx, bx
 	je	noProgram
 	call	putDosStack
@@ -444,17 +576,20 @@ ended:
 	mov	ah, DOS_SET_PSP
 	int	21h
 	pop	bp
-	call	forgetProgram
+	call	tellEnd
 	xor	ax, ax
-	mov	debuggedPsp, ax
+	mov	debuggeePsp, ax
 noProgram	label	near
+ifndef	BC30
 	mov	programState, PROGRAM_ENDED
+endif
 	pop	di
 	pop	si
 	pop	bp
 	retf
 
 ; to the next paragraph
+ifndef	BC30
 ifdef	TLINKX
 	db	7 dup (0)
 endif
@@ -464,10 +599,13 @@ endif
 ifdef	BCX
 	db	13 dup (0)
 endif
+endif
 PROGRAM_TEXT	ENDS
 
+ifndef	BC30
 SERVER_TABLES	SEGMENT BYTE PUBLIC 'CODE'
 		DW	1100h, 1106h		; as in HOOKS.ASM
 		DD	serveProgram
 SERVER_TABLES	ENDS
+endif
 	END

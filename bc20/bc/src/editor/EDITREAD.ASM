@@ -1,7 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:0CE3 */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 67 at 07B5 */
+; /* in 3.0: 67 at 0D3B */
 ; EDITREAD.ASM: reads a file into the text. The lines go straight into the blocks, without a record for undo of
 ; each character. An end of a line is CR, LF, or both in any order.
 
@@ -43,6 +43,14 @@ readBuffer	equ	dword ptr [bp-0eh]	; the word of its block
 afterCR		equ	word ptr [bp-10h]
 afterLF		equ	word ptr [bp-12h]
 readFailures	equ	word ptr [bp-14h]
+ifdef	BC30
+; for the unfinished syntax colours: nothing changes them yet, and only MCMD_READ_FILE sets state
+lineState	equ	word ptr [bp-16h]	; (inferred)
+state		equ	word ptr [bp-18h]	; textState of the present TEXT
+VARIABLES	equ	18h
+else
+VARIABLES	equ	14h
+endif
 
 EDIT2_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
@@ -96,6 +104,10 @@ EndText	proc	near
 	and	di, not 1
 	mov	bx, ds:current
 	mov	[bx].textEnd, di
+ifdef	BC30
+	mov	ax, state
+	mov	[bx].textState+1, al
+endif
 	sub	ax, ax
 	xchg	newLines, ax
 	add	[bx].textLines, ax
@@ -109,6 +121,9 @@ ReadLines	proc	near
 	mov	readFailures, ax
 	mov	afterCR, ax
 	mov	afterLF, ax
+ifdef	BC30
+	mov	lineState, ax
+endif
 	mov	ax, ds:textSize
 ifdef	TC101
 	mov	textLimit, ax
@@ -140,6 +155,9 @@ endif
 	call	EK_NEW_BLOCK
 	call	EK_LOAD_EDIT
 	jae	@@allocated
+ifdef	BC30
+	mov	readFailures, READ_ERROR
+endif
 	jmp	@@finish
 @@allocated:
 	mov	word ptr readBuffer, ax
@@ -154,9 +172,7 @@ endif
 	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
-	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	jbe	@@swappedOut
+	JUMP_ABSENT	<word ptr es:[bx]>, @@swappedOut
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_EDIT
 	jae	@@more
@@ -168,8 +184,7 @@ ifndef	TC101
 	ja	@@endOfFile
 endif
 	les	bx, readBuffer
-	cmp	word ptr es:[bx], SWAPPED_OUT
-	ja	@@read
+	JUMP_PRESENT	<word ptr es:[bx]>, @@read, direct
 @@swappedOut:
 	mov	bx, word ptr readBuffer
 	mov	dx, word ptr readBuffer+2
@@ -230,12 +245,24 @@ endif
 @@haveLimit:
 	push	ds
 	lds	si, readBuffer
+ifdef	BC30
+	mov	ax, [si]
+	mov	cx, ax
+	IS_PRESENT	cx
+	mov	ax, cx
+	jne	@@loaded
+else
 	cmp	word ptr [si], SWAPPED_OUT
 	ja	@@loaded
+endif
 	pop	ds
 	jmp	@@swappedOut
 @@loaded:
+ifdef	BC30
+	mov	ds, ax
+else
 	mov	ds, [si]
+endif
 	mov	si, readPlace
 	mov	cx, readLength
 	sub	cx, si
@@ -282,6 +309,10 @@ endif
 	call	EndText
 	jmp	@@more
 @@newLine:
+ifdef	BC30
+	sub	al, al
+	mov	es:[bx].lineZero, al
+endif
 	mov	ax, ds
 	pop	ds
 	cmp	ds:win.line, -1
@@ -291,6 +322,26 @@ endif
 	or	ds:failures, al
 	mov	ds:result, ax
 	jmp	@@jumpEnd
+ifdef	BC30
+; The line goes on in a new block. A line that has a block of its own already loses the rest
+@@blockFull:
+	cmp	bx, size NEAR_LINE
+	jbe	@@nextLoop
+	dec	si
+	mov	readPlace, si
+	pop	ds
+	call	EndText
+	call	EK_ADD_SEGMENT
+	jb	@@noRoom
+	call	EK_MOVE_LAST_LINE
+	jb	@@noRoom
+	call	EK_RIGHT_OF_LINE
+	call	EK_LOAD_EDIT
+	mov	bx, ds:current
+	mov	ax, state
+	mov	[bx].textState, al
+	jmp	@@nextText
+endif
 @@lineAllowed:
 	push	ds
 	mov	ds, ax
@@ -312,6 +363,7 @@ endif
 	inc	ds:win.line
 	mov	ds, ax
 	jmp	@@nextLoop
+ifndef	BC30
 ; The line goes on in a new block. A line that has a block of its own already loses the rest
 @@blockFull:
 	cmp	bx, size NEAR_LINE
@@ -326,6 +378,10 @@ endif
 	jb	@@jumpEnd
 	call	EK_RIGHT_OF_LINE
 	jmp	@@nextText
+else
+@@noRoom:
+	mov	readFailures, READ_ERROR
+endif
 @@jumpEnd:
 	jmp	@@done
 ; the block has no room for the new line
@@ -334,6 +390,15 @@ endif
 	mov	readPlace, si
 	pop	ds
 	call	EndText
+ifdef	BC30
+	call	EK_ADD_SEGMENT
+	jb	@@noRoom
+	call	EK_NEXT_SEGMENT
+	jb	@@noRoom
+	call	EK_CURRENT_SEGMENT
+	call	EK_LOAD_SEGMENT
+	jb	@@noRoom
+else
 	call	EK_ADD_SEGMENT
 	jb	@@done
 	call	EK_NEXT_SEGMENT
@@ -341,6 +406,7 @@ endif
 	call	EK_CURRENT_SEGMENT
 	call	EK_LOAD_SEGMENT
 	jb	@@done
+endif
 	mov	bx, size NEAR_LINE
 	lea	di, [bx].lineText
 	inc	di
@@ -348,8 +414,15 @@ endif
 	sub	ax, ax
 	mov	es:[bx].lineLength, ax
 	mov	es:[bx].lineNumber, ax
+ifdef	BC30
+	mov	es:[bx].lineZero, al
+endif
 	inc	ds:win.line
 	mov	bx, ds:current
+ifdef	BC30
+	mov	ax, state
+	mov	[bx].textState, al
+endif
 	mov	[bx].textLines, 1
 	mov	[bx].textEnd, di
 	jmp	@@nextText
@@ -371,6 +444,10 @@ ifndef	TC101
 IsSelection	proc	near
 	test	ds:win.options, REPLACE_BLOCK
 	je	@@no
+ifdef	BC30
+	test	ds:win.options, EXTENDING
+	jne	@@no
+endif
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@no
@@ -395,7 +472,17 @@ HideSelection	proc	near
 HideSelection	endp
 
 ; deletes it. Carry: there was one
+ifdef	BC30
+; Without OVERWRITE_BLOCK it is only given up
+endif
 DeleteSelection	proc	near
+ifdef	BC30
+	test	ds:win.options, OVERWRITE_BLOCK
+	jne	@@delete
+	call	HideSelection
+	jmp	@@none
+@@delete:
+endif
 	call	IsSelection
 	jae	@@leave
 	push	ds:win.options
@@ -405,8 +492,8 @@ DeleteSelection	proc	near
 	pop	ds:win.options
 	stc
 	jmp	@@leave
-@@notUsed:
-	clc				; not reached
+@@none:
+	clc				; 2.0 does not get here
 @@leave:
 	ret
 DeleteSelection	endp
@@ -416,7 +503,7 @@ endif
 ; is read behind the end of the text first, and then moved
 ifdef	TC101
 MCMD_READ_BLOCK	proc	far
-	EDITPROC	14h
+	EDITPROC	VARIABLES
 	call	EK_CHECK_PLACE
 	call	EK_KEEP_LINE
 	call	EK_LOAD_EDIT
@@ -468,7 +555,7 @@ MCMD_READ_BLOCK	proc	far
 	LEAVEPROC
 else
 MCMD_READ_BLOCK	proc	far
-	EDITPROC	14h
+	EDITPROC	VARIABLES
 	call	DeleteSelection
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
@@ -563,7 +650,7 @@ MCMD_READ_BLOCK	endp
 
 ; command: the file with the handle in argument becomes the text
 MCMD_READ_FILE	proc	far
-	EDITPROC	14h
+	EDITPROC	VARIABLES
 	push	ds
 	pop	es
 	mov	di, offset win.prevColumn
@@ -599,6 +686,9 @@ endif
 	call	EK_WRITE_CHAR
 	call	EK_BACKSPACE_DELETE
 	call	EK_LOAD_EDIT
+ifdef	BC30
+	mov	state, 0
+endif
 	call	ReadLines
 	test	ds:failures, NO_ROOM
 	je	@@good

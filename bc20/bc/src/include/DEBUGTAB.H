@@ -9,6 +9,11 @@
 #define DEBUGTAB_H
 #include <dos.h>
 
+/* The IDE runs in protected mode and the debugged program in real mode: BCX.OVY of 2.0, and 3.0, which has only this one. See the end of the file */
+#if defined(BCX) || defined(BC30)
+#define REAL_MODE_PROGRAM
+#endif
+
 typedef struct {
 	unsigned magic;
 	unsigned version;		/* 0x0209 is 2.09 */
@@ -47,9 +52,26 @@ typedef struct {			/* behind it since version 2.09 */
 #else
 	unsigned coverageOffsets;	/* since version 3.00 */
 	long names;			/* where the names are, from the end of this record */
+#ifdef BC30
+	unsigned browserEntries;	/* since version 3.10 */
+	unsigned variableRanges;
+	char later[10];
+#else
 	char later[14];
 #endif
+#endif
 } debugExtension;
+
+#ifdef BC30
+typedef struct {			/* where a variable is in one part of its function: optimized code moves it */
+	unsigned next;			/* the same variable's next part, or 0 */
+	unsigned offset;		/* as in symbol */
+	unsigned char flags;		/* as in symbol */
+	unsigned start;			/* the part, as offsets of the code */
+	unsigned end;
+} variableRange;
+#define FIRST_RANGE	0x28		/* in the offset of a symbol in a register: this is record 1, and below are the registers */
+#endif
 
 typedef struct {
 	unsigned name;
@@ -175,7 +197,12 @@ typedef struct {			/* a type; some take two records */
 #define TID_PROTOTYPE	0x2C		/* a function whose parameters are known, too */
 #define TID_SPECIAL	0x2D		/* a function of a class */
 #define TID_CLASS	0x2E
-#define TID_TO_MEMBER	0x33		/* a pointer to a member */
+#define TID_TO_MEMBER_20	0x33		/* a pointer to a member up to version 2.0 */
+#ifdef BC30
+#define TID_TO_MEMBER	0x38		/* the same since 3.0 */
+#else
+#define TID_TO_MEMBER	TID_TO_MEMBER_20
+#endif
 #define TID_NEAR_REF	0x34		/* references */
 #define TID_FAR_REF	0x35
 #define TID_WORD_BOOL	0x36
@@ -199,6 +226,10 @@ typedef struct {
 } classRecord;
 #define CLASS_IS_STRUCT	1
 #define CLASS_FAR_TABLES	2		/* the virtual table is far */
+#ifdef BC30
+#define CLASS_FAR_THIS	4		/* far pointers lead to its objects */
+#define CLASS_NEAR_BASES	8		/* and yet the pointers to virtual bases in it are near: compiled without -Vb */
+#endif
 #define VIRTUAL_PARENT	0x8000		/* in a number in the table of parents: it stands for an int less than 0 */
 #define CLASS_NUMBER	0x7FFF
 typedef struct {			/* the type of a function of a class, two records */
@@ -220,13 +251,22 @@ typedef struct {			/* the type of a function of a class, two records */
 #define MF_DYNAMIC	8		/* of Turbo Pascal: found by its number, not by its place */
 
 /* the tables, for readRecord() */
+#ifdef BC30
+typedef unsigned char tableNumber;
+#else
+typedef int tableNumber;
+#endif
 #define T_SYMBOLS	0
 #define T_SCOPES	1
 #define T_TYPES		2
 #define T_MEMBERS	3
 #define T_LINES		4
 #define T_CLASSES	5
+#ifdef BC30
+#define T_RANGES	6
+#else
 #define T_OVERLOADS	6
+#endif
 #define TABLES		7
 
 typedef struct {
@@ -235,8 +275,8 @@ typedef struct {
 	unsigned pages;			/* so many are kept in memory */
 	struct pageHead near *first;		/* offset in pagePool of the page that was used longest ago */
 	unsigned unused;
-	char *name;			/* never used */
-	void _seg **records;		/* the table, when it is in memory */
+	char near *name;			/* never used */
+	void _seg * near *records;		/* the table, when it is in memory */
 } tableKind;
 extern tableKind tableKinds[TABLES];
 
@@ -305,40 +345,112 @@ typedef struct { int file, line; } sourceLine;
 #define symbolNumbers		ourSymbolNumbersVariable
 #define loadSegment		ideLoadSegmentShared
 #define overlaid		ownOverlaidNow
+#define hasExtension		ownHasExtension
 #define timeOfProgram		ideTimeOfProgram
+#ifndef BC30
 #define DEBUG_LANGUAGE		cppProgram
-#ifdef BCX
+#endif
+#ifdef REAL_MODE_PROGRAM
 #define inServer		ownInServerVar
 #endif
+#ifdef BC30
+/* the evaluator's start, EVALBEG.C of the compiler, uses these by its own names */
+#define programRegisters	PROGRAM_REGISTERS
+#undef savedRegisters
+#define savedRegisters		SAVED_REGISTERS
+#define firstFrame		FIRST_FRAME
+#define nextFrame		NEXT_FRAME
+#define blockWithOffset		BLOCK_WITH_OFFSET
+#define whichFunction		WHICH_FUNCTION
+#define findSegment		FIND_DEBUG_SEGMENT
+#define storeInProgram		STORE_IN_PROGRAM
+#define haveExtended		EXTENDER_MODE
+#define serverCopy		REGISTERS_FOR_PROGRAM
+#endif
 
+/* The next variables, and those of LOADSYM.C behind them, stand in the order of 3.0's _BSS, from its end: its compiler puts a variable there
+   when it first sees a declaration of it */
+/* ---- the frames of the functions on the stack */
+extern registers far *programRegisters;
+extern registers savedRegisters;
+extern symbol currentFunction;			/* the function in question */
+extern unsigned functionNumber;				/* its symbol, or 0 */
+extern unsigned frameCs, frameIp;
+extern unsigned callerCs, callerIp;			/* of the function that called it */
+extern unsigned frameBp, callerBp;
+extern unsigned frameSp, callerSp;
+extern unsigned far *frameSi, far *frameDi;			/* where its SI and DI are */
+extern unsigned far *callerSi, far *callerDi;
+extern int foundNumber;					/* the number of the symbol that searchScope() gave; 0: not found; -1: found, but it has no value here */
+
+/* ---- the tables */
 extern symbol _seg *symbolTable;
 extern moduleRecord _seg *allModules;
-extern sourceFile _seg *programFilesTable;		/* name is an offset in fileNames */
 extern lineRecord _seg *lineList;
 extern scope _seg *scopesMemory;
+extern typeRecord _seg *typeTable;
+extern char _seg *memberTable;
+extern sourceFile _seg *programFilesTable;		/* name is an offset in fileNames */
 extern segmentRecord _seg *segmentsTable;
 extern correlation _seg *debugCorrelationTable;
-extern typeRecord _seg *typeTable;
-extern char _seg *memberTable, _seg *classList;
-extern char _seg *parentTable, _seg *overloadsOfProgram;
+extern char _seg *classList;
+extern char _seg *parentTable;
+#ifdef BC30
+extern variableRange _seg *variableRanges;
+#else
+extern char _seg *overloadsOfProgram;
+#endif
 extern char _seg *nameTable;				/* their texts, with a 0 behind each */
 extern unsigned _seg *nameOffsets;			/* where each name starts: in nameTable, or longs: in the file */
+extern int outOfScope;
+extern unsigned char DEBUG_LANGUAGE;			/* 1 when a part of the program is in C++. bcc/src has it by this name */
+extern moduleRecord far *moduleOfLine;
+extern segmentRecord far *segmentOfLine;
+
+/* ---- the place whose names are looked up (INSPITEM.C sets it) */
+typedef struct {
+	moduleRecord near *module;
+	unsigned scopeNumber;
+	unsigned function;		/* the function that it is in */
+	struct { unsigned hasModule:1, inFrame:1, unused:6; } flags;
+} debugPlace;
+extern debugPlace DEBUG_PLACE;				/* where the program stands */
+#define outerScope	DEBUG_PLACE.scopeNumber		/* where getInstance() begins without another scope */
+extern debugPlace inspectedPlace;
+#define currentModule	inspectedPlace.module
+#define currentScope	inspectedPlace.scopeNumber
+#define scopeFunction	inspectedPlace.function
+#define placeFlags	inspectedPlace.flags
+
+extern unsigned char symbolsLoaded;
+#ifdef REAL_MODE_PROGRAM
+extern int inServer;					/* 1 while the IDE answers a request of the loader (RUNDEBUG.ASM): it cannot be asked then */
+#endif
+extern unsigned foundScope;
+extern unsigned nearbyLine;
+#ifdef BC30
+extern char spareBuffer[20];				/* nothing uses it; it has the size of a jump buffer */
+#endif
+extern unsigned nameLength;				/* of the name of the last hashName() */
+extern char far *memberName;
+extern char nameText[];
+
+/* ---- the program's file and the tables that LOADSYM.C makes */
+extern debugHeader tableHeader;
+extern int tablesInFile;
+extern char _seg *fileNames;
+extern unsigned fileNamesUsed;
+extern int loadSegment;					/* where the program was loaded */
+extern int overlaid;
+extern int hasExtension;				/* the header has one */
+extern long timeOfProgram;				/* of its file */
+extern unsigned (far *moduleOverlay)(void);			/* the program's __ISOVERLAYMOD */
 extern segmentPool pagePool;					/* pages of the tables and texts of names, while tablesInFile */
-extern nameBlock near *firstName, near *firstFreeBlock;			/* in it, the ring of texts and the ring of free blocks */
+extern nameBlock near *firstFreeBlock, near *firstName;			/* in it, the ring of free blocks and the ring of texts */
 extern hashedName near *_seg *nameHash;				/* for each key the first hashedName */
 extern segmentPool hashedNames;
 extern segmentPool symbolNumbers;
-extern char _seg *fileNames;
-extern unsigned fileNamesUsed;
-extern int tablesInFile;
 extern int symbolFile;					/* the handle, or -1 */
-extern debugHeader tableHeader;
-extern long timeOfProgram;				/* of its file */
-extern int loadSegment;					/* where the program was loaded */
-extern unsigned char DEBUG_LANGUAGE;			/* 1 when a part of the program is in C++. bcc/src has it by this name */
-extern unsigned char symbolsLoaded;
-extern int overlaid;
-extern unsigned (far *moduleOverlay)(void);			/* the program's __ISOVERLAYMOD */
 
 /* ---- LOADSYM.C */
 /* the results of loadSymbols(): .file is -1 and .line is one of these, or an error of loadProgram() */
@@ -353,42 +465,6 @@ sourceLine near failLoading(int error);
 void closeSymbols(void);
 int indexSymbols(void);
 
-/* ---- the frames of the functions on the stack */
-extern registers savedRegisters;
-extern registers far *programRegisters;
-extern unsigned frameBp, frameSp, frameCs, frameIp;	/* of the function in question */
-extern unsigned far *frameSi, far *frameDi;			/* where its SI and DI are */
-extern unsigned callerBp, callerSp, callerCs, callerIp;	/* of the function that called it */
-extern unsigned far *callerSi, far *callerDi;
-extern symbol currentFunction;
-extern unsigned functionNumber;				/* its symbol, or 0 */
-
-/* ---- the place whose names are looked up (INSPITEM.C sets it) */
-typedef struct {
-	moduleRecord near *module;
-	unsigned scopeNumber;
-	unsigned function;		/* the function that it is in */
-	struct { unsigned hasModule:1, inFrame:1, unused:6; } flags;
-} debugPlace;
-extern debugPlace inspectedPlace;
-#define currentModule	inspectedPlace.module
-#define currentScope	inspectedPlace.scopeNumber
-#define scopeFunction	inspectedPlace.function
-#define placeFlags	inspectedPlace.flags
-extern debugPlace DEBUG_PLACE;				/* where the program stands */
-#define outerScope	DEBUG_PLACE.scopeNumber		/* where getInstance() begins without another scope */
-
-/* ---- answers of SYMBOLS.C */
-extern char far *memberName;
-extern int foundNumber;					/* the number of the symbol that searchScope() gave; 0: not found; -1: found, but it has no value here */
-extern unsigned foundScope;
-extern moduleRecord far *moduleOfLine;
-extern segmentRecord far *segmentOfLine;
-extern unsigned nameLength;				/* of the name of the last hashName() */
-extern unsigned nearbyLine;
-extern int outOfScope;
-extern char nameText[];
-
 /* ---- SYMBOLS.C */
 sourceLine startLineOf(char far *name);
 int hasLines(unsigned segment);
@@ -398,18 +474,19 @@ int lookUpFile(char far *name, unsigned line);
 int filesCount(void);
 void setFileName(unsigned number, char far *name);
 char far * getFileName(unsigned number);
-void far * readEntry(int table, unsigned number, void _ss *to);
-void far * readRecord(int table, unsigned number, void _ss *to);
+void far * readEntry(tableNumber table, unsigned number, void _ss *to);
+void far * readRecord(tableNumber table, unsigned number, void _ss *to);
 int addressOfStart(sourceLine line, void far * far *to);
+int addressesOfLine(sourceLine line, int (far *take)(void far *address));	/* in 3.0 */
 sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *length);
 #define SYMBOL_ROOM	66		/* for the name of a symbol, with its 0 */
 char far * loadName(unsigned number);
 char far * nameOf(unsigned number);
 unsigned hashName(char far *name);
-symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to);
-symbol near * lookInRange(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to);
-symbol near * getInstance(unsigned scopeNumber);
-symbol near * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to);
+symbol * searchScope(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to);
+symbol * lookInRange(unsigned first, unsigned count, char near *name, hashedName near *hashed, int tags, symbol _ss *to);
+symbol * getInstance(unsigned scopeNumber);
+symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to);
 unsigned mapOverlay(unsigned segment);
 char loadByte(char far *at);
 void storeByte(char far *at, char value);
@@ -439,7 +516,11 @@ int nextFrame(void);
 #endif
 
 /* the text at an offset in a segment of texts */
+#ifdef BC30
+#define TEXT_AT(segment, offset)	((char far *)MK_FP(segment, offset))
+#else
 #define TEXT_AT(segment, offset)	((char far *)(char huge *)((segment) + (offset)))
+#endif
 #define NAME_POSITIONS	((long _seg *)nameOffsets)
 
 /* the macro of DOS.H as it was before Borland C++ 2.0 */
@@ -453,9 +534,14 @@ extern void outOfMemoryInCompiler(void);
    the program runs in real mode: an address in the program has a paragraph, for which the IDE must first get a selector. haveExtended is
    set then. The compiler's evaluator wants an address of the program for everything, therefore the registers, and a value that has no
    address, are also in memory of the loader below 1M; it gives their addresses when a program is loaded (LOADPROG.ASM, BCXSERV.INC) */
-#ifdef BCX
-extern signed char haveExtended;
-extern int inServer;						/* 1 while the IDE answers a request of the loader (RUNDEBUG.ASM): it cannot be asked then */
+#ifdef REAL_MODE_PROGRAM
+extern char haveExtended;
+#ifdef BC30
+/* (3.0) the part of the loader that runs the program in real mode, now in the IDE itself: 63:0000. The request in BX and its data in the other
+   registers, as with int 41h before; what the two words are for is not known */
+extern unsigned cdecl callServer(unsigned, unsigned);
+extern unsigned selectorOf(unsigned paragraph, unsigned paragraphs);
+#endif
 extern void far *serverBlock;					/* room for a value */
 extern registers far *serverRegisters;				/* the program's registers, as the loader has them */
 extern registers far *serverCopy;				/* room for savedRegisters */

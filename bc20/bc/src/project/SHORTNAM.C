@@ -35,7 +35,7 @@ void removeCurrentParts(void)
 		geninterrupt(EQUIPMENT);
 		if ((unsigned char)(((_AL & 1) ? ((_AL >> 6) & 3) + 1 : 0) + 'A') <= (unsigned char)drive) {
 			currentDirectory(*pathDrive, current);
-			length = (int)textLength(current) - 2;
+			length = textLength(current) - 2;
 			if (compareLetters(current + 2, pathDirectory, length) == 0) copyText(pathDirectory, pathDirectory + length);
 		}
 	}
@@ -44,9 +44,9 @@ void removeCurrentParts(void)
 /* makes the directory shorter when the parts are wider than width: puts "\...\" for its first directories */
 void shortenDirectory(int width)
 {
+	char *p;
 	int others = textLength(pathDrive) + textLength(pathName) + textLength(pathSuffix);
 	int length = textLength(pathDirectory);
-	char *p;
 
 	if (others + length > width)
 		if (length <= 5) *pathDirectory = 0;
@@ -105,7 +105,7 @@ char *relativeTo(char *path, char *current)
 	p = findCharacter(path, slash);
 	if (p != 0) {
 		p++;
-		count = p - path;
+		count = (unsigned)p - (unsigned)path;
 		if (compareLetters(path, current, count) == 0) {
 			STRING_COPY(path, p);
 			if ((p = relativeTo(path, current + count)) != 0)

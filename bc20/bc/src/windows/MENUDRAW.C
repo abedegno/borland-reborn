@@ -43,7 +43,7 @@ void openMenuWindow(void)
 }
 
 /* one line of a menu that opens. *ROWS is the row, and is counted up for the next one; with ROWS 0 itemRow() finds the row */
-static void drawItemLine(int number, int near *rows)
+static void drawItemLine(int number, int *rows)
 {
 	char far *beside;
 	menuItem far *item;
@@ -202,7 +202,7 @@ static void drawBarItem(int number)
 }
 
 /* an item of any menu; ROWS as for drawItemLine() */
-void drawItemAt(int item, int near *rows)
+void drawItemAt(int item, int *rows)
 {
 	if (THE(menuNow)->kind == ME_BAR) drawBarItem(item);
 	else drawItemLine(item, rows);
@@ -229,9 +229,15 @@ void drawMenuItems(int all)
 	int rows = 0;
 	register int i;
 
+#ifdef BC30
+	takeMouseAway();
+#endif
 	if (all) {
 		setColour(COLOURS_OF(THE(menuNow)->colours)[IC_TEXT], 0);
 		drawFrameOfMenu();
 	}
 	for (i = 0; THE(menuNow)->count > i; i++) drawItemAt(i, &rows);
+#ifdef BC30
+	bringMouseBack();
+#endif
 }

@@ -2,6 +2,7 @@
 #ifndef TRANSFER_H
 #define TRANSFER_H
 #include "FILENAME.H"
+#include "STATLINE.H"
 
 typedef struct transferProgram {	/* 323 bytes */
 	char kind;			/* 1: a translator, for items of the project; -1 (with the title) after the last program */
@@ -14,15 +15,15 @@ typedef struct transferProgram {	/* 323 bytes */
 #define LAST_PROGRAM	{ -1, "\xFF" }		/* the first word is FFFF */
 
 /* numbers of the keys, as KEYTABLE.C gives them */
-#define SHIFT_F2	(-56)
-#define SHIFT_F3	(-55)
-#define SHIFT_F4	(-54)
-#define SHIFT_F5	(-53)
-#define SHIFT_F6	(-52)
-#define SHIFT_F7	(-51)
-#define SHIFT_F8	(-50)
-#define SHIFT_F9	(-49)
-#define SHIFT_F10	(-48)
+#define SHIFT_F2	(-56 + NEW_ORDERS)
+#define SHIFT_F3	(-55 + NEW_ORDERS)
+#define SHIFT_F4	(-54 + NEW_ORDERS)
+#define SHIFT_F5	(-53 + NEW_ORDERS)
+#define SHIFT_F6	(-52 + NEW_ORDERS)
+#define SHIFT_F7	(-51 + NEW_ORDERS)
+#define SHIFT_F8	(-50 + NEW_ORDERS)
+#define SHIFT_F9	(-49 + NEW_ORDERS)
+#define SHIFT_F10	(-48 + NEW_ORDERS)
 
 extern transferProgram far transferPrograms[];		/* TRANSFER.C */
 extern transferProgram far defaultTranslators[];	/* TRANSLAT.C */
@@ -118,6 +119,20 @@ typedef struct {
 #define M_PROMPT	17
 #define M_MEM	18
 #define M_CAP	19
+#ifdef BC30
+#define M_RC	20
+#define M_TLIB	21
+#define M_INC	22
+#define M_LIB	23
+#define M_DEF	24
+#define M_DEP	25
+#define M_WRITEMSG	26
+#define M_IMPLIB	27
+#define M_MSG	28
+#define M_EDIT	29
+#define M_ALL	30
+#define M_CUR	31
+#else
 #define M_RC	20
 #define M_INC	21
 #define M_LIB	22
@@ -129,6 +144,7 @@ typedef struct {
 #define M_EDIT	28
 #define M_ALL	29
 #define M_CUR	30
+#endif
 extern macroName far transferMacros[];
 extern macroName far saveMacros[];
 extern macroName far captureMacros[];

@@ -12,6 +12,7 @@
 	typeRule	a line, and below it the type of what the bar is on
 
    A list scrolls and has a scroll bar. So while it is drawn or has the bar, a window of its own without a title lies over it, the pane */
+#include "NAMES30.H"
 #include "RTL.H"
 #include "FILENAME.H"
 #include "HANDLES.H"
@@ -42,6 +43,11 @@ extern void setScreenCursor(unsigned at);			/* LOWSCR.ASM */
 #define VALUE(handle)		(*(itemHead far *)handleAddress(handle))
 #define ITEM_TEXT(text)		(handleAddress(it.value) + (text))
 
+#ifdef BC30
+#define KIND(inspector)	(_AX = (inspector).kind)	/* match: the kind goes through AX */
+#else
+#define KIND(inspector)	(inspector).kind
+#endif
 #define PLAIN_LINE	inspectorColours[TEXT_COLOUR]
 #define BAR		inspectorColours[SELECTED_COLOUR]
 #define PANE_BORDER	inspectorColours[BORDER_COLOUR]
@@ -215,15 +221,14 @@ static void far closeFunctionsPane(REGISTER_20 unsigned inspector, int keep)
 /* ---- texts */
 
 /* TEXT over the frame of the page in use */
-static void far writeOnFrame(int left, int top, int right, int bottom, char *text, char colour)
+static void far writeOnFrame(int left, int top, int right, int bottom, register char *text, char colour)
 {
 	char cells[2 * SCREEN_WIDTH];
-	register char *to, *from;
+	register char *to;
 
-	from = text;
 	to = cells;
-	while (*from) {
-		*to++ = *from++;
+	while (*text) {
+		*to++ = *text++;
 		*to++ = colour;
 	}
 	writeCells(left, top, right, bottom, cells, 0);
@@ -322,6 +327,9 @@ static int far drawListLine(register int line, char colour, int write)
 	REGISTER_101 int row;
 	int length;
 	unsigned oldPage;
+#ifdef BC30
+	char *space;
+#endif
 	struct inspector it;
 	itemHead value;
 	char text[TEXT_SIZE];
@@ -331,7 +339,7 @@ static int far drawListLine(register int line, char colour, int write)
 	oldPage = currentPage();
 	it = INSPECTOR(shownInspector);
 	value = VALUE(it.value);
-	switch (it.kind) {
+	switch (KIND(it)) {
 	case IK_ONE_LIST:
 		if (value.kind == ITEM_VALUE) {
 			if (value.flags & IF_CONSTANT) {
@@ -455,7 +463,11 @@ static int far drawListLine(register int line, char colour, int write)
 		else {
 			RTL_STRNCPY(shownValue, ITEM_TEXT(valueText), sizeof shownValue - 1);
 			shownValue[sizeof shownValue - 1] = 0;
-			*findCharacter(shownValue, ' ') = 0;
+#ifdef BC30
+			if ((space = findCharacter(shownValue, ' ')) != 0) *space = 0;
+#else
+			*findCharacter(shownValue, ' ') = 0;		/* bug (read, not run): there may be no space. 3.0 looks */
+#endif
 		}
 	}
 	return length;
@@ -532,7 +544,7 @@ void fillListsOfInspector(register struct window near *w)
 	value = VALUE(it.value);
 	inspectorOutOfScope = value.flags & IF_LOST;
 	canSetRange = value.flags & IF_POINTER;
-	switch (it.kind) {
+	switch (KIND(it)) {
 	case IK_ONE_LIST:
 		if (value.kind == ITEM_VALUE && !(value.flags & IF_CONSTANT)) {
 			showLine(1, PLAIN_LINE);
@@ -635,7 +647,7 @@ void divideInspector(REGISTER_20 struct window near *w)
 	height = OF(w, place.bottom) - OF(w, place.top) + 1;
 	it.functionRule = it.lineRows = it.functionRows = 0;
 	it.typeRule = height - 3;
-	switch (it.kind) {
+	switch (KIND(it)) {
 	case IK_ONE_LIST:
 		it.typeRule = 0;
 		if (value.kind == ITEM_PARTS) {

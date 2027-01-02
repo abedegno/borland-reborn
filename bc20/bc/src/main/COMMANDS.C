@@ -1,6 +1,7 @@
 /* target: ovr173 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* in 3.0: 43 at 000A */
+/* in 3.0: 43 at 0000 */
+/* opts in 3.0: -y */
 /* COMMANDS.C: the commands of the menus, but those of the project, the debugger and the help. MENUS.C names them, and doOrder()
    of MAINLOOP.C calls some of them for a key.
 
@@ -38,6 +39,9 @@
 #include "MAINLOOP.H"
 #include "EDBUFFER.H"
 #include "COMPILER.H"
+#ifdef BC30
+#include "COMPRUN.H"			/* for CURRENT_FILE_NAME */
+#endif
 
 #define FIELD_SIZE	80
 #define MOST_TRANSFERS	16
@@ -82,7 +86,11 @@ int toErrorLine(int step)
 /* the menu engine calls it before it opens a menu: the system menu ends with the transfer programs */
 void fillTransfers(menu far *opening)
 {
+#ifdef BC30
+	if (FP_OFF(opening) == FP_OFF(&systemMenu)) updateMenuTitles();
+#else
 	if (opening == &systemMenu) updateMenuTitles();
+#endif
 }
 
 /* for a line between items */
@@ -114,7 +122,11 @@ int switchOptionCommand(void)
 	value = *(char far *)farAddress(((shownChoice far *)farAddress(choice))->chosen);
 	if (value > 0) value = 0;
 	else value++;
+#ifdef BC30
+	*(int far *)farAddress(((shownChoice far *)farAddress(choice))->chosen) = (unsigned char)value;
+#else
 	*(int near *)farAddress(((shownChoice far *)farAddress(choice))->chosen) = (unsigned char)value;
+#endif
 	return STAY;
 }
 
@@ -268,6 +280,11 @@ int quitProgramCommand(void)
 }
 
 /* ---- the Search menu, but its messages */
+#ifdef BC30
+#define NEEDS_A_WINDOW()	if (findTopmost() == 0) return DONE
+#else
+#define NEEDS_A_WINDOW()
+#endif
 int askForLineNumber(void)
 {
 	int next = STAY;
@@ -285,6 +302,7 @@ int askForLineNumber(void)
 int searchForStringCommand(void)
 {
 	END_MENUS();
+	NEEDS_A_WINDOW();
 	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	findInEditor(EDITED_WINDOW);
@@ -294,6 +312,7 @@ int searchForStringCommand(void)
 int commandSearchReplace(void)
 {
 	END_MENUS();
+	NEEDS_A_WINDOW();
 	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	beginReplacing(EDITED_WINDOW);
@@ -303,6 +322,7 @@ int commandSearchReplace(void)
 int commandRepeatFind(void)
 {
 	closeMenus(-1);
+	NEEDS_A_WINDOW();
 	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	searchLoop(EDITED_WINDOW);
@@ -322,6 +342,9 @@ int clipboardWindowCommand(void)
 		page = putOnScreen(addWindow(EDITOR_WINDOW));
 		EDITOR_RECORD(clipboardEditor)->page = page;
 		specialText = SAVED_FILE;
+#ifdef BC30
+		editorState = 0;
+#endif
 		showLastWindow();
 		OF(activeWindow, editor) = EDITED_WINDOW;
 		FINISH_KEYS(EDITED_WINDOW);

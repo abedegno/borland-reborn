@@ -2,6 +2,10 @@
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 4 at 0000 */
 /* OPTFUNCS.C: what the dialogs of Options do: Compiler Messages with its five dialogs of warnings, and the fields with a number */
+#ifdef BC30
+#define OPTION_ERROR_LIMIT MAX_ERRORS		/* the compiler's names in 3.0 */
+#define OPTION_WARNING_LIMIT MAX_WARNINGS
+#endif
 #include "HANDLES.H"
 #include "OPTIONS.H"
 #include "LINKER.H"
@@ -10,12 +14,14 @@
 #include "DIALOGS.H"
 #include "INPUTLIN.H"
 #include "DLGFUNCS.H"
+#include "DLGVARS.H"
 
 extern unsigned char OPTION_ERROR_LIMIT;
 extern unsigned char OPTION_WARNING_LIMIT;
 extern unsigned char NAME_LIMIT;
 extern unsigned FAR_DATA_THRESHOLD;
 
+#ifndef BC30				/* in 3.0 the menu leads to the dialogs of warnings */
 #define NOT_SAVED	(-1)
 /* warningsOn as the dialog Compiler Messages found it: its check box changes the variable at once, to show the buttons grey */
 static int warningsBefore = NOT_SAVED;
@@ -66,7 +72,8 @@ int pushedCppButton(void)
 	return 0;
 }
 
-/* ---- Compiler Messages: without warnings the buttons to their dialogs are grey */
+#endif
+/* without warnings the buttons of Compiler Messages to the other dialogs are grey */
 void enableControl(void far *record, int on)
 {
 	controlHead far *head;
@@ -76,6 +83,43 @@ void enableControl(void far *record, int on)
 	else head->state |= CS_GREY;
 }
 
+#ifdef BC30
+/* the dialogs of warnings */
+int doneWarnings(int answer)
+{
+	takeOptions();
+	return answer;
+}
+
+/* ---- Optimizations: variables of the compiler, its switches -O... */
+extern char OPTIMIZE_SPEED, OPTIMIZE_JUMPS, REMOVE_DEAD_STORES, LOCAL_SUBEXPRESSIONS, GLOBAL_REGISTERS, GLOBAL_SUBEXPRESSIONS,
+	COMPACT_LOOPS, MOVE_INVARIANTS, INDUCTION_VARIABLES, ASSUME_NO_ALIASES, PROPAGATE_COPIES, INLINE_INTRINSICS, SUPPRESS_RELOADS,
+	STANDARD_FRAME, REGISTER_VARIABLES;
+
+/* the choice of the radio buttons becomes the compiler's two variables */
+int doneOptimizations(register int answer)
+{
+	if (answer == ANSWER_LEFT || answer == -1) {
+		takeOptions();
+		return answer;
+	}
+	switch (commonSubexpressions) {
+		case SUBEXPRESSIONS_GLOBAL:
+			GLOBAL_SUBEXPRESSIONS = 1;
+			LOCAL_SUBEXPRESSIONS = 0;
+			break;
+		case SUBEXPRESSIONS_LOCAL:
+			GLOBAL_SUBEXPRESSIONS = 0;
+			LOCAL_SUBEXPRESSIONS = 1;
+			break;
+		default:
+			GLOBAL_SUBEXPRESSIONS = 0;
+			LOCAL_SUBEXPRESSIONS = 0;
+	}
+	takeOptions();
+	return answer;
+}
+#else
 void switchWarningButtons(register int on)
 {
 	if (warningsBefore == NOT_SAVED) warningsBefore = warningsOn;
@@ -124,6 +168,7 @@ int doneMessages(register int answer)
 	return answer;
 }
 
+#endif
 /* ---- the fields with a number: a wrong one keeps the user in the field */
 int acceptNameLengthValue(void far *field, int key, int event)
 {
@@ -169,6 +214,74 @@ int checkSegmentAlignEntry(void far *field, int key, int event)
 }
 #endif
 
+#ifdef BC30
+/* ---- Optimizations: the buttons that set all of it at once */
+/* shows what the variables are now */
+#define SHOW_OPTIMIZATIONS() \
+	findCurrentChoice(&optimizeForGroup); \
+	findCurrentChoice(&subexpressionsGroup); \
+	findCurrentChoice(&registerVariablesGroup); \
+	selectThisControl(&optimizeOk); \
+	showButtonAs(&optimizeOk, CD_NORMAL); \
+	paintControls()
+
+int pressedNoOptimizing(void)
+{
+	commonSubexpressions = SUBEXPRESSIONS_NONE;
+	OPTIMIZE_JUMPS = 0;
+	GLOBAL_REGISTERS = 0;
+	MOVE_INVARIANTS = 0;
+	REMOVE_DEAD_STORES = 0;
+	INDUCTION_VARIABLES = 0;
+	COMPACT_LOOPS = 0;
+	SUPPRESS_RELOADS = 0;
+	OPTIMIZE_SPEED = 0;
+	PROPAGATE_COPIES = 0;
+	ASSUME_NO_ALIASES = 0;
+	INLINE_INTRINSICS = 0;
+	STANDARD_FRAME = 1;
+	REGISTER_VARIABLES = 1;
+	SHOW_OPTIMIZATIONS();
+	return 0;
+}
+
+int pressedFastestCode(void)
+{
+	commonSubexpressions = SUBEXPRESSIONS_GLOBAL;
+	OPTIMIZE_JUMPS = 1;
+	GLOBAL_REGISTERS = 1;
+	MOVE_INVARIANTS = 1;
+	REMOVE_DEAD_STORES = 1;
+	INDUCTION_VARIABLES = 1;
+	COMPACT_LOOPS = 1;
+	SUPPRESS_RELOADS = 1;
+	OPTIMIZE_SPEED = 1;
+	PROPAGATE_COPIES = 1;
+	INLINE_INTRINSICS = 1;
+	STANDARD_FRAME = 0;
+	SHOW_OPTIMIZATIONS();
+	return 0;
+}
+
+int pressedSmallestCode(void)
+{
+	commonSubexpressions = SUBEXPRESSIONS_NONE;
+	OPTIMIZE_JUMPS = 1;
+	GLOBAL_REGISTERS = 1;
+	MOVE_INVARIANTS = 0;
+	REMOVE_DEAD_STORES = 1;
+	INDUCTION_VARIABLES = 0;
+	COMPACT_LOOPS = 0;
+	SUPPRESS_RELOADS = 1;
+	OPTIMIZE_SPEED = 0;
+	PROPAGATE_COPIES = 0;
+	INLINE_INTRINSICS = 0;
+	STANDARD_FRAME = 0;
+	SHOW_OPTIMIZATIONS();
+	return 0;
+}
+
+#endif
 /* ---- Code Generation */
 int pressedMoreCodeGen(void)
 {

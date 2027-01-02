@@ -5,6 +5,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "HEAP.H"
+#include "HEAPPOOL.H"
 #include "MESSAGE.H"
 #include "CATCH.H"
 #include "ROOM.H"
@@ -16,7 +17,7 @@
 /* the name of the program that is linked: the first text of the linker's list of outputs (BUILD.C) */
 void linkedProgram(char far *to)
 {
-	STRING_COPY(to, (char far *)((long)(unsigned)*linkText << 16 | (unsigned)(linkOutput + 2)));
+	STRING_COPY(to, ADDRESS((unsigned)*linkText, (unsigned)(linkOutput + 2)));
 }
 
 /* Links the program with the options of the IDE. Returns what startLinker() gives, 0 for a program without errors; but also 0 when

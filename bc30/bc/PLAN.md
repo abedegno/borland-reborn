@@ -69,8 +69,18 @@ They are the sources of 2.0 in [`../../bc20/bc/src`](../../bc20/bc/src/), which 
 `#ifdef BC30`. `cd ../bcc; ../../.venv/bin/python ../cpp/tools/match.py --own --all` compares them with `BC.EXE` 3.0; `--own --dis FUNCTION FILE` shows a
 difference. A source has its place in a line `in 3.0: segment at offset`, and `cc in 3.0: BC30` or `opts in 3.0:` where they are not the usual ones.
 
-At the start 571 of 1,297 functions in C were equal. With the records and pointers that many files share corrected, and the assembler files, it is **1,063 of 2,225,
-and 36 files are equal as a whole**. `BREAKTAB.C` (44 functions) is not counted: it does not compile for 3.0 yet, because a breakpoint has several addresses there.
+**2,085 of 2,086 functions are equal, and 174 of 178 files as a whole.** (Before, 1,063 of 2,225: the count fell because functions of 2.0 that 3.0 does not
+have are left out now.) What is open there:
+
+- `HARDERR`: two functions have the same bytes, and the comparison cannot tell which is which.
+- `CRITERR`, `PICKCOLR`, `VIDEO`: the code is equal, and their variables lie in another order or segment. That belongs to the data step.
+
+With the compiler part, 91% of the code of `BC.EXE` has a source (`match.py` compared it, nothing is linked yet; it does not see 163:052E-112B, 3 KB,
+the second code segment of `TOKSTRM.C`). Without one are still:
+
+- the linker: segments 184 and 186 and most of 64 (66 KB), and segment 68 (4 KB, `TLIB`'s command line);
+- about 6 KB of run-time functions in segment 1;
+- small pieces: 5, 12, 16:029F, 35:0854, 46, 62:020B, 74, 75.
 
 What is different in 3.0 and was found so far:
 
@@ -81,12 +91,17 @@ What is different in 3.0 and was found so far:
 - A breakpoint has up to 42 addresses, because one line can be in several functions made from a template.
 - The record of an editor window is 2 bytes longer. Where is inferred.
 
+- The debugger's half that runs in real mode is 2.0's loader `BCX.EXE` (`bc20/xloader/src/loader`), now in segments 8 and 63. It asks the IDE through an
+  address that DPMI function 303h gives (`RUNDEBUG.ASM`).
+- The evaluator knows variables in registers of optimized code, nested types and members of virtual bases.
+- The librarian (`TLIB`) is inside the IDE: [`src/library`](src/library/).
+
 `bc20/bc` has to stay equal: `tools/idetest.py` there (2 minutes), and `make trial-tc101` for Turbo C++ 1.01.
 
 ## Steps
 
 1. The compiler part: done. `BCC.EXE` and `CPP.EXE` stay identical.
-2. The IDE's own files: the comparison is set up, about 1,200 functions are left.
-3. The linker and the librarian inside it.
+2. The IDE's own files: done, but for the four files above.
+3. The linker inside it, and the rest of the librarian.
 4. The segments without a source, the data, the menus and dialogs, and the library.
 5. The link, a first run, and a pass over names and comments.

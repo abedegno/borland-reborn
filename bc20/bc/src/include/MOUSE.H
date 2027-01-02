@@ -22,6 +22,13 @@ extern void watchMoves(int wanted);	/* reports movements, too, or no longer */
 extern int initMouse(void);		/* 0 is no memory */
 extern void startMouse(void);		/* the pointer and its limits for the IDE's screen */
 
+#ifdef BC30
+/* 3.0 runs in protected mode, and the driver in real mode: its state goes by way of a buffer that real mode can reach, too (segment 8) */
+extern void cdecl saveMouseState(void far *unused);
+extern void cdecl restoreMouseState(void far *unused);
+extern char far mouseStateBuffer[];
+#endif
+
 extern void mouseEvent(void);	/* the driver calls it with registers */
 
 #endif

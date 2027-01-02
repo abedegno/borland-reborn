@@ -1,7 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:126A */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 65 at 12E4 */
+; /* in 3.0: 65 at 12FC */
 ; EDITCMDS.ASM: the table of the commands, and the keys that stand for them.
 ;
 ; The table of keys (EDITKEYS.ASM has the default one, and TEMC makes others) gives a macro for each key: the
@@ -18,15 +18,29 @@ _DATA	ends
 
 ifdef	TC101
 COMMANDS	equ	94
+elseifdef	BC30
+COMMANDS	equ	107
 else
 COMMANDS	equ	98
 endif
 LITERAL		equ	80h		; keyList: MCMD_INSERT_LITERAL was the last command
 
+; begins a command. In 3.0 each has the variables of NoteState, used or not
+CMDPROC		macro
+ifdef	BC30
+	EDITPROC	FRAME
+else
+	EDITPROC
+endif
+	endm
+
 EDIT0_TEXT	segment	byte public 'CODE'
 	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 	public	EK_DO_KEY, EK_NEXT_COMMAND_BYTE, EK_RUN_CMD, MCMD_INSERT_LITERAL, MCMD_MACRO_END
 	public	MCMD_NEXT_KEY_TABLE, MCMD_NOP, MCMD_RETURN
+ifdef	BC30
+	public	MCMD_CONTINUE_MACRO, MCMD_EMPTY_93
+endif
 
 ; The commands. The names are those of TEMC where it has one. The number of a command is what TEMC writes, and the
 ; IDE calls CallEditor with it
@@ -176,6 +190,24 @@ else
 	dd	MCMD_GET_CURSOR		; 88
 	dd	MCMD_TOGGLE_CURSOR_THROUGH_TABS	; 89
 	dd	MCMD_SET_CURSOR_THROUGH_TABS	; 90
+ifdef	BC30
+	dd	MCMD_EMPTY_91		; 91
+	dd	MCMD_EMPTY_92		; 92
+	dd	MCMD_EMPTY_93		; 93
+	dd	MCMD_UNDO		; 94
+	dd	MCMD_REDO		; 95
+	dd	MCMD_OPEN_TEXT		; 96
+	dd	MCMD_FILE_CLOSE		; 97
+	dd	MCMD_MARK_BUF_MODIFIED	; 98
+	dd	MCMD_MARK_BUF_UNMODIFIED	; 99
+	dd	MCMD_GO_TO_POSITION	; 100
+	dd	MCMD_EXTEND_BLOCK_BEG	; 101
+	dd	MCMD_EXTEND_BLOCK_END	; 102
+	dd	MCMD_GET_OLD_NUMBERS	; 103
+	dd	MCMD_PUT_OLD_NUMBERS	; 104
+	dd	MCMD_ANY_LINE_CHANGED	; 105
+	dd	MCMD_CONTINUE_MACRO	; 106
+else
 	dd	MCMD_UNDO		; 91
 	dd	MCMD_REDO		; 92
 	dd	MCMD_OPEN_TEXT		; 93
@@ -184,6 +216,201 @@ else
 	dd	MCMD_MARK_BUF_UNMODIFIED	; 96
 	dd	MCMD_GO_TO_POSITION	; 97
 endif
+endif
+
+ifdef	BC30
+; variables on the stack, set up by the far procedures of this file
+FRAME		equ	6
+hadBlock	equ	byte ptr [bp-2]		; whether there was a block before the command
+hadStatus8	equ	byte ptr [bp-4]		; and whether status had UNDO_READ
+hasNow		equ	byte ptr [bp-6]
+
+; the state before a command
+NoteState	proc	near
+	sub	al, al
+	mov	hadBlock, al
+	mov	hadStatus8, al
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
+	je	@@noBlock
+	inc	hadBlock
+@@noBlock:
+	test	ds:status, UNDO_READ
+	je	@@leave
+	inc	hadStatus8
+@@leave:
+	ret
+NoteState	endp
+
+; compares it with the state after the command, and does nothing with the answer
+CompareState	proc	near
+	push	ax
+	push	dx
+	mov	hasNow, 0
+	call	EK_BLOCK_NOT_EMPTY
+	call	EK_LOAD_EDIT
+	je	@@noBlock
+	inc	hasNow
+@@noBlock:
+	mov	al, hasNow
+	cmp	al, hadBlock
+	je	@@sameBlock
+@@sameBlock:
+	sub	al, al
+	test	ds:status, UNDO_READ
+	je	@@compare
+	inc	al
+@@compare:
+	cmp	al, hadStatus8
+	je	@@same
+@@same:
+	pop	dx
+	pop	ax
+	ret
+CompareState	endp
+
+; does the commands of the macro from macroPlace on, until one has a result. Then macroPlace stays for MCMD_CONTINUE_MACRO, and at
+; the end of the macro it is 0
+RunMacro	proc	near
+@@nextCommand:
+	les	bx, ds:win.keyTable
+	mov	bx, ds:win.macroPlace
+	mov	al, es:[bx]
+	inc	ds:win.macroPlace
+	mov	ah, 0
+	cmp	al, 1
+	jbe	@@command
+; after MCMD_INSERT_LITERAL the next byte is a character
+	test	ds:keyList, LITERAL
+	je	@@command
+	and	ds:keyList, low (not LITERAL)
+	mov	byte ptr ds:key, al
+	call	EK_INSERT_LITERAL
+	jmp	@@done
+@@command:
+	cmp	ax, COMMANDS
+	jb	@@known
+	jmp	@@nextCommand
+@@known:
+	shl	ax, 1
+	shl	ax, 1
+	mov	bx, ax
+	cld
+	call	commands[bx]
+@@done:
+	push	ss
+	pop	ds
+	assume	ds:DGROUP
+	lds	bx, editData
+	mov	ds, [bx]
+	assume	ds:nothing
+	cmp	ds:failures, 0
+	jne	@@leave
+	mov	ax, ds:result
+	test	ax, ax
+	je	@@nextCommand
+	cmp	ax, MACRO_DONE
+	jne	@@leave
+	sub	ax, ax
+	mov	ds:result, ax
+	mov	ds:win.macroPlace, ax
+@@leave:
+	ret
+RunMacro	endp
+
+; does what the key in key stands for. AX = the result of CallEditor
+EK_DO_KEY	proc	far
+	EDITPROC	FRAME
+	sub	ax, ax
+	mov	ds:result, ax
+	mov	ds:failures, al
+	call	NoteState
+	les	bx, ds:win.keyTable
+	mov	ax, ds:key
+	sub	bx, bx
+	xchg	bl, ds:keyList
+	mov	ds:blockBreaks, bl
+	shl	bl, 1
+	jne	@@list
+	jae	@@list
+	jmp	@@literal
+; BX = the list
+@@list:
+	shl	bx, 1
+	mov	cx, es:keyCount[bx]
+	mov	bx, es:keyOffset[bx]
+	jcxz	@@notFound
+@@nextEntry:
+	cmp	ax, es:[bx].keyCode
+	je	@@found
+	add	bx, size KEYENTRY
+	loop	@@nextEntry
+@@notFound:
+	test	ah, ah
+	je	@@insert
+@@unknown:
+	call	EK_COMBINE_TWO_SEGMENTS	; a key of a list after the first, or without a character
+	call	EK_LOAD_EDIT
+	mov	ax, NOT_DONE
+	mov	ds:result, ax
+	jmp	@@leave
+@@insert:
+	cmp	ds:blockBreaks, 0
+	jne	@@unknown
+	call	EK_END_UNDO_GROUP
+	call	EK_TYPE_CHAR
+	jb	@@jumpDone
+	jmp	@@inserted
+@@literal:
+	call	EK_END_UNDO_GROUP
+	call	EK_INSERT_LITERAL
+	jb	@@jumpDone
+@@inserted:
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_COMBINE_TWO_SEGMENTS
+	call	EK_END_UNDO_GROUP
+	call	EK_PAINT_IF_NO_KEY
+	call	EK_LOAD_EDIT
+@@jumpDone:
+	jmp	@@finish
+@@found:
+	mov	ax, es:[bx].keyMacro
+	mov	ds:win.macroPlace, ax
+	call	EK_END_UNDO_GROUP
+	call	EK_LOAD_EDIT
+	call	RunMacro
+@@finish:
+	sub	ax, ax
+	mov	al, ds:failures
+	test	al, al
+	je	@@noFailure
+	push	ax
+	call	EK_CENTER_FIX_SCREEN_POS
+	call	EK_COMBINE_TWO_SEGMENTS
+	call	MCMD_FULL_PAINT_SCREEN
+	call	EK_LOAD_EDIT
+	pop	ax
+	mov	ds:result, ax
+	mov	ds:failures, al
+	mov	ax, ENGINE_ERROR
+	jmp	@@leave
+@@noFailure:
+	mov	ax, ds:result
+@@leave:
+	call	CompareState
+	LEAVEPROC
+EK_DO_KEY	endp
+
+; command: goes on with the macro whose last command was for the IDE
+MCMD_CONTINUE_MACRO	proc	far
+	EDITPROC	FRAME
+	cmp	ds:win.macroPlace, 0
+	je	@@leave
+	call	RunMacro
+@@leave:
+	LEAVEPROC
+MCMD_CONTINUE_MACRO	endp
+else
 
 ; does what the key in key stands for. AX = the result of CallEditor
 EK_DO_KEY	proc	far
@@ -487,10 +714,65 @@ endif
 @@leave:
 	LEAVEPROC
 EK_DO_KEY	endp
+endif
+
+ifdef	BC30
+; does the command key. AX = the result of CallEditor
+EK_RUN_CMD	proc	far
+	EDITPROC	FRAME
+	sub	ax, ax
+	mov	ds:result, ax
+	mov	ds:failures, al
+	call	NoteState
+	mov	al, byte ptr ds:key
+	mov	ah, 0
+	cmp	ax, COMMANDS
+	jb	@@known
+	mov	ax, NOT_DONE
+	jmp	@@leave
+@@known:
+	shl	ax, 1
+	shl	ax, 1
+	mov	bx, ax
+	cld
+	call	commands[bx]
+	push	ss
+	pop	ds
+	assume	ds:DGROUP
+	lds	bx, editData
+	mov	ds, [bx]
+	assume	ds:nothing
+	sub	ax, ax
+	mov	al, ds:failures
+	test	al, al
+	je	@@noFailure
+	push	ax
+	call	EK_COMBINE_TWO_SEGMENTS
+	call	MCMD_FULL_PAINT_SCREEN
+	call	EK_LOAD_EDIT
+	pop	ax
+	mov	ds:result, ax
+	mov	ds:failures, al
+	mov	ax, ENGINE_ERROR
+	jmp	@@compare
+@@noFailure:
+	mov	ax, ds:result
+@@compare:
+	call	CompareState
+@@leave:
+	LEAVEPROC
+EK_RUN_CMD	endp
+
+; command 93: does nothing. TEMC has no name for it
+MCMD_EMPTY_93	proc	far
+	EDITPROC	FRAME
+	LEAVEPROC
+MCMD_EMPTY_93	endp
+endif
 
 ; command: leaves with the next word of the macro, whose high byte is first, as the result
 MCMD_RETURN	proc	far
-	EDITPROC
+	CMDPROC
 	call	EK_NEXT_COMMAND_BYTE
 	mov	ah, al
 	call	EK_NEXT_COMMAND_BYTE
@@ -502,7 +784,7 @@ MCMD_RETURN	endp
 
 ; command: the end of a macro
 MCMD_MACRO_END	proc	far
-	EDITPROC
+	CMDPROC
 	call	EK_COMBINE_TWO_SEGMENTS
 ifndef	TC101
 	call	EK_END_UNDO_GROUP
@@ -513,6 +795,7 @@ endif
 	LEAVEPROC
 MCMD_MACRO_END	endp
 
+ifndef	BC30
 ; does the command key. AX = the result of CallEditor
 EK_RUN_CMD	proc	far
 	EDITPROC
@@ -558,10 +841,11 @@ EK_RUN_CMD	proc	far
 @@leave:
 	LEAVEPROC
 EK_RUN_CMD	endp
+endif
 
 ; command: the next key is looked for in the list whose number follows in the macro
 MCMD_NEXT_KEY_TABLE	proc	far
-	EDITPROC
+	CMDPROC
 	call	EK_NEXT_COMMAND_BYTE
 	call	EK_LOAD_EDIT
 	mov	ds:keyList, al
@@ -570,27 +854,34 @@ MCMD_NEXT_KEY_TABLE	endp
 
 ; command: the next key is a character
 MCMD_INSERT_LITERAL	proc	far
-	EDITPROC
+	CMDPROC
 	mov	ds:keyList, LITERAL
 	LEAVEPROC
 MCMD_INSERT_LITERAL	endp
 
 ; command 0: does nothing
 MCMD_NOP	proc	far
-	EDITPROC
+	CMDPROC
 	LEAVEPROC
 MCMD_NOP	endp
 
 ; AL = the next byte of the macro
 EK_NEXT_COMMAND_BYTE	proc	far
-	EDITPROC
+	CMDPROC
 	push	es
 	les	bx, ds:win.keyTable
+ifdef	BC30
+	mov	bx, ds:win.macroPlace
+	mov	al, es:[bx]
+	pop	es
+	inc	ds:win.macroPlace
+else
 	mov	es, es:[bx]
 	mov	bx, ds:macroPlace
 	mov	al, es:[bx]
 	pop	es
 	inc	ds:macroPlace
+endif
 	LEAVEPROC
 EK_NEXT_COMMAND_BYTE	endp
 
@@ -599,6 +890,9 @@ EK_NEXT_COMMAND_BYTE	endp
 	extrn	MCMD_CENTER_FIX_SCREEN_POS:far, MCMD_COUNT_LINES:far, MCMD_FILE_CLOSE:far
 	extrn	MCMD_FULL_PAINT_SCREEN:far, MCMD_OPEN_TEXT:far, MCMD_PACK_SEGMENTS:far, MCMD_PAINT_SCREEN:far
 	extrn	MCMD_READ_TEXT:far, MCMD_SEEK:far, MCMD_SMART_REFRESH_SCREEN:far
+ifdef	BC30
+	extrn	EK_BLOCK_NOT_EMPTY:far, MCMD_EMPTY_91:far, MCMD_EMPTY_92:far
+endif
 
 EDIT0_TEXT	ends
 
@@ -607,6 +901,10 @@ ifdef	TC101
 	extrn	EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
 else
 	extrn	EK_END_UNDO_GROUP:far, EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
+endif
+ifdef	BC30
+	extrn	MCMD_ANY_LINE_CHANGED:far, MCMD_EXTEND_BLOCK_BEG:far, MCMD_EXTEND_BLOCK_END:far
+	extrn	MCMD_GET_OLD_NUMBERS:far, MCMD_PUT_OLD_NUMBERS:far
 endif
 	extrn	MCMD_BACKSPACE_DELETE:far, MCMD_BLOCK_WRITE:far, MCMD_BOTTOM_OF_SCREEN:far
 	extrn	MCMD_CLEAR_TEXT:far, MCMD_COPY_BLOCK:far, MCMD_CURSOR_CHAR_LEFT:far

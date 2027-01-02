@@ -10,6 +10,10 @@
 ;	1	left button down		4	right button down
 ;	2	left button up			8	right button up
 ;	3	left button down twice		0Ch	right button down twice
+; 3.0: E0h for a movement, or has one of these besides; it knows a third button:
+;	1	left button down		5	right button down	9	middle button down
+;	2	left button up			6	right button up		0Ah	middle button up
+;	3	left button down twice		7	right button down twice	0Bh	middle button down twice
 ; Movements are only reported when the IDE wants them, and while the left button is down.
 
 	LOCALS
@@ -22,13 +26,21 @@ RIGHT_UP	EQU	10h
 LEFT_BUTTON	EQU	1
 BOTH_BUTTONS	EQU	3
 
+IFDEF	BC30
+MOUSE_KEY	EQU	0E0h		; high byte of the keys
+ELSE
 MOUSE_KEY	EQU	0C0h		; high byte of the keys
+ENDIF
+RIGHT_KEYS	EQU	4		; 3.0: added to it for the right button,
+MIDDLE_KEYS	EQU	8		; and for the middle one
 CELL_SHIFT	EQU	3		; the driver counts in points, 8 to a cell
 STACK_SIZE	EQU	200h
 
 DGROUP	GROUP	_DATA
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
+IFNDEF	BC30
 	EXTRN	HAVEEXTENDED:BYTE	; not 0: protected mode
+ENDIF
 	EXTRN	allMoves:WORD	; not 0: report movements, too
 	EXTRN	buttonsSwapped:WORD	; not 0: the user has exchanged the buttons
 	EXTRN	doubleClickTime:WORD	; ticks
@@ -47,6 +59,9 @@ lastPlace	DW	0		; and where
 _DATA	ENDS
 
 	EXTRN	clockTicks:FAR, queueKey:FAR, collectAll:FAR
+IFDEF	BC30
+	EXTRN	biosShifts:FAR
+ENDIF
 
 MOUSEINT_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:MOUSEINT_TEXT, DS:DGROUP
@@ -152,9 +167,29 @@ makeKey	PROC	NEAR
 	JE	@@done
 	TEST	CX, LEFT_BUTTON
 	JE	@@done
-@@report: OR	AL, MOUSE_KEY
+@@report:
+IFDEF	BC30
+	CMP	AL, 3
+	JBE	@@code
+	SHR	AL, 1
+	SHR	AL, 1
+	CMP	AL, 3
+	JA	@@middle
+	OR	AL, RIGHT_KEYS
+	JMP	SHORT @@code
+@@middle: SHR	AL, 1
+	SHR	AL, 1
+	OR	AL, MIDDLE_KEYS
+@@code:
+ENDIF
+	OR	AL, MOUSE_KEY
 	MOV	AH, AL
 	XOR	AL, AL
+IFDEF	BC30
+	MOV	BX, AX
+	CALL	FAR PTR biosShifts		; (AH is not set: 2, the function's number, stays there)
+	XCHG	BX, AX
+ENDIF
 	CALL	FAR PTR queueKey
 @@done:	RET
 makeKey	ENDP
@@ -197,7 +232,15 @@ mouseEvent	PROC	FAR
 	MOV	SP, driverSP
 	MOV	busy, 0
 	DEC	keyQueueBusy
-@@leave: MOV	AX, DGROUP
+@@leave:
+IFDEF	BC30
+	POP	AX
+	POP	BP
+	POP	DS
+	POPF
+	RET
+ELSE
+	MOV	AX, DGROUP
 	MOV	DS, AX
 	CMP	HAVEEXTENDED, 0
 	POP	AX
@@ -209,6 +252,7 @@ mouseEvent	PROC	FAR
 @@interrupt:
 	POPF
 	IRET
+ENDIF
 mouseEvent	ENDP
 MOUSEINT_TEXT	ENDS
 	END

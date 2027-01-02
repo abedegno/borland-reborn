@@ -47,9 +47,15 @@ struct helpPage {
 #define PRINTABLE	7
 
 /* topics */
+#ifdef BC30
+#define HELP_ON_HELP	398
+#define CONTENTS_TOPIC	399
+#define INDEX_TOPIC	401
+#else
 #define HELP_ON_HELP	1
 #define CONTENTS_TOPIC	2			/* also for a topic that the file does not have */
 #define INDEX_TOPIC	4
+#endif
 
 /* ---- HELPREAD.C */
 #define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)	/* back to the place that waits for an error (CATCH.H) */
@@ -58,13 +64,13 @@ struct helpPage {
 extern int openHelpFile(int keepMenus);		/* 1, or 0 after a message */
 extern void closeHelpFile(void);
 extern int sideMargin(void);
-extern int loadHelpText(struct helpPage near *page, int *line);	/* 0 without memory; the line where the topic begins */
+extern int loadHelpText(struct helpPage near *page, int near *line);	/* 0 without memory; the line where the topic begins */
 
 /* ---- HELPPAGE.C */
 extern void backToFirst(void);						/* forget which line was looked at last */
-extern void paintCells(struct helpPage near *page, char *cells, int line, int column, int width);	/* a piece of a line as the screen shows it */
-extern void whereIsLink(struct helpPage near *page, int link, int *line, int *column, int *width);
-extern int linkOfLetters(struct helpPage near *page, int *length);		/* the first link that begins as page->search, or -1 */
+extern void paintCells(struct helpPage near *page, char near *cells, int line, int column, int width);	/* a piece of a line as the screen shows it */
+extern void whereIsLink(struct helpPage near *page, int link, int near *line, int near *column, int near *width);
+extern int linkOfLetters(struct helpPage near *page, int near *length);		/* the first link that begins as page->search, or -1 */
 extern int linkUnderCursor(struct helpPage near *page, int line, int column);	/* or NO_LINK */
 extern int nextLink(struct helpPage near *page);
 extern int endMark(struct helpPage near *page);				/* the block becomes empty; 1: it was not */

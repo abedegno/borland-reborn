@@ -125,8 +125,7 @@ EK_KEEP_LINE	proc	far
 	mov	word ptr ds:win.restoreText, di
 	mov	word ptr ds:win.restoreText+2, dx
 	mov	es, dx
-	cmp	word ptr es:[di], SWAPPED_OUT
-	jbe	@@noMemory
+	JUMP_ABSENT	<word ptr es:[di]>, @@noMemory, direct
 @@setPlace:
 	mov	ax, 1
 	mov	ds:win.restoreColumn, ax
@@ -278,8 +277,7 @@ MCMD_RESTORE_LINE	proc	far
 	pop	cx
 @@next:
 	les	bx, ds:win.restoreText
-	cmp	word ptr es:[bx], SWAPPED_OUT
-	jbe	@@unlock
+	JUMP_ABSENT	<word ptr es:[bx]>, @@unlock, direct
 	mov	es, es:[bx]
 	mov	al, es:[si]
 	inc	si
@@ -370,6 +368,12 @@ groupKind	equ	byte ptr [bp-14h]	; for GROUP_UNDO: the kind that is being undone,
 textsDone	equ	byte ptr [bp-16h]	; how many UNDO_CUT or UNDO_PUT came one after the other
 noteColumn	equ	word ptr [bp-18h]
 noteChar	equ	byte ptr [bp-1ah]
+ifdef	BC30
+ownerKind	equ	byte ptr [bp-1eh]	; for CutNewer: the kind of the forgotten records that own a block
+UNDO_ROOM	equ	1eh
+else
+UNDO_ROOM	equ	1ch
+endif
 
 EDITRES_TEXT	segment	byte public 'code'
 	assume	cs:EDITRES_TEXT, ds:nothing, ss:DGROUP
@@ -398,9 +402,7 @@ ReadUndo	proc	near
 	stc
 	jmp	@@leave
 @@read:
-	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[bx]>, @@loaded
 	push	es
 	push	bx
 	push	es
@@ -411,10 +413,16 @@ ReadUndo	proc	near
 	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
+ifdef	BC30
+	JUMP_ABSENT	<word ptr es:[bx]>, @@none
+@@loaded:
+	mov	ax, es:[bx]
+else
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	jbe	@@swappedOut
 @@loaded:
+endif
 	mov	bx, ds:undoOffset
 	cmp	bx, LAST_UNDO
 	jbe	@@inBlock
@@ -432,10 +440,12 @@ ReadUndo	proc	near
 	mov	ax, es:[bx].undoLine
 	mov	undoneLine, ax
 	or	ds:status, UNDO_READ
+ifndef	BC30
 	clc
 	jmp	@@leave
 @@swappedOut:
-	clc				; not an error for the caller. The heap has just read the block, so it does not happen
+endif
+	clc				; in 2.0 not an error for the caller. The heap has just read the block, so it does not happen
 @@leave:
 	ret
 ReadUndo	endp
@@ -488,9 +498,63 @@ NextUndo	proc	near
 	ret
 NextUndo	endp
 
+ifdef	BC30
+; clears the records from ES:DI to the end of their block. Those of the kind ownerKind are the only ones that know a
+; block of text: it is freed. linkBlock = the word of this block
+ClearRecords	proc	near
+	cmp	di, LAST_UNDO
+	ja	@@leave
+@@next:
+	mov	bx, word ptr es:[di].undoColumn
+	and	bh, UNDO_VOID
+	cmp	bh, ownerKind
+	jne	@@clear
+	push	di
+	mov	bh, es:[di].undoChar	; see EK_CUT_TEXT
+	mov	dx, es:[di].undoLine
+	call	EK_FREE_BLOCK
+	mov	dx, word ptr linkBlock+2
+	mov	bx, word ptr linkBlock
+	push	dx
+	push	bx
+	push	dx
+	push	bx
+	push	ss
+	pop	ds
+	call	HEAP_MODE_SET_BIT13
+	pop	bx
+	pop	es
+	mov	ax, es:[bx]
+	mov	es, ax
+	pop	di
+@@clear:
+	sub	ax, ax
+	mov	word ptr es:[di].undoColumn, ax
+	mov	es:[di].undoLine, ax
+	mov	es:[di].undoChar, al
+	add	di, size UNDO
+	cmp	di, LAST_UNDO
+	jbe	@@next
+	push	cs
+	call	near ptr EK_LOAD_EDIT
+@@leave:
+	ret
+ClearRecords	endp
+endif
+
 ; Forgets what is newer than the present record at ES:BX: the rest of its block becomes zero, the blocks behind
 ; it are freed
 CutNewer	proc	near
+ifdef	BC30
+	mov	ax, word ptr ds:undoNow
+	mov	word ptr linkBlock, ax
+	mov	ax, word ptr ds:undoNow+2
+	mov	word ptr linkBlock+2, ax
+	mov	di, bx
+	add	di, size UNDO
+	call	ClearRecords
+	call	ReadUndo
+else
 	mov	cx, LAST_UNDO
 	sub	cx, ds:undoOffset
 	jle	@@blocks
@@ -500,6 +564,7 @@ CutNewer	proc	near
 	shr	cx, 1
 	rep stosw
 @@blocks:
+endif
 	mov	di, bx
 	sub	di, ds:undoOffset
 	mov	bx, word ptr es:[di].undoNewer
@@ -523,15 +588,20 @@ CutNewer	proc	near
 	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
+	JUMP_ABSENT	<word ptr es:[bx]>, @@done
+ifdef	BC30
 	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	jbe	@@done
+endif
 	mov	es, ax
 	sub	di, di
 	mov	ax, word ptr es:[di].undoNewer
 	mov	dx, word ptr es:[di].undoNewer+2
 	mov	word ptr newBlock, ax
 	mov	word ptr newBlock+2, dx
+ifdef	BC30
+	lea	di, [di+FIRST_UNDO]
+	call	ClearRecords
+endif
 	mov	dx, word ptr linkBlock+2
 	mov	bx, word ptr linkBlock
 	push	cs
@@ -639,6 +709,9 @@ NewUndo	proc	near
 	mov	bx, ds:undoOffset
 	cmp	bx, LAST_UNDO-size UNDO
 	ja	@@newBlock
+ifdef	BC30
+	mov	ownerKind, UNDO_PUT	; what was put in and then undone
+endif
 	mov	ax, FIRST_UNDO
 	cmp	bx, ax			; before the first record of the block
 	jae	@@following
@@ -717,7 +790,14 @@ PreviousUndo	endp
 
 ; frees all records
 EK_CLEAR_UNDO	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
+ifdef	BC30
+	call	ReadUndo
+	jb	@@undoneFreed
+	mov	ownerKind, UNDO_PUT
+	call	CutNewer
+@@undoneFreed:
+endif
 	and	ds:status, low (not (UNDO_READ or UNDOING))
 	les	bx, ds:undoOldest
 	mov	ax, es
@@ -727,8 +807,15 @@ EK_CLEAR_UNDO	proc	far
 	push	ax
 	mov	word ptr ds:undoNow, bx
 	mov	word ptr ds:undoNow+2, ax
+ifdef	BC30
+	mov	ds:undoOffset, FIRST_UNDO
+	call	ReadUndo
+	sub	bx, size UNDO		; the first record as well
+	mov	ownerKind, UNDO_CUT
+else
 	mov	ds:undoOffset, LAST_UNDO
 	call	ReadUndo
+endif
 	call	CutNewer
 	pop	dx
 	pop	bx
@@ -767,7 +854,7 @@ SwapPlace	endp
 
 ; writes the place of the cursor. Keeps the registers but ES
 EK_NOTE_PLACE	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	push	di
@@ -797,7 +884,7 @@ EK_NOTE_PLACE	endp
 
 ; before the character at ES:BX goes; ES:DI = its line. Behind the line it is the end of the line that goes
 EK_NOTE_DELETE	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	push	di
@@ -839,7 +926,7 @@ EK_NOTE_DELETE	endp
 
 ; the last record was of MCMD_DELETE_CHARACTER, but the cursor stood behind the character
 EK_NOTE_BACKSPACE	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	call	ReadUndo
@@ -853,7 +940,7 @@ EK_NOTE_BACKSPACE	endp
 
 ; the character in key was inserted at ES:SI; ES:DI = its line
 EK_NOTE_INSERT	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	push	di
@@ -889,7 +976,7 @@ EK_NOTE_INSERT	endp
 
 ; before the character at ES:BX is replaced by another; ES:DI = its line
 EK_NOTE_REPLACE	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	push	di
@@ -949,7 +1036,7 @@ AddBlockPlace	endp
 
 ; writes where the block is. Keeps the registers but ES
 EK_NOTE_BLOCK	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	push	di
@@ -975,7 +1062,7 @@ EK_NOTE_BLOCK	endp
 
 ; the block was copied to where it is now
 EK_NOTE_COPY	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	call	EK_BLOCK_NOT_EMPTY
@@ -1004,7 +1091,7 @@ EK_NOTE_COPY	endp
 ; before the block is moved to tempLine and tempColumn. The record has the place where it begins, or, when it
 ; comes from above the new place, where it ends
 EK_NOTE_MOVE	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	call	EK_BLOCK_NOT_EMPTY
@@ -1125,7 +1212,7 @@ TakeBack	endp
 
 ; Texts were put in from blockLine to endLine: a record for each TEXT there
 EK_NOTE_PUT	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	call	EK_MOVE_TO_BLOCK_BEG
@@ -1164,7 +1251,7 @@ EK_NOTE_PUT	endp
 
 ; takes the present TEXT, all of which is in the block, out of the list, and writes a record with its block
 EK_CUT_TEXT	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	call	EK_UNLOCK_THIS_SEGMENT
 	call	EK_LOAD_EDIT
 	mov	bx, ds:current
@@ -1190,7 +1277,7 @@ EK_CUT_TEXT	endp
 
 ; The text is changed from now on. Writes a record if it was not
 MCMD_MARK_BUF_MODIFIED	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	or	ds:status, MODIFIED_NOW
 	test	ds:status, MODIFIED
 	jne	@@leave
@@ -1222,7 +1309,7 @@ MCMD_MARK_BUF_MODIFIED	endp
 ; The text was saved. Writes a record, and makes all older ones of this kind void: undo cannot come back to the
 ; text as it was saved at that time
 MCMD_MARK_BUF_UNMODIFIED	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	or	ds:status, MODIFIED_NOW
 	test	ds:status, MODIFIED
 	je	@@leave
@@ -1235,6 +1322,15 @@ MCMD_MARK_BUF_UNMODIFIED	proc	far
 	push	bx
 	push	cx
 	push	dx
+ifdef	BC30
+	call	ReadUndo
+	jb	@@full
+	mov	ah, undoneKind		; saved twice without a change: one record is enough
+	and	ah, UNDO_VOID
+	cmp	ah, UNDO_SAVED
+	je	@@full
+	and	es:[bx].undoKind, low (not UNDO_GROUP)
+endif
 	call	NewUndo
 	jb	@@full
 	mov	ah, UNDO_SAVED
@@ -1700,7 +1796,7 @@ RedoRecord	endp
 
 ; takes the last command back; with GROUP_UNDO also those before it, as long as they did the same
 MCMD_UNDO	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	mov	textsDone, 0
 	call	ReadUndo
 	jb	@@leave
@@ -1752,7 +1848,7 @@ MCMD_UNDO	endp
 
 ; the next record begins a new group
 EK_END_UNDO_GROUP	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	call	ReadUndo
 	jb	@@leave
 	cmp	undoneKind, 0
@@ -1764,7 +1860,7 @@ EK_END_UNDO_GROUP	endp
 
 ; does again what MCMD_UNDO took back
 MCMD_REDO	proc	far
-	EDITPROC	1ch
+	EDITPROC	UNDO_ROOM
 	push	ds:win.options
 	or	ds:win.options, NO_UNDO or KEEP_PLACES
 	and	ds:win.options, not (OPTIMAL_FILL or REPLACE_BLOCK)

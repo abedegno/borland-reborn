@@ -1,11 +1,18 @@
+; /* in 3.0: 8 at 007A, with tables in the code */
+; /* opts in 3.0: /mu */
 ; DEBUGGER.ASM: runs the real-mode program that is being debugged, until a breakpoint, the next source line, its end or
 ; Ctrl-Break.
 ;
 ; The protected-mode IDE cannot do this itself: the program runs in real mode, and so must the code that starts, steps and stops it.
 ; BCX.OVY asks for it with server function 1000h (serveRun).  This is the IDE's own debugger: the real-mode BC.EXE has nearly the
 ; same code in ../../../bc/src/debugger/RUNDEBUG.ASM, and the names here are that file's.  What only the IDE knows (the symbols, the
-; conditions of the breakpoints, the screen) the loader asks it for: lookUpLine and the functions after it, at the end of this file.
+; conditions of the breakpoints, the screen) the loader asks it for: askForLine and the functions after it, at the end of this file.
 ; TLINKX.EXE and BCCX.EXE have the module too, and their programs do not use it.
+;
+; 3.0 has no loader: BC.EXE has this code in a segment of its own, which the DOS extender runs in real mode, and it has the interrupt
+; handlers of HOOKS.ASM too.  RUNDEBUG.ASM calls runUntilStop through serveDebugger.  To ask the IDE something, the code calls askedAt,
+; an address in real mode that the extender has made for a function in protected mode.  When the whole IDE runs in real mode
+; (taskIsProtected is 0) it calls the IDE's functions itself.
 ;
 ; runUntilStop() gets the user's breakpoints as a list of traps.  For a step it finds the source line where the
 ; program stands and follows the line's machine code, every branch of it, without running anything (planLine).
@@ -14,7 +21,7 @@
 ; speed until it comes to one.
 ;
 ; The IDE does not show the program's screen for every step.  Before a CALL, an INT, or an instruction that may touch
-; the video memory or the BIOS's data, a trap stops the program, and startStepping asks the IDE to show the screen.
+; the video memory or the BIOS's data, a trap stops the program, and askForScreen asks the IDE to show the screen.
 ;
 ; While the program runs, it has its own interrupt vectors (programVectors), its own prefix in DOS, and some
 ; vectors lead to HOOKS.ASM, which stops the program.
@@ -90,29 +97,47 @@ FLOW_ANY	EQU	80h		; bit, with FLOW_JUMP and FLOW_CALL: the target is in a regist
 PREFIX_CS	EQU	0FFFFh		; seenPrefix
 NO_LINE		EQU	0FFFFh
 
-	PUBLIC	served, askedAt, keptStack, keptSP, keptBP, keptWords, serverBP, serverSP, servedTask, taskState, loaderPsp
-	PUBLIC	loaderEnvironment, stopped, registersCopy, programRegisters, taskRegisters, taskData, taskRegistersAt
-	PUBLIC	debuggedPsp, loadBlock, programStack, programStart, loaderSP, loaderSS, loaderDosStack, programPath, loadStack
-	PUBLIC	programState, pspBefore, programFunctions
+ifdef	BC30
+	PUBLIC	trapList, askRegisters, askedAt, taskIsProtected, noSymbols, prefixKnown, taskData, valueRoom
+	PUBLIC	serverSP, serverSS, serverAX, serverStack
+else
+	PUBLIC	served, askedAt, keptStack, keptSP, keptBP, keptWords, serverBP, serverSP, servedTask, taskState
+	PUBLIC	loaderEnvironment, taskRegisters, taskRegistersAt, pspBefore, programState, sendRegisters
+endif
+	PUBLIC	loaderPsp, stopped, registersCopy, programRegisters, taskData
+	PUBLIC	debuggeePsp, loadWords, programStack, programStart, loaderSP, loaderSS, loaderDosStack, programPath, loadStack
+	PUBLIC	programFunctions
 	PUBLIC	hasSymbols, programPsp, programVectors, entryByte, entryAt, holdEntry, userTrapCount, userTraps, codeSegment
 	PUBLIC	serverData, inSystem, expected, inExec, breakFlags, lineFound, stubSegment, parentDosStack, stepTraps
 	PUBLIC	stepTrapCount, handlerSP, handlerSS, handlerBP
-	PUBLIC	sendRegisters, leaveDebugger, forgetProgram, programInterrupted, serveDebugger
+	PUBLIC	leaveDebugger, tellEnd, programInterrupted, serveDebugger
 
+ifdef	BC30
+	EXTRN	STARTSTEPPING:FAR, HASLINES:FAR, MUSTBREAKHERE:FAR, FORGETPROGRAM:FAR	; the IDE's
+	PUBLIC	watchedVectors, prepareVectors, overlayHook, traceHandler, keyboardHandler
+	PUBLIC	_debugVersion, _taskVersionAt
+HOOKS_TEXT	EQU	<DEBUGGER_TEXT>
+else
 	EXTRN	askTask:FAR			; SERVER.ASM
 	EXTRN	_KERNEL_READ_LINEAR:FAR, _KERNEL_WRITE_LINEAR:FAR	; KERNEL.ASM
+	EXTRN	watchedVectors:FAR, traceHandler:FAR, keyboardHandler:FAR	; HOOKS.ASM
+endif
 	EXTRN	serveInit:NEAR, serveLoad:NEAR, serveAttach:NEAR, serveStart:NEAR	; PROGRAM.ASM
 	EXTRN	serveEnd:NEAR, serveOverlayHook:NEAR, serveCall:NEAR
-	EXTRN	watchedVectors:FAR, traceHandler:FAR, keyboardHandler:FAR	; HOOKS.ASM
 
+ifndef	BC30
 ; the user's traps, copied from the task: room for 181
 TRAP_LIST_BYTES	EQU	440h
 TRAP_LIST	SEGMENT PARA PUBLIC 'CODE'
 trapList	DB	TRAP_LIST_BYTES DUP (0)
 TRAP_LIST	ENDS
+endif
 
 ; the data of the loader's server: DS while a server function works.  Most are the debugger's, the rest SERVER.ASM's and
 ; PROGRAM.ASM's
+ifdef	BC30
+SERVER_DATA	SEGMENT WORD PUBLIC 'FAR_DATA'
+else
 SERVER_DATA	SEGMENT BYTE PUBLIC 'CODE'
 ifdef	BCCX
 		DB	0			; from here on the addresses are even in all three programs
@@ -142,15 +167,21 @@ keptSP		DW	0
 keptBP		DW	0
 keptWords	DW	0
 askedAt		DD	0			; the registers of the request
+endif
 
 MARK_BYTES	EQU	100h
 STEP_TABLE_SIZE	EQU	100h
 marks		DB	MARK_BYTES DUP (0)	; a bit for each byte of the line's code: planLine has been there
 stepTrapTable	DB	STEP_TABLE_SIZE DUP (0)	; the step traps from below; from above the jumps still to be followed
+ifdef	BC30
+		DW	730h			; not used
+endif
 stopped		registers <>
 programRegisters DD	stopped
 hasSymbols	DW	0			; 0: the program only runs.  Always 1 here, see noSymbols
+ifndef	BC30
 registersCopy	registers <>			; room for the registers once more: serveInit gives the task its address
+endif
 programPsp	DW	0			; DOS's current prefix while the program runs
 ownPsp		DW	0			; and the one before
 programVectors	DW	VECTOR_WORDS DUP (0)	; the interrupt vectors of the program; the loader's while it runs
@@ -162,21 +193,21 @@ holdEntry	DW	0			; 1: put an INT 3 where the overlay is entered
 
 userTrapCount	DW	0
 userTraps	DD	0
-codeSegment	DW	0			; of the last stop, for lookUpLine
+codeSegment	DW	0			; of the last stop, for askForLine
 serverData	DW	SERVER_DATA
 inSystem	DW	0			; not 0: the program is in DOS or the BIOS
 expected	DW	EXPECT_NONE
 inExec		DB	0
 breakFlags	DB	0
 
-lineFound	DW	0, 0			; file and line, from lookUpLine
+lineFound	DW	0, 0			; file and line, from askForLine
 lineStart	DW	0, 0			; its code, with the paragraph where it is
 lineSize	DW	0
 lineEnd		DW	0
 		DW	3 DUP (0)		; not used
 onTrap		DW	0			; 1: the program stands on a trap of the user that must be passed first
 passedByte	DD	0			; to trapByte of that trap
-foundStart	DW	0, 0			; from lookUpLine
+foundStart	DW	0, 0			; from askForLine
 foundSize	DW	0
 ownBP		DW	0			; of runUntilStop
 ownSP		DW	0
@@ -187,10 +218,27 @@ parentDosStack	DW	0, 0			; PSP_STACK of the program's parent when the program wa
 startedAt	DW	0, 0			; where the program went on
 trapNumber	DW	0			; of the user's trap that stopped it, from 1
 hitUserTrap	DW	0
+ifdef	BC30
+TRAP_LIST_BYTES	EQU	400h
+trapList	DB	TRAP_LIST_BYTES DUP (0)	; the user's traps, copied by RUNDEBUG.ASM: room for 170
+handlerSP	DW	0			; the stack for the handlers of INT 1 and INT 3
+handlerSS	DW	0
+handlerBP	DW	0
+hasOverlayMap	DB	0
+overlayMap	DD	0			; the IDE's function for mapOverlay, from serveHook
+debugFunctions	DW	serveRun, serveHook	; server functions 1000h and 1001h
+askRegisters	DB	32h DUP (0)		; what the extender writes when the IDE is asked something: the registers
+askedAt		DD	0			; the address to call for that, in real mode
+taskIsProtected	DB	0			; the IDE runs in protected mode
+registersCopy	registers <>			; serveInit gives its address
+noSymbols	DB	0			; 1: the program has no debugging information
+else
 debugFunctions	DW	serveRun, serveHook	; server functions 1000h and 1001h
 noSymbols	DB	0			; 1 would mean that the program has no debugging information; never set here
 hasOverlayMap	DB	0
 overlayMap	DD	0			; the task's function for mapOverlay, from serveHook
+
+endif
 
 ; the planning
 timesAtStart	DB	0			; how often the program has come to a TRAP_AGAIN
@@ -342,15 +390,20 @@ opcodes		LABEL	WORD
 OPCODE_COUNT	EQU	($ - opcodes) / 6
 
 seenPrefix	DW	0			; FLOW_ES after ES:, PREFIX_CS after CS:, or 0
+ifndef	BC30
 ; the stack of whoever let the program go on, for the handlers of INT 1 and INT 3
 handlerSP	DW	0
 handlerSS	DW	0
 handlerBP	DW	0
+endif
 
 ; PROGRAM.ASM's
-debuggedPsp	DW	0			; the prefix of the loaded program, or 0
+ifdef	BC30
+		DB	0
+endif
+debuggeePsp	DW	0			; the prefix of the loaded program, or 0
 ; the parameter block of DOS_LOAD
-loadBlock	DW	7 DUP (0)		; environment; tail; first and second file control block
+loadWords	DW	7 DUP (0)		; environment; tail; first and second file control block
 programStack	DW	0, 0			; from here on DOS fills it in
 programStart	DD	0
 loaderSP	DW	0			; the loader's stack, while the program has the machine
@@ -359,16 +412,80 @@ loaderDosStack	DW	0, 0			; from the loader's prefix
 programFunctions DW	serveInit, serveLoad, serveAttach, serveStart, serveEnd, serveOverlayHook, serveCall	; 1100h to 1106h
 programPath	DB	180h DUP (0)		; the stack of the load grows down into its end
 loadStack	LABEL	WORD
+ifdef	BC30
+loaderPsp	DW	0			; the prefix of the IDE
+prefixKnown	DB	0			; loaderPsp has been asked for
+taskData	DB	8 DUP (0)		; two far pointers of the IDE's, not used here
+valueRoom	DB	20h DUP (0)		; room for a value of the IDE, which the program can reach; serveInit gives the address
+serverSS	DW	0			; the stack of the caller, while a server function works,
+serverSP	DW	0
+serverAX	DW	0			; and his AX
+		DB	401h DUP (0)
+serverStack	LABEL	WORD			; the server functions' own
+else
 taskRegisters	DD	0			; where the task wants the registers of the program
 programState	DW	0			; PROGRAM_LOADED or PROGRAM_ENDED
 pspBefore	DW	0			; DOS's prefix before the load; nothing reads it
 taskData	DD	0			; for serveInit: a pointer to the task's own flag, not used here,
 taskRegistersAt	DD	0			; and one to its registers
+endif
 SERVER_DATA	ENDS
 
 DEBUGGER_TEXT	SEGMENT	PARA PUBLIC 'CODE'
 	ASSUME	CS:DEBUGGER_TEXT, DS:SERVER_DATA
 
+ifdef	BC30
+	INCLUDE	HOOKDATA.INC
+
+; server functions 1000h and 1001h in BX
+serveDebugger:
+	push	ax
+	mov	ax, SERVER_DATA
+	mov	ds, ax
+	pop	ax
+	mov	serverSS, ss
+	mov	serverSP, sp
+	mov	serverAX, ax
+	cli
+	mov	ax, ds
+	mov	ss, ax
+	mov	sp, offset serverStack
+	sti
+	mov	ax, serverAX
+	sub	bx, 1000h
+	shl	bx, 1
+	call	debugFunctions[bx]
+	cli
+	mov	ss, serverSS
+	mov	sp, serverSP
+	sti
+	retf
+
+; asks the IDE something: BX the request
+askTask:
+	call	askedAt
+	retf
+
+; function 1000h: AX the way to step, CX how many traps there are in trapList.  AX and DX are the file and line where the program has
+; stopped, CX the number of the trap
+serveRun:
+	push	cx
+	mov	bx, SERVER_DATA
+	push	bx
+	mov	bx, offset trapList
+	push	bx
+	push	ax
+	CALL_FAR	runUntilStop
+	ret
+
+; function 1001h: DX:AX and CL, overlayMap and hasOverlayMap
+serveHook:
+	mov	word ptr overlayMap, ax
+	mov	word ptr overlayMap+2, dx
+	mov	hasOverlayMap, cl
+	ret
+
+else
 ; server functions 1000h and 1001h; BX counts from the first one
 serveDebugger:
 	shl	bx, 1
@@ -441,6 +558,8 @@ serveHook:
 	mov	hasOverlayMap, al
 	ret
 
+endif
+
 ; the arguments of runUntilStop; the functions that it calls leave BP alone and use them too
 stepWay		EQU	<word ptr [bp+6]>	; HOW_
 trapsAt		EQU	<dword ptr [bp+8]>
@@ -456,17 +575,24 @@ runUntilStop:
 	push	si
 	push	di
 	cld
+ifndef	BC30
 	mov	ax, serverData
 	mov	ds, ax
 	mov	es, ax
+endif
 	mov	ownSS, ss	; leaveDebugger and programInterrupted come back to this stack
 	mov	ownSP, sp
 	mov	ownBP, bp
+ifdef	BC30
+	mov	ax, 1
+	sub	al, noSymbols
+else
 	mov	bx, SERVER_DATA
 	mov	es, bx
 	xor	ax, ax
 	inc	ax
 	sub	al, byte ptr es:noSymbols
+endif
 	mov	hasSymbols, ax
 	mov	dx, ax
 	or	ax, ax
@@ -484,7 +610,7 @@ runUntilStop:
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 @@haveLine:
 	mov	lineFound, ax
 	mov	lineFound+2, dx
@@ -496,9 +622,13 @@ runUntilStop:
 	cmp	hasSymbols, 0
 	je	@@startNow
 @@screenAndStart:
-	call	startStepping
+	CALL_ASKER	askForScreen
 @@startNow:
+ifdef	BC30
+	jmp	short @@start
+else
 	jmp	@@start
+endif
 @@stepLine:
 	call	keepLine
 	call	setUserTraps
@@ -537,7 +667,9 @@ noStep	label	near
 	mov	di, lineEnd
 	mov	es, stubSegment
 	mov	al, TRAP_LINE
+ifndef	BC30
 	nop
+endif
 	call	addStepTrap
 @@start:
 	cmp	onTrap, 0
@@ -558,7 +690,7 @@ noStep	label	near
 @@goOnInCondition:
 	mov	trapNumber, 0
 	call	enterProgram
-	call	far ptr far ptr switchToProgram
+	CALL_FAR	switchToProgram
 	call	leaveProgram
 ; the program has stopped. At a trap of the user?
 	mov	ax, stopped.rIP
@@ -587,6 +719,11 @@ noStep	label	near
 @@notUserTrap:
 	call	atStepTrap
 	jae	@@stepTrapDone
+ifdef	BC30
+	nop				; the assembler's, for a jump that could be far (JUMPS)
+	nop
+	nop
+endif
 ; no trap at all: an INT 3 that the program has itself
 	mov	cx, 1
 	mov	ax, stopped.rIP
@@ -613,7 +750,7 @@ noStep	label	near
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 	pop	cx
 	mov	bx, ax
 	or	bx, dx
@@ -636,7 +773,11 @@ noStep	label	near
 	jmp	@@goOn
 @@stepTrapDone:
 	je	@@goAgain
+ifdef	BC30
+	jmp	short @@stoppedInLine
+else
 	jmp	@@stoppedInLine
+endif
 ; at a trap of the user: DI is the trap, CX counts down from COUNT
 @@atUserTrap:
 	mov	hitUserTrap, di
@@ -656,14 +797,14 @@ noStep	label	near
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 	mov	lineFound, ax
 	mov	lineFound+2, dx
 	cmp	trapNumber, 0
 	je	@@compareStart
 	mov	dx, codeSegment
 	mov	ax, word ptr ds:stopped.rIP
-	call	mustBreakHere
+	CALL_ASKER	askToBreak
 	cld
 	and	ax, ax
 	jne	@@compareStart
@@ -899,7 +1040,7 @@ atBranch	label	near
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 	or	ax, dx
 	jne	@@toOtherLine
 	jmp	@@jumpAny
@@ -972,7 +1113,7 @@ atCall	label	near
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 	or	ax, dx
 	je	@@callOver
 	mov	al, TRAP_LINE
@@ -1026,6 +1167,22 @@ findCode:
 @@notLoaded:
 	stc
 	ret
+
+ifdef	BC30
+; the same as a far function
+findCodeFar:
+	cmp	word ptr es:[0], INT_3F
+	jne	@@isLoaded
+	cmp	word ptr es:[STUB_LOADED], 0
+	je	@@notLoaded
+	mov	es, word ptr es:[STUB_LOADED]
+@@isLoaded:
+	clc
+	retf
+@@notLoaded:
+	stc
+	retf
+endif
 
 ; a step trap at the instruction, with the kind AL.  Goes on in addStepTrap
 trapHere:
@@ -1333,7 +1490,7 @@ stopLine	label	near
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 	cmp	hitKind, TRAP_CALL_ANY
 	jne	@@report
 	mov	bx, ax
@@ -1348,7 +1505,7 @@ stopLine	label	near
 	mov	bx, ax
 	or	bx, dx
 	jne	@@reported
-	call	startStepping
+	CALL_ASKER	askForScreen
 	xor	ax, ax
 	xor	dx, dx
 @@reported:
@@ -1394,7 +1551,7 @@ showScreen	label	near
 ; the screen is shown once; after that the traps that are only for it are not needed
 	cmp	screenShown, 0
 	jne	@@screenDone
-	call	startStepping
+	CALL_ASKER	askForScreen
 	mov	screenShown, 1
 	mov	cx, stepTrapCount
 	push	ds
@@ -1457,12 +1614,22 @@ leaveDebugger:
 	pop	dx
 	xor	dh, dh
 	cmp	breakFlags, 0
+ifdef	BC30
+	jne	@@wasBreak
+	jmp	giveResult
+@@wasBreak:
+else
 	je	@@leaveNow
+endif
 	mov	dx, ax
 	dec	ax
 @@leaveNow:
 	jmp	giveResult
 
+ifdef	BC30
+	INCLUDE	VECTORS.INC
+
+endif
 ; foundStart and foundSize become the line; its segment the one where the code is
 keepLine:
 	les	ax, dword ptr foundStart
@@ -1764,9 +1931,16 @@ withValueMov	label	near
 
 ; strings, and MOV between AL or AX and memory
 stringES	label	near
+ifdef	BC30
+	mov	cx, 1
+touchesES	label	near		; CX: the length
+	mov	ax, FLOW_ES
+	add	cx, dx
+else
 	mov	ax, FLOW_ES
 	mov	cx, dx
 	inc	cx
+endif
 	ret
 stringDS	label	near
 	mov	cx, 1
@@ -1776,7 +1950,11 @@ withOffset	label	near
 @@bySegment:
 	mov	ax, seenPrefix
 	cmp	ax, FLOW_ES
-	je	stringES
+ifdef	BC30
+	je	touchesES
+else
+	je	stringES			; bug: a MOV with an offset gets the length 1 there; not in 3.0
+endif
 	inc	ax
 	je	@@bySegmentEnd
 	mov	ax, FLOW_DS
@@ -1816,9 +1994,9 @@ runOne:
 	push	es
 	push	di
 	mov	byte ptr es:[di], INT3_CODE
-	call	startStepping
+	CALL_ASKER	askForScreen
 	call	enterProgram
-	call	far ptr far ptr switchToProgram
+	CALL_FAR	switchToProgram
 	call	leaveProgram
 	pop	di
 	pop	es
@@ -1844,7 +2022,7 @@ traceOne:
 	or	stopped.rFlags, TRACE_FLAG
 	push	expected
 	mov	expected, EXPECT_TRACE
-	call	far ptr far ptr switchToProgram
+	CALL_FAR	switchToProgram
 	pop	expected
 	inc	stopped.rIP	; the handler has taken one off, which is right for INT 3
 	jmp	@@afterOne
@@ -1914,7 +2092,7 @@ traceOne:
 	cmp	word ptr es:[0], INT_3F
 	je	@@inStub
 	mov	ax, es
-	call	mapOverlay
+	CALL_ASKER	mapOverlay
 	mov	codeSegment, ax
 	ret
 @@inStub:
@@ -1933,7 +2111,7 @@ traceOne:
 @@loadOverlay:
 	call	unhookTrace
 	call	enterProgram
-	call	far ptr far ptr switchToProgram
+	CALL_FAR	switchToProgram
 	call	leaveProgram
 	call	hookTrace
 	cmp	entryByte, 0FFFFh
@@ -1979,6 +2157,30 @@ leaveProgram	label	near
 	int	21h
 	ret
 
+ifdef	BC30
+; the interrupt vectors in memory change places with programVectors
+exchangeVectors:
+	push	ds
+	push	ds
+	pop	es
+	mov	di, offset programVectors
+	xor	si, si
+	mov	ds, si
+	mov	cx, VECTOR_WORDS
+	cli
+	cld
+@@exchange:
+	mov	ax, [si]
+	mov	dx, es:[di]
+	mov	es:[di], ax
+	mov	[si], dx
+	add	si, 2
+	add	di, 2
+	loop	@@exchange
+	sti
+	pop	ds
+	ret
+else
 ; the interrupt vectors in memory change places with programVectors, by way of the stack.  Interrupts are off
 exchangeVectors:
 	mov	dx, ds
@@ -2011,6 +2213,8 @@ exchangeVectors:
 	mov	ds, dx
 	mov	sp, bx
 	ret
+
+endif
 
 ; puts the handlers of HOOKS.ASM into the vectors that they watch
 hookVectors:
@@ -2094,6 +2298,10 @@ switchToProgram:
 	mov	ds, stopped.rDS
 	iret
 
+ifdef	BC30
+	INCLUDE	HANDLERS.INC
+
+endif
 ; Ctrl-Break: HOOKS.ASM jumps here, with the interrupt's frame, DS and BX of the program on the stack.  Goes on
 ; instruction by instruction to the next start of a line, and ends runUntilStop with the line negative
 programInterrupted:
@@ -2127,9 +2335,9 @@ programInterrupted:
 	mov	lineFound+2, 0
 @@findModule:
 	mov	ax, word ptr ds:stopped.rCS
-	call	mapOverlay
+	CALL_ASKER	mapOverlay
 	mov	stubSegment, ax
-	call	hasLines
+	CALL_ASKER	askForLines
 	or	ax, ax
 	jne	@@runToLine
 	mov	ax, stopped.rCS
@@ -2150,7 +2358,7 @@ programInterrupted:
 	push	ds
 	mov	ax, offset foundSize
 	push	ax
-	call	lookUpLine
+	CALL_ASKER	askForLine
 	mov	bx, ax
 	or	bx, dx
 	jne	@@gotLine
@@ -2214,7 +2422,7 @@ programInterrupted:
 	jne	@@pressedAgain
 	push	expected
 	mov	expected, EXPECT_TRACE
-	call	far ptr switchToProgram
+	CALL_FAR	switchToProgram
 	pop	expected
 	jmp	@@pressedAgain
 @@systemCall:
@@ -2229,7 +2437,7 @@ programInterrupted:
 	push	di
 	push	expected
 	mov	expected, EXPECT_INT3
-	call	far ptr switchToProgram
+	CALL_FAR	switchToProgram
 	pop	expected
 	pop	di
 	pop	es
@@ -2290,11 +2498,106 @@ unhookTrace:
 	pop	es
 	ret
 
-; What the loader asks the task.  The answers are functions of the same names in the IDE.  askTask gives the machine back to the task,
+ifdef	BC30
+; What this code asks the IDE.  The requests 1 to 5 are answered in RUNDEBUG.ASM.
+
+; long askForLine(void far *address, long far *start, int far *size): pascal; the line of the source, and its code
+askForLine:
+	push	bp
+	mov	bp, sp
+	mov	ax, [bp+10h]
+	CALL_FAR	mapOverlay
+	mov	dx, ax
+	mov	ax, [bp+0Eh]
+	mov	bx, ASK_LINE
+	CALL_FAR	askTask
+	push	ax
+	les	bx, [bp+6]
+	mov	ax, cx
+	mov	es:[bx], ax
+	les	bx, [bp+0Ah]
+	mov	ax, si
+	mov	es:[bx+2], ax
+	mov	ax, di
+	mov	es:[bx], ax
+	pop	ax
+	pop	bp
+	retf	0Ch
+
+; shows the program's screen
+askForScreen:
+	cmp	taskIsProtected, 0
+	je	@@itself
+	mov	bx, ASK_SCREEN
+	CALL_FAR	askTask
+	jmp	short @@done
+@@itself:
+	call	STARTSTEPPING
+@@done:
+	retf
+
+; has the module of the function at segment AX lines?
+askForLines:
+	cmp	taskIsProtected, 0
+	je	@@itself
+	mov	bx, ASK_HAS_LINES
+	CALL_FAR	askTask
+	jmp	short @@done
+@@itself:
+	push	ax
+	call	HASLINES
+@@done:
+	retf
+
+; is the trap at DX:AX one to stop at?  AX 0: no, its condition is false or its pass count not reached
+askToBreak:
+	cmp	taskIsProtected, 0
+	je	@@itself
+	mov	bx, ASK_BREAK
+	CALL_FAR	askTask
+	jmp	short @@done
+@@itself:
+	push	dx
+	push	ax
+	call	MUSTBREAKHERE
+@@done:
+	retf
+
+; The IDE can give a function that knows overlays (serveHook).  It gets a segment in AX and gives the one that the symbols have for it,
+; or 0; then AX stays
+mapOverlay:
+	cmp	hasOverlayMap, 0
+	je	@@mapped
+	push	si
+	push	di
+	push	ax
+	call	overlayMap
+	pop	bx
+	pop	di
+	pop	si
+	and	ax, ax
+	jne	@@mapped
+	xchg	ax, bx
+@@mapped:
+	retf
+
+; tells the IDE that the program has ended
+tellEnd:
+	cmp	taskIsProtected, 0
+	je	@@itself
+	mov	bx, TELL_END
+	CALL_FAR	askTask
+	jmp	short @@done
+@@itself:
+	call	FORGETPROGRAM
+@@done:
+	retf
+else
+; What the loader asks the task.  askTask gives the machine back to the task,
 ; and comes back when the task has answered; ES:DI is `asked`.
 
-; long lookUpLine(void far *address, long far *start, int far *size): pascal; the line of the source, and its code
-lookUpLine:
+; long askForLine(void far *address, long far *start, int far *size): pascal; the line of the source, and its code
+askForLine:
 	push	bp
 	mov	bp, sp
 	push	ds
@@ -2303,7 +2606,7 @@ lookUpLine:
 	mov	ax, [bp+0Ch]
 	mov	[di].qAX, ax
 	mov	ax, [bp+0Eh]
-	call	mapOverlay
+	CALL_ASKER	mapOverlay
 	mov	[di].qDX, ax
 	mov	[di].qBX, ASK_LINE
 	call	far ptr askTask
@@ -2321,7 +2624,7 @@ lookUpLine:
 	ret	0Ch
 
 ; shows the program's screen
-startStepping:
+askForScreen:
 	push	ds
 	pop	es
 	mov	di, offset asked
@@ -2330,7 +2633,7 @@ startStepping:
 	ret
 
 ; has the module of the function at segment AX lines?
-hasLines:
+askForLines:
 	push	ds
 	pop	es
 	mov	di, offset asked
@@ -2341,7 +2644,7 @@ hasLines:
 	ret
 
 ; is the trap at DX:AX one to stop at?  AX 0: no, its condition is false or its pass count not reached
-mustBreakHere:
+askToBreak:
 	push	ds
 	pop	es
 	mov	di, offset asked
@@ -2371,7 +2674,7 @@ mapOverlay:
 	ret
 
 ; tells the task that the program has ended
-forgetProgram:
+tellEnd:
 	mov	si, offset served
 	push	ds
 	pop	es
@@ -2384,5 +2687,6 @@ forgetProgram:
 	mov	[di].qBX, TELL_END
 	call	far ptr askTask
 	retf
+endif
 DEBUGGER_TEXT	ENDS
 	END

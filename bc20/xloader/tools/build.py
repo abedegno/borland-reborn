@@ -71,7 +71,7 @@ def build(prog, cli):
     if prog != 'tlinkx': opts += ' -D' + name
     args = ['--stage', BIN, '-f', os.path.join(TC, 'BC20', 'INCLUDE') + '=INCLUDE',
             '-f', main, '-c', 'BCC %s -IINCLUDE MAIN.C' % opts, '-o', 'MAIN.OBJ',
-            '-f', os.path.join(src, 'LOADER.INC')]
+            ] + [x for i in ('LOADER', 'HOOKDATA', 'VECTORS', 'HANDLERS') for x in ('-f', os.path.join(src, i + '.INC'))]
     for m in before + after:
         if m == 'MAIN': continue
         args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml /d%s %s.ASM' % (name, m), '-o', m + '.OBJ']

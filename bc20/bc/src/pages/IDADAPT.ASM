@@ -11,6 +11,10 @@
 	include	PAGES.INC
 	include	VIDEO.INC
 	include	ADAPTER.INC
+ifdef	BC30
+	.286p
+	include	EXTENDER.INC
+endif
 	extrn	selectorOf:far, freeSelector:far, correctForm:far
 
 VIDEO		equ	10h		; the BIOS's interrupt
@@ -54,6 +58,11 @@ mark		ends
 
 _DATA	segment	word public 'DATA'
 	extrn	haveExtended:byte
+
+ifdef	BC30
+	public	biosSegment
+biosSegment	dw	0		; of the BIOS's memory: 40h, or the selector for it
+endif
 
 ; the monitor of an EGA, by its switches 1 to 4 without the first
 egaDisplays	dw	VD_COLOUR, VD_EGA, VD_MONO, VD_COLOUR, VD_EGA, VD_MONO
@@ -431,6 +440,9 @@ readBiosData	proc	near
 	push	ax
 	call	selectorOf
 	pop	es
+ifdef	BC30
+	mov	biosSegment, ax
+endif
 	mov	ds, ax
 	sub	si, si
 	lea	di, [di].biosData
@@ -596,7 +608,14 @@ haveSegment:
 	cmp	byte ptr ds:haveExtended, 0
 	assume	ds:nothing
 	je	realSegment
+ifdef	BC30
+	push	bx
+	push	bx
+	call	selectorOf
+	mov	bx, ax
+else
 	xchg	bh, bl				; the extender's selectors for it: B0h and B8h
+endif
 realSegment:
 	mov	[di].screenSegment, bx
 
@@ -729,10 +748,13 @@ noMouse:
 	ret
 findMouse	endp
 
-; the interrupt that is on the stack, through the DOS extender. No register comes back
+; the interrupt that is on the stack, through the DOS extender. In 2.0 no register comes back
 callBiosByDos	proc	near
 	push	bp
 	mov	bp, sp
+ifdef	BC30
+	REAL_INTERRUPT [bp+4]
+else
 	push	es
 	push	ds
 	push	di
@@ -758,6 +780,7 @@ callBiosByDos	proc	near
 	pop	di
 	pop	ds
 	pop	es
+endif
 	pop	bp
 	ret
 callBiosByDos	endp

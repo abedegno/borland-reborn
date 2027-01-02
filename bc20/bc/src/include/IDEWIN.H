@@ -4,7 +4,7 @@
 
 /* a window's place on the screen: the columns and rows of its frame, from 0 on */
 #ifdef BC30
-struct place { unsigned left, top, right, bottom; };
+struct place { int left, top, right, bottom; };
 #else
 struct place { unsigned char left, top, right, bottom; };
 #endif
@@ -103,7 +103,7 @@ struct box {
 	unsigned char far *colours;
 	char far *title;
 	int page;			/* -1: closed */
-	unsigned char left, top, right, bottom;
+	struct place place;
 	char border;
 	unsigned char writeOptions;	/* WRITE_, SCREEN.H */
 #ifndef TC101
@@ -115,8 +115,8 @@ extern struct box boxes[];
 
 extern void checkDisplay(void);
 extern int openSimpleWindow(int number);
-extern void hideSides(struct window near *w, unsigned which, unsigned near *strips);
-extern void uncoverSides(unsigned near *strips);
+extern void hideSides(struct window near *w, unsigned which, unsigned *strips);
+extern void uncoverSides(unsigned *strips);
 extern void showLastWindow(void);
 extern void showActive(void);
 extern void makeInactive(struct window near *w);

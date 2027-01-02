@@ -1,6 +1,7 @@
 /* target: ovr139 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 17 at 0000 */
+/* opts in 3.0: -y */
 /* PROJFILE.C: loads and saves the configuration (TCCONFIG.TC), the project (.PRJ) and its desktop (.DSK), and opens and closes projects.
    The form of the files is in PROJFILE.H. A file is read and written through one buffer, of which only one can be in use. A check sum over
    the options tells whether there is something to save */
@@ -46,6 +47,11 @@
 #define HEAD_SIZE	(2 * sizeof(int))	/* of a section or an option */
 #define OUTPUT_LIST	(-16)		/* as the handle of a file: the list movedBlockText */
 #define SAME_VERSION	1
+#ifdef BC30
+#define SAVE_ANYWAY	|| askSavingNotes()
+#else
+#define SAVE_ANYWAY
+#endif
 #define OTHER_VERSION	2
 
 /* the former inputs of a field in the file, before the two blocks */
@@ -63,11 +69,19 @@ extern char configTitle[];
 
 extern void OVR_NEW_DATA(void far *image, unsigned size);
 
+#ifdef BC30
+#define noNameChosen	keepsProject		/* set also when the user stops at a changed text: the old project stays */
+char defaultProject = 1;
+#else
 char defaultProject;
+#endif
 char timesOfClosing;				/* how deep commandCloseProject() is at work: it can call itself through openProject() */
 unsigned check;
 int contextFile;				/* the file that is read or written */
 char anyProjectLoaded;
+#ifdef BC30
+char desktopRead;
+#endif
 #ifndef TC101
 int noNameChosen;
 char pchFileName[PATH_SIZE];
@@ -104,10 +118,10 @@ static void near addToCheck(char c)
    are not in it */
 static int near checkOfList(register struct section *list)
 {
-	register struct option *option;
 	unsigned size;
 	char *p;
 	char far *data;
+	register struct option *option;
 
 	check = 0;
 	for (; list->id != END_OF_LIST; list++)
@@ -121,6 +135,9 @@ static int near checkOfList(register struct section *list)
 			}
 			break;
 		case TRANSFER_ITEMS:
+#ifdef BC30
+		case COLOUR_TABLES:
+#endif
 		case PROJECT_DATE:
 			if (list->data != 0) {
 				size = farBlockSize(list->data);
@@ -303,10 +320,13 @@ static int near openForReading(register char *name, char *title, int version)
 /* an option that has grown gets zeros behind the old value; one that is not known is left out */
 static int near readOptions(struct option *list)
 {
+	register struct option *option;
 	struct { int id; unsigned size; } head;
 	char *data;
-	register struct option *option;
 	REGISTER_20 unsigned size;
+#ifdef BC30
+	register unsigned handle;
+#endif
 
 	if (list == 0) return 1;
 	if (CATCH_ERROR()) {
@@ -317,9 +337,24 @@ static int near readOptions(struct option *list)
 		readAll(contextFile, (char far *)&head, HEAD_SIZE);
 		if (head.id == END_OF_LIST) break;
 		if ((option = findOption(head.id, list)) != 0) {
+#ifdef BC30
+			/* bug (read, not run): option->size is 0 as long as the option has not been written, and then nothing is read */
+			if (option->id == SPARE_BLOCK) {
+				handle = *(unsigned *)option->data = allocHandle(head.size);
+				if (handle == NO_HANDLE) continue;
+				RTL_MEMSET(data = fixHandle(handle), 0, size = option->size);
+				if (head.size < size) size = head.size;
+				readAll(contextFile, data, size);
+				unfixHandle(handle);
+				unlockHandle(handle);
+			} else {
+#endif
 			RTL_MEMSET(data = option->data, 0, size = option->size);
 			if (head.size < size) size = head.size;
 			readAll(contextFile, data, size);
+#ifdef BC30
+			}
+#endif
 			skipBytes(contextFile, head.size - size);
 		}
 		else skipBytes(contextFile, head.size);
@@ -358,14 +393,126 @@ static void near readHistory(struct sectionHead *head, struct section *section)
 	freeHandle(block);
 }
 
+#ifdef BC30
+/* In the desktop file the places of the windows are in ten thousandths of the screen, as another screen can have more lines */
+#define ALL		10000
+#define SCREEN_COLUMNS	80
+#define LEFT_MOST	53		/* of the left side */
+#define NARROWEST	25
+
+static void near placeToFile(struct place far *place)
+{
+	place->left = (long)place->left * ALL / SCREEN_COLUMNS;
+	place->top = (long)(place->top - 1) * ALL / (unsigned)ideScreen.rows;
+	place->right = (long)place->right * ALL / SCREEN_COLUMNS;
+	place->bottom = (long)(place->bottom - 1) * ALL / (unsigned)ideScreen.rows;
+}
+
+/* both places of each record of a list of SAVEDWIN.H */
+static void near placesToFile(char far *list, unsigned size)
+{
+	struct saved far *record;
+	struct place far *place;
+
+	for (record = (struct saved far *)list; (char far *)record - list < size; FP_OFF(record) += record->size) {
+		place = &record->view.unzoomed;
+		placeToFile(place);
+		place = &record->view.place;
+		placeToFile(place);
+	}
+}
+
+/* returns 0 when the window would not be on the screen */
+static int near placeFromFile(struct place far *place)
+{
+	place->left = (long)place->left * SCREEN_COLUMNS / ALL;
+	place->top = (long)place->top * (unsigned)ideScreen.rows / ALL + 1;
+	place->right = (long)place->right * SCREEN_COLUMNS / ALL;
+	place->bottom = (long)place->bottom * (unsigned)ideScreen.rows / ALL + 1;
+	if (place->right == SCREEN_COLUMNS) place->right = SCREEN_COLUMNS - 1;
+	if (place->left < 0 || place->left > LEFT_MOST || place->right > SCREEN_COLUMNS - 1 || place->top < 1
+	 || place->top > ideScreen.rows - 4 || place->bottom > ideScreen.rows - 2) return 0;
+	return 1;
+}
+
+/* moves a window onto the screen, and makes it smaller when it must be */
+static void near moveOntoScreen(struct place far *place)
+{
+	register unsigned size, last;
+
+	last = ideScreen.rows - 2;
+	if (place->top < 1 || place->top > last) {
+		size = place->bottom - place->top;
+		if (size < 1) size = 1;
+		if (size > last || place->top < 1) {
+			place->top = 1;
+			place->bottom = size < last ? size + 1 : last;
+		} else {
+			place->top = last - size;
+			place->bottom = last;
+		}
+	} else if (place->bottom > last) {
+		size = place->bottom - last;
+		place->top = place->top - size;
+		if (place->top < 1) place->top = 1;
+		place->bottom = last;
+	}
+	if (place->left < 0 || place->left > SCREEN_COLUMNS - 1) {
+		size = place->right - place->left;
+		if (size < NARROWEST) size = NARROWEST;
+		if (size > SCREEN_COLUMNS - 1 || place->left < 1) {
+			place->left = 0;
+			place->right = size < SCREEN_COLUMNS - 1 ? size + 1 : SCREEN_COLUMNS - 1;
+		} else {
+			place->left = SCREEN_COLUMNS - 1 - size;
+			place->right = SCREEN_COLUMNS - 1;
+		}
+	} else if (place->right > last) {	/* bug (read, not run): the last line, and not the last column */
+		size = place->right - (SCREEN_COLUMNS - 1);
+		place->left = place->left - size;
+		if (place->left < 0) place->left = 0;
+		place->right = SCREEN_COLUMNS - 1;
+	}
+}
+
+static void near placesFromFile(char far *list, unsigned size)
+{
+	struct saved far *record;
+	struct place far *place, far *other;
+
+	for (record = (struct saved far *)list; (char far *)record - list < size; FP_OFF(record) += record->size) {
+		place = &record->view.place;
+		if (!placeFromFile(place)) {
+			moveOntoScreen(place);
+			other = &record->view.unzoomed;
+			RTL_MEMMOVE(other, place, sizeof(struct place));
+		} else {
+			place = &record->view.unzoomed;
+			placeFromFile(place);
+		}
+		record->view.lines = screenSize;
+		if (record->view.zoomed == 2) record->view.zoomed = 0;
+		else if (record->view.zoomed == 1) ;	/* match: the value is looked at */
+	}
+}
+#endif
+
 /* reads one of the two lists of SAVEDWIN.H into a new block: 0 the closed windows, 1 those of the desktop */
 static void near readSavedWindows(register struct sectionHead *head, REGISTER_20 int which)
 {
 	REGISTER_101 unsigned handle;
+#ifdef BC30
+	char far *list;
+#endif
 
 	sizeOfLists[which] = 0;
 	if ((handle = savedHandle[which] = allocHandle(head->size)) != NO_HANDLE) {
+#ifdef BC30
+		readAll(contextFile, list = fixHandle(handle), head->size);
+		placesFromFile(list, head->size);
+#else
 		readAll(contextFile, fixHandle(handle), head->size);
+#endif
 		sizeOfLists[which] = head->size;
 		unfixHandle(handle);
 		unlockHandle(handle);
@@ -373,13 +520,13 @@ static void near readSavedWindows(register struct sectionHead *head, REGISTER_20
 }
 
 /* reads the sections of a list; others are left out.
-   bug (read, not run): a section that is not in the list is looked at before the test for 0, at DS:0000 (it does no harm: there is a 0) */
+   bug (read, not run), not in 3.0: a section that is not in the list is looked at before the test for 0, at DS:0000 (it does no harm: there is a 0) */
 static int near readSections(struct section *list)
 {
+	register struct section *section;
 	struct sectionHead head;
 	REGISTER_20 unsigned size;
 	char far *data;
-	register struct section *section;
 
 	if (CATCH_ERROR()) {
 		catchDepth--;
@@ -389,14 +536,25 @@ next:
 	readAll(contextFile, (char far *)&head, HEAD_SIZE);
 	if (head.id != END_OF_LIST) {
 		section = findSection(head.id, list);
+#ifdef BC30
+		if (section != 0 && IS_HISTORY(section->id)) {
+			readHistory(&head, section);
+			goto next;
+		}
+		if (section != 0)
+#else
 		if (IS_HISTORY(section->id)) readHistory(&head, section);
 		else if (section != 0)
+#endif
 			switch (head.id) {
 			case IDE_OPTIONS:
 			case PROJECT_OPTIONS:
 				readOptions((struct option *)section->data);
 				goto next;
 			case EDITOR_KEYS:
+#ifdef BC30
+			case ALTERNATE_KEYS:
+#endif
 			case TRANSFER_ITEMS:
 			case COLOUR_TABLES:
 			case PROJECT_DATE:
@@ -417,6 +575,9 @@ next:
 			case PROJECT_ITEMS:
 			case PROJECT_FILES:
 			case PROJECT_TEXTS:
+#ifdef BC30
+			case SPARE_SECTION:
+#endif
 			case WINDOWS_OF_FILES: {
 				unsigned handle = *(unsigned *)section->data = allocHandle(head.size);
 				if (handle != NO_HANDLE) {
@@ -528,10 +689,26 @@ static int near sizeOfOptions(register struct option *option)
 static int near writeOptions(register struct option *option)
 {
 	register int failed = 0;
+#ifdef BC30
+	register unsigned handle;
+	char far *data;
+#endif
 
 	for (; !failed; option++)
+#ifdef BC30
+		if (option->id != END_OF_LIST) {
+			if (option->id == SPARE_BLOCK) {
+				handle = *(unsigned *)option->data;
+				if (handle == 0) continue;
+				option->size = blockSize(handle);
+				data = handleAddress(handle);
+			} else data = option->data;
+			failed = !writeBytes(contextFile, (char far *)option, HEAD_SIZE) || !writeBytes(contextFile, option->data, option->size);
+		}
+#else
 		if (option->id != END_OF_LIST)
 			failed = !writeBytes(contextFile, (char far *)option, HEAD_SIZE) || !writeBytes(contextFile, option->data, option->size);
+#endif
 		else {
 			failed = !writeBytes(contextFile, (char far *)option, HEAD_SIZE);
 			break;
@@ -605,6 +782,9 @@ static int near writeSections(struct section *section)
 			failed = !WRITE_HEAD() || !WRITE_DATA(OVR_ENSURE_IMAGE_LOADED(section->data));
 			break;
 		case EDITOR_KEYS:
+#ifdef BC30
+		case ALTERNATE_KEYS:
+#endif
 		case TRANSFER_ITEMS:
 		case PROJECT_DATE:
 			section->size = imageSize(section->data);
@@ -644,21 +824,57 @@ static int near writeSections(struct section *section)
 			break;
 		case CLOSED_WINDOWS:
 			if (savedHandle[0] != 0 && sizeOfLists[0] != 0) {
+#ifdef BC30
+				char far *list;
+
+#endif
 				section->size = sizeOfLists[0];
 				failed = !WRITE_HEAD();
 				if (!failed) {
+#ifdef BC30
+					list = fixHandle(savedHandle[0]);
+					placesToFile(list, section->size);
+					failed = !WRITE_DATA(list);
+					placesFromFile(list, section->size);
+#else
 					failed = !WRITE_DATA(fixHandle(savedHandle[0]));
+#endif
 					unfixHandle(savedHandle[0]);
 					unlockHandle(savedHandle[0]);
 				}
 			}
 			break;
+#ifdef BC30
+		case SPARE_SECTION: {
+			register unsigned handle;
+			char far *data;
+
+			handle = *(unsigned far *)section->data;
+			if (handle != 0) {
+				section->size = blockSize(handle);
+				data = handleAddress(handle);
+				failed = !WRITE_HEAD() || !WRITE_DATA(data);
+			}
+			break;
+		}
+#endif
 		case DESKTOP_WINDOWS:
 			if (savedHandle[1] != 0 && sizeOfLists[1] != 0) {
+#ifdef BC30
+				char far *list;
+
+#endif
 				section->size = sizeOfLists[1];
 				failed = !WRITE_HEAD();
 				if (!failed) {
+#ifdef BC30
+					list = fixHandle(savedHandle[1]);
+					placesToFile(list, section->size);
+					failed = !WRITE_DATA(list);
+					placesFromFile(list, section->size);
+#else
 					failed = !WRITE_DATA(fixHandle(savedHandle[1]));
+#endif
 					unfixHandle(savedHandle[1]);
 					unlockHandle(savedHandle[1]);
 				}
@@ -903,16 +1119,24 @@ int saveProject(void)
 }
 
 /* reads the desktop file NAME when there is one: the lists of windows, the former inputs, the watches and breakpoints, and the text of the
-   clipboard with the place of its window */
+   clipboard with the place of its window. In 3.0 returns 0 when there is none, else 1 */
+#ifdef BC30
+int readDesktopOf(char *name)
+#else
 void readDesktopOf(REGISTER_20 char *name)
+#endif
 {
 	struct saved far *record;
 	struct windowState state;
 
 	statusText = loadingDesktopStatus;
 	refreshStatus(-1);
+#ifdef BC30
+	if (fileExists(name) && openForReading(name, contextTitle, contextVersion)) {
+#else
 	if (!fileExists(name)) return;
 	if (!openForReading(name, contextTitle, contextVersion)) return;
+#endif
 	readSections(listOfFile(DESKTOP_LIST));
 	if (movedBlockText != 0) {
 		CallEditor(clipboardEditor, ED_LOAD_TEXT_FILE, OUTPUT_LIST);
@@ -924,6 +1148,11 @@ void readDesktopOf(REGISTER_20 char *name)
 		}
 	}
 	closeContext(contextFile);
+#ifdef BC30
+	return 1;
+	}
+	return 0;
+#endif
 }
 
 #define NOT_OPENED	0		/* what openProject() has done */
@@ -942,6 +1171,9 @@ static int near openProject(char *name, register int *result)
 {
 	int version;
 	char desktop[PATH_SIZE], path[PATH_SIZE];
+#ifdef BC30
+	int answer;
+#endif
 
 	if (splitName(copyText(path, name)) & HAS_WILDCARD)
 		if (runFileDialog(path, path, ".PRJ", &openProjectDialog) == -1) {
@@ -949,8 +1181,15 @@ static int near openProject(char *name, register int *result)
 			return DONE;
 		}
 #endif
+#ifdef BC30
+	splitName(path);
+	if (STRING_COMPARE_NOCASE(pathSuffix, ".DPR") == 0) defaultProject = 1;
+#endif
 	if (*projectName != 0 && autoSaveDesktop && !saveEditorsTexts(0)) {
 		*result = STOPPED_BY_USER;
+#ifdef BC30
+		noNameChosen = 1;
+#endif
 		return -1;
 	}
 	programReset();
@@ -960,7 +1199,7 @@ static int near openProject(char *name, register int *result)
 #ifdef TC101
 		saveProject();
 #else
-		if (autoSaveProject) saveProject();
+		if (autoSaveProject SAVE_ANYWAY) saveProject();
 #endif
 		if (autoSaveDesktop) leaveDesktop(path);
 		closeAllPools();
@@ -991,10 +1230,17 @@ static int near openProject(char *name, register int *result)
 #endif
 			movedBlockText = 0;
 			if (readSections(listOfFile(PROJECT_LIST))) {
+#ifdef BC30
+				anyProjectLoaded = 1;
+				startNotes(movedBlockText != 0);
+				closeContext(contextFile);
+				desktopRead = readDesktopOf(contextDesktopName);
+#else
 				startNotes(movedBlockText != 0);
 				nameResults();
 				closeContext(contextFile);
 				readDesktopOf(contextDesktopName);
+#endif
 				oldProjectCheck = checkOfList(listOfFile(PROJECT_LIST));
 #ifdef TC101
 				mustSaveProject = 0;
@@ -1005,19 +1251,38 @@ static int near openProject(char *name, register int *result)
 					findATranslator("~Import Librarian", 0);
 				}
 #endif
+#ifndef BC30
 				anyProjectLoaded = 1;
+#endif
 				countInstalledPrograms();
 				updateMenuTitles();
+#ifdef BC30
+				return desktopRead ? reopenAllKept() : PART_PROJECT;
+#else
 				return reopenAllKept();
+#endif
 			}
 		}
 		*projectName = 0;
 		commandCloseProject();
 		*result = NOT_OPENED;
+#ifdef BC30
+		answer = DONE;
+#endif
 	}
+#ifdef BC30
+	else {
+		mustSaveProject = 1;
+		anyProjectLoaded = !defaultProject;
+		answer = PART_PROJECT;
+	}
+	startNotes(movedBlockText != 0);
+	return answer;
+#else
 	else mustSaveProject = 1;
 	startNotes(movedBlockText != 0);
 	return -1;
+#endif
 }
 
 /* a project with a name of its own; goes to its directory.
@@ -1029,13 +1294,23 @@ int loadProjectByName(char *name)
 #ifdef TC101
 	register int command;
 	int result;
+#elif defined(BC30)
+	int wasDefault, result;
+	register int command;
 #else
 	int command, result;
 #endif
 	char directory[PATH_SIZE];
 
+#ifdef BC30
+	wasDefault = defaultProject;
+#endif
 	defaultProject = 0;
 	command = openProject(name, &result);
+#ifdef BC30
+	if (noNameChosen) defaultProject = wasDefault;
+	else
+#endif
 	if (result == OPENED) {
 #ifdef TC101
 		splitName(name);
@@ -1064,6 +1339,14 @@ int commandCloseProject(void)
 		else STRING_APPEND(STRING_COPY(name, systemPath), "TCDEF.DPR");
 		defaultProject = 1;
 		command = openProject(name, &result);
+#ifdef BC30
+		if (command == -1) {
+			defaultProject = 0;
+			timesOfClosing--;
+			return DONE;
+		}
+		applyNewValues();
+#endif
 		if (result != STOPPED_BY_USER) {
 			defaultProject = 1;
 			showProjectAgain();
@@ -1077,6 +1360,10 @@ int commandCloseProject(void)
 /* Project|Open project */
 int commandOpenProject(void)
 {
+#ifdef BC30
+	int command;
+
+#endif
 #ifdef TC101
 	char name[PATH_SIZE];
 
@@ -1085,12 +1372,19 @@ int commandOpenProject(void)
 	loadProjectByName(name);
 #else
 	noNameChosen = 0;
+#ifdef BC30
+	command =
+#endif
 	loadProjectByName("*.PRJ");
 	if (noNameChosen) return DONE;
 #endif
 	applyNewValues();
 	showProjectAgain();
+#ifdef BC30
+	return command;
+#else
 	return PART_PROJECT;
+#endif
 }
 
 /* ---- all of them */
@@ -1103,7 +1397,7 @@ int saveFilesAndDesktop(register int how)
 int saveFilesAndDesktop(register int how, int windowsToo)
 #endif
 {
-	if (autoSaveProject) saveProject();
+	if (autoSaveProject SAVE_ANYWAY) saveProject();
 	if (how & ASK_FOR_FILES || autoSaveFiles)
 		if (!saveEditorsTexts(how & ASK_FOR_FILES ? 0 : 1)) return -1;
 #ifdef TC101

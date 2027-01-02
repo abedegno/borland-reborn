@@ -21,6 +21,11 @@ sizeOfFile	dd	?		; what fileExists found
 _BSS	ends
 
 
+; the compiler has a function of this name, too; here it has one of its own in 3.0 (name inferred)
+ifdef	BC30
+OPEN_FILE	equ	<openDosFile>
+endif
+
 DOSFILE_TEXT	segment	byte public 'CODE'
 	assume	cs:DOSFILE_TEXT, ds:DGROUP, ss:DGROUP
 	public	loadFile, saveFile, deleteFile, renameFile, fileAttributes, GET_DTA
@@ -567,12 +572,16 @@ cleanPath	proc	far
 	ret	4
 cleanPath	endp
 
-; int currentDirectory(char drive, char *to): the current directory, with the drive before it and a slash
+; int currentDirectory(char drive, char *to), in 3.0 char far *to: the current directory, with the drive before it and a slash
 ; after it. Drive 0 is the current one. lastDirectory remembers the answer for lastDirectoryDrive.
 ; Below 0 is an error. bug (read, not run): lastDirectoryDrive is set before DOS is asked.  When DOS fails, for a drive without
 ; a disk, the next call for that drive gives the directory of the drive before it, without an error
 TO	=	6
+ifdef	BC30
+DRIVE	=	0ah
+else
 DRIVE	=	8
+endif
 currentDirectory	proc	far
 	push	bp
 	mov	bp, sp
@@ -580,8 +589,13 @@ currentDirectory	proc	far
 	push	di
 	push	ds
 	push	es
+ifdef	BC30
+	les	di, [bp+TO]
+	mov	byte ptr es:[di], 0
+else
 	mov	di, [bp+TO]
 	mov	byte ptr [di], 0
+endif
 	mov	al, [bp+DRIVE]
 	or	al, al
 	jne	@@haveDrive
@@ -608,8 +622,10 @@ currentDirectory	proc	far
 @@known:
 	push	di
 	add	di, 3
+ifndef	BC30
 	push	ds
 	pop	es
+endif
 	cld
 @@next:
 	lodsb
@@ -619,6 +635,19 @@ currentDirectory	proc	far
 	jmp	@@next
 @@copied:
 	pop	di
+ifdef	BC30
+	mov	es:[di], dl
+	mov	word ptr es:[di+1], '\:'
+	push	es
+	push	di
+	call	cleanPath
+	cld
+	xor	al, al
+	mov	cx, -1
+	repne	scasb
+	dec	di
+	mov	al, es:[di-1]
+else
 	mov	[di], dl
 	mov	word ptr [di+1], '\:'
 	push	ds
@@ -628,12 +657,17 @@ currentDirectory	proc	far
 	call	endOfText
 	mov	di, ax
 	mov	al, [di-1]
+endif
 	call	compareSlash
 	mov	ax, 0
 	je	@@leave
 	mov	al, ss:slash
 	mov	ah, 0
+ifdef	BC30
+	mov	es:[di], ax
+else
 	mov	[di], ax
+endif
 	jmp	short @@leave
 @@failed:
 	neg	ax
@@ -643,7 +677,11 @@ currentDirectory	proc	far
 	pop	di
 	pop	si
 	pop	bp
+ifdef	BC30
+	ret	6
+else
 	ret	4
+endif
 currentDirectory	endp
 
 ; int FIND_FILE(char far *pattern, char next, int attributes): 0, or DOS's error, negative
@@ -816,7 +854,7 @@ isDirectory	proc	far
 isDirectory	endp
 
 ; int OPEN_FILE(char far *name, int mode): the handle, or DOS's error, negative. MODE is DOS's: 0 read, 1 write,
-; 2 both. For 1 and 2 a file that is not there is created; 3 creates always
+; 2 both. For 1 and 2 a file that is not there is created; 3 creates always. 3.0 has 4: both, and nothing is created
 MODE_	=	6
 NAMEP	=	8
 OPEN_FILE	proc	far
@@ -835,6 +873,12 @@ OPEN_FILE	proc	far
 	mov	al, [bp+MODE_]
 	cmp	al, 3
 	je	@@create
+ifdef	BC30
+	cmp	al, 4
+	jne	@@open
+	sub	al, 2
+@@open:
+endif
 	mov	ah, 3dh		; open
 	call	openFile
 	jae	@@leave
@@ -843,6 +887,10 @@ OPEN_FILE	proc	far
 @@create:
 	cmp	byte ptr [bp+MODE_], 0
 	je	@@failed
+ifdef	BC30
+	cmp	byte ptr [bp+MODE_], 4
+	je	@@failed
+endif
 	xor	cx, cx
 	mov	ah, 3ch		; create
 	call	far ptr DOS_CALL

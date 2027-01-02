@@ -2,11 +2,13 @@
 /* opts: -mm -p -Y -Z -d -y */
 /* in 3.0: 179 at 0000 */
 /* cc in 3.0: BC30 */
+/* opts in 3.0: -K -d -b- */
 /* INSPITEM.C: the debugger: what an Inspector window shows. A value is a block of memory with a record (inspectedItem), its texts and,
    for a class, a list of its members; the texts of a line are put behind them when the window asks for them. The declaration of a
    type as text is here, too */
 /* shared with bcc/src: the capitals and small letters matter for the place in _BSS, not for the public name */
 #define EVALUATION_JUMP_BUFFER	Evaluation_jump_buffEr
+#include "NAMES30.H"
 #include "RTL.H"
 #include "HEAPPOOL.H"
 #include "FILENAME.H"
@@ -14,10 +16,9 @@
 #include "DEBUGTAB.H"
 #include "EVALUATE.H"
 #include "SHOWVAL.H"
-#include "INSPITEM.H"
 #include "VERSION.H"
 
-/* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones */
+/* ---- the variables. 2.0 places them by their names (DEBUGTAB.H says why some names stand for longer ones), 3.0 the last one first */
 #define nextName		nextFoundPlace
 #define dataSegment		dataSegmentSet
 #define stackSegment		stackSegmentData
@@ -25,24 +26,25 @@
 #define declarationLength	declarationLengthVariable
 #define declarationEnd		ownDeclarationEnd
 
-foundName near *nextName;	/* for foundBefore() */
-unsigned dataSegment;	/* places for a segment, for outputSegment */
+unsigned dataSegment;		/* places for a segment, for outputSegment */
 unsigned stackSegment;
-signed char namesAreSaved;
-signed char namesAreRepeated;
-unsigned savedNames;
-unsigned codeOfMain;
+#include "INSPITEM.H"
+char namesAreSaved;
+char namesAreRepeated;
+unsigned shownSize;
+unsigned far *itemBlock;
 unsigned itemUsed;
 unsigned itemRoom;
-unsigned EVALUATION_JUMP_BUFFER[7];
-unsigned far *itemBlock;
-int roomForValue;	/* how much longer the text of a value may become */
-unsigned shownSize;
 unsigned errnoIsIn;
-unsigned declarationLength;
+unsigned codeOfMain;
+unsigned EVALUATION_JUMP_BUFFER[sizeof(catchFrame) / sizeof(unsigned)];
+unsigned savedNames;
+foundName near *nextName;	/* for foundBefore() */
+int roomForValue;		/* how much longer the text of a value may become */
 char _ss *typeBuffer;
 char _ss *declarationEnd;
-char *valueStart;
+unsigned declarationLength;
+char near *valueStart;
 
 #define FIRST_OWN_TYPE	0x18		/* the numbers below are types that every program has */
 #define BLOCK_STEP	0x100
@@ -50,9 +52,11 @@ char *valueStart;
 #define VALUE_LENGTH	0xFA		/* the most characters */
 #define NEW_TEXT	0xFFFF		/* showValue(): in the item's block */
 /* how showValue() shows a value */
-#define VALUE_INSIDE	0		/* an element, or what a pointer leads to; a pointer is followed */
-#define VALUE_LINE	1		/* a line of its own: a number decimal and hexadecimal, a pointer with the text it leads to */
-#define VALUE_MEMBER	2		/* a member of a struct: a pointer is only an address */
+typedef enum {
+	VALUE_INSIDE,			/* an element, or what a pointer leads to; a pointer is followed */
+	VALUE_LINE,			/* a line of its own: a number decimal and hexadecimal, a pointer with the text it leads to */
+	VALUE_MEMBER			/* a member of a struct: a pointer is only an address */
+} valueWay;
 #define DECLARED	80
 /* the memory model in a module's options, numbered as the compiler's MM_ */
 #define MODEL_MEDIUM	2
@@ -60,11 +64,16 @@ char *valueStart;
 #define MODEL_LARGE	4
 #define MODEL_HUGE	5
 
-signed char showInherited = 1, showFunctions = 1, showDecimal = 1, showHex = 1;
+char showInherited = 1, showFunctions = 1, showDecimal = 1, showHex = 1;
 unsigned USE_STATE = 0;
 static int (far *growText)(void) = getTextRoom;
 
-signed char typeKinds[] = {		/* by TID_ */
+#ifdef BC30
+#define KIND_20_TO_MEMBER	KIND_UNKNOWN
+#else
+#define KIND_20_TO_MEMBER	KIND_TO_MEMBER
+#endif
+char typeKinds[] = {		/* by TID_ */
 	KIND_UNKNOWN, KIND_UNKNOWN, KIND_UNKNOWN, KIND_ARRAY,	/* 0x00 */
 	KIND_NUMBER, KIND_NUMBER, KIND_NUMBER, KIND_FLOAT,	/* 0x04 */
 	KIND_NUMBER, KIND_NUMBER, KIND_NUMBER, KIND_FLOAT,	/* 0x08 */
@@ -77,22 +86,27 @@ signed char typeKinds[] = {		/* by TID_ */
 	KIND_FUNCTION, KIND_UNKNOWN, KIND_UNKNOWN, KIND_UNKNOWN,	/* 0x24 */
 	KIND_LEADS_ON, KIND_LEADS_ON, KIND_NUMBER, KIND_NUMBER,	/* 0x28 */
 	KIND_FUNCTION, KIND_FUNCTION, KIND_STRUCT, KIND_UNKNOWN,	/* 0x2C */
-	KIND_POINTER, KIND_FLOAT, KIND_ARRAY, KIND_TO_MEMBER,	/* 0x30 */
+	KIND_POINTER, KIND_FLOAT, KIND_ARRAY, KIND_20_TO_MEMBER,	/* 0x30 */
+#ifdef BC30
+	KIND_POINTER, KIND_POINTER, KIND_UNKNOWN, KIND_UNKNOWN,	/* 0x34 */
+	KIND_TO_MEMBER	/* 0x38 */
+#else
 	KIND_POINTER, KIND_POINTER	/* 0x34 */
+#endif
 };
 static char segmentLetters[] = { 'd', 'e', 'c', 's', 'd', 'f', 'g' };	/* by the register of a near pointer */
 
 static int near countMembers(unsigned member);
 /* INIDE: the value lies in the IDE's own memory, not in the program. Only BCX.OVY needs to know: see DEBUGTAB.H */
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 #define NOTE_PLACE(inside)	inIde = inside
 #else
 #define NOTE_PLACE(inside)
 #define tryShowValue(type, place, inIde, how, index, text, segment, size)	tryShowValue(type, place, how, index, text, segment, size)
 #define showValue(type, place, inIde, how, index, text, segment, size)	showValue(type, place, how, index, text, segment, size)
 #endif
-static void near tryShowValue(unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size);
-static void near showValue(unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size);
+static void near tryShowValue(unsigned type, void far * far *place, int inIde, valueWay how, int index, char near *text, unsigned far *segment, unsigned size);
+static void near showValue(unsigned type, void far * far *place, int inIde, valueWay how, int index, char near *text, unsigned far *segment, unsigned size);
 
 /* SIZE bytes more in the item's block: their offset. Without memory the program goes to the last SETJUMP(EVALUATION_JUMP_BUFFER) */
 unsigned reserveRoom(unsigned size)
@@ -163,13 +177,15 @@ old:
 /* Makes an item in BLOCK of the expression TEXT, whose names are looked up at PLACE */
 int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 {
+	inspectedItem near *item;
 	unsigned type;
 	void far *at;
 	int isPlace, hasAddress;
 	unsigned registerNumber;
 	bitPlace bits;
+#ifndef BC30
 	unsigned segment;
-	register inspectedItem near *item;
+#endif
 
 	dataSegment = _DS;
 	stackSegment = _SS;
@@ -179,7 +195,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	if (RESIZE_POOL_BLOCK(block, itemRoom)) return ITEM_NO_ROOM;
 	USE_STATE = 1;
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
-	ITEM(noText) = (char near *)(itemRoom - 1);
+	ITEM(noText) = itemRoom - 1;
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	setEvaluationPlace(place);
 	ITEM(place) = inspectedPlace;
@@ -188,8 +204,12 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	namesAreRepeated = 0;
 	savedNames = 0;
 	ITEM(names) = (foundName near *)HEAPBLOCKSIZE(block);
+#ifdef BC30
+	if (itemFromExpression(text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+#else
 	segment = FP_SEG(text);
 	if (itemFromExpression(&segment, (char *)text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+#endif
 failed:
 		STRING_COPY(TOKEN_TEXT_BUFFER, resultText);
 		USE_STATE = 0;
@@ -278,8 +298,8 @@ unsigned segmentRegister(char kind)
 	}
 }
 
-static char *distances[] = { "near ", "far ", "" };
-static struct plainType { unsigned id; char *name; } plainTypes[] = {
+static char near *distances[] = { "near ", "far ", "" };
+static struct plainType { unsigned id; char near *name; } plainTypes[] = {
 	{ TID_SCHAR, "char" },
 	{ TID_UCHAR, "unsigned char" },
 	{ TID_SINT, "int" },
@@ -296,7 +316,7 @@ static struct plainType { unsigned id; char *name; } plainTypes[] = {
 /* the name of a type that is not made of others */
 static void near typeName(wholeType far *type, char far *to)
 {
-	register struct plainType *p;
+	register struct plainType near *p;
 	register int id;
 
 	id = type->id;
@@ -357,8 +377,9 @@ static void near cdecl addParts(int inFront, char far *part, ...)
 	}
 }
 
+/* bug (3.0, read, not run): the number of a pointer to a member is the old one in these two places */
 #define NEEDS_BRACKETS(id) \
-	((id) == TID_NEAR || (id) == TID_FAR || (id) == TID_NAMED_SEG || (id) == TID_TO_MEMBER || (id) == TID_SEG)
+	((id) == TID_NEAR || (id) == TID_FAR || (id) == TID_NAMED_SEG || (id) == TID_TO_MEMBER_20 || (id) == TID_SEG)
 
 /* The declaration of NAME, or only the type when NAME is 0, in at most SIZE characters */
 void declaration(unsigned type, register char _ss *to, char far *name, unsigned size)
@@ -370,7 +391,6 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 	wholeType t;
 	char text[DECLARED];
 	unsigned chain[16];
-	wholeType t2, target;
 
 	*to = 0;
 	/* match: the far pointer keeps the order of the comparison */
@@ -395,8 +415,17 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 			classRecord far *c;
 
 			c = readEntry(T_CLASSES, t.to, 0);
-			STRING_COPY(to, c->flags & CLASS_IS_STRUCT ? "struct " : "class ");
+			STRING_COPY(to, c->flags & CLASS_IS_STRUCT ? (char near *)"struct " : (char near *)"class ");
+#ifdef BC30
+			if (t.name) {
+				char itsName[SYMBOL_ROOM];
+
+				unmangleName(loadName(t.name), itsName, SYMBOL_ROOM - 2, 0, 0, 2);
+				STRING_APPEND(to, itsName);
+			}
+#else
 			if (t.name) STRING_APPEND(to, loadName(t.name));
+#endif
 			break;
 		}
 		case TID_STRUCT:
@@ -427,7 +456,8 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 		char number[6];
 		int distance;
 		classRecord far *c;
-		register char *words;
+		char near *words;
+		wholeType t2, target;
 
 		readEntry(T_TYPES, *each, &t2);
 		switch (t2.id) {
@@ -565,13 +595,13 @@ static int near isPrintable(char far *at)
 	return 1;
 }
 
-static char *registerNames[] = {
+static char near *registerNames[] = {
 	"AX", "CX", "DX", "BX", "SP", "BP", "SI", "DI", "AL", "CL", "DL", "BL", "AH", "CH", "DH", "BH", "ES", "CS", "SS", "DS", "*error*"
 };
 #define REGISTERS	20
 
 /* the name of the register at PLACE of `registers' */
-static char *registerName(int place, int isByte)
+static char near *registerName(int place, int isByte)
 {
 	register unsigned i;
 
@@ -588,7 +618,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	unsigned shown;
 	int kind;
 	char far *value;
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 	int inIde;			/* the value is in N, not in the program */
 #endif
 	unsigned n, functions;
@@ -700,7 +730,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		if (hasAddress) {
 			tryShowValue(type, &at, inIde, VALUE_LINE, 0, 0, itemBlock, NEW_TEXT);
 			ITEM(valueText) = valueStart;
-			if (isPlace && t.id != TID_TO_MEMBER) ITEM(flags) |= IF_CHANGEABLE;
+			if (isPlace && t.id != TID_TO_MEMBER_20) ITEM(flags) |= IF_CHANGEABLE;
 		}
 		break;
 	case KIND_POINTER:
@@ -793,7 +823,7 @@ void far *whatItPointsTo(void far *at, wholeType far *type)
 }
 
 /* showValue(); an error ends the text */
-static void near tryShowValue(unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size)
+static void near tryShowValue(unsigned type, void far * far *place, int inIde, valueWay how, int index, char near *text, unsigned far *segment, unsigned size)
 {
 	if (!SET_JUMP(ERROR_JUMP_BUFFER)) showValue(type, place, inIde, how, index, text, segment, size);
 }
@@ -801,10 +831,10 @@ static void near tryShowValue(unsigned type, void far * far *place, int inIde, i
 /* Shows the value of the type TYPE at *PLACE; for a pointer, that of element INDEX, and *PLACE becomes what it points to. HOW is
    VALUE_. The text goes to TEXT in *SEGMENT, SIZE bytes; NEW_TEXT: to valueStart in the item's block;
    0: it goes on with the last one */
-static void near showValue(register unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size)
+static void near showValue(register unsigned type, void far * far *place, int inIde, valueWay how, int index, char near *text, unsigned far *segment, unsigned size)
 {
 	char far *at;
-	char *start;
+	char near *start;
 	union {
 		char c;
 		unsigned char byte;
@@ -815,7 +845,7 @@ static void near showValue(register unsigned type, void far * far *place, int in
 		unsigned words[5];
 	} value;
 	unsigned offset, itsSegment;
-	register int id;
+	REGISTER_BEFORE_30 int id;
 	wholeType t;
 
 	if (size) {
@@ -1093,19 +1123,19 @@ static memberPlace near partAt(REGISTER_20 unsigned _ss *line, unsigned member, 
 
 /* The texts of line LINE of an item, and in *HOW what can be done with it, PART_CAN_. The texts hold until the block changes or is trimmed.
    The result is ITEM_ */
-int getPart(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *valueText, signed char far *how)
+int getPart(unsigned far *block, unsigned line, char near * far *name, char near * far *typeText, char near * far *valueText, signed char far *how)
 {
 	unsigned type;
 	unsigned id;
 	int kind;
 	void far *at;
 	memberPlace place;
+	REGISTER_BEFORE_30 inspectedItem near *item;
 	memberEntry m;
 	unsigned partType;
 	symbol far *s;
-	unsigned memberKind;
-	register inspectedItem near *item;
 	register char _ss *end;
+	unsigned memberKind;
 	wholeType t;
 	char text[TEXT_LINE + 2];
 	wholeType target;
@@ -1181,7 +1211,11 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	} else
 		place = partAt(&line, t.to, &m, id == TID_UNION);
 	memberKind = MEMBER_KIND(m);
-	if (memberKind == MEMBER_STATIC)
+	if (memberKind == MEMBER_STATIC
+#ifdef BC30
+		|| memberKind == MEMBER_TAG || memberKind == MEMBER_TYPEDEF
+#endif
+		)
 		unmangleName(loadName(m.name), 0, 0, end, 0, 0);
 	else {
 		STRING_COPY(end, loadName(m.name));
@@ -1213,6 +1247,14 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	readEntry(T_TYPES, partType, &t);
 	kind = typeKinds[t.id];
 	if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_CAN_CHANGE;
+#ifdef BC30
+	if (memberKind == MEMBER_TAG || memberKind == MEMBER_TYPEDEF) {
+		*valueText = ITEM(noText);
+		*how = 0;
+		USE_STATE = 0;
+		return ITEM_GOOD;
+	}
+#endif
 	if (memberKind == MEMBER_STATIC) {
 		SEGMENT_OF(at) = s->segment;
 		OFFSET_OF(at) = s->offset;
@@ -1271,12 +1313,12 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	void far *at;
 	memberPlace place;
 	memberEntry m;
+	REGISTER_BEFORE_30 inspectedItem near *whole;
+	REGISTER_BEFORE_30 inspectedItem near *item;
 	char front[4];
 	char behind[8];			/* bug (seen by running): too short for a line over 9999: the Inspector of element 10000 is
 					out of scope after the next step, that of 9999 is not */
 	unsigned far *from;
-	register inspectedItem near *whole;
-	register inspectedItem near *item;
 	wholeType t;
 	char text[TEXT_LINE + 2];
 
@@ -1288,7 +1330,7 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	whole = 0;
 	itemBlock = block;
 	item = 0;
-	ITEM(noText) = (char near *)(itemRoom - 1);
+	ITEM(noText) = itemRoom - 1;
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	{
 		int size;
@@ -1462,7 +1504,11 @@ int evaluateItemAgain(unsigned far *block)
 	bitPlace bits;
 	unsigned type;
 	int isPlace, hasAddress;
+#ifdef BC30
+	char far *text;
+#else
 	unsigned text;
+#endif
 	REGISTER_20 unsigned size;
 	REGISTER_101 unsigned flags;
 	unsigned lines;
@@ -1514,18 +1560,28 @@ int evaluateItemAgain(unsigned far *block)
 			}
 	}
 	size = STRING_LENGTH(IN_ITEM(ITEM(expression))) + 1;
+#ifdef BC30
+	text = EXPRESSION_ALLOC(size);
+	RTL_MEMMOVE(text, IN_ITEM(ITEM(expression)), size);
+	resultText = valueText;
+	if (itemFromExpression(text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+failed:
+#else
 	POOL_INIT(&text, size);
 	RTL_MEMMOVE(MK_FP(text, 0), IN_ITEM(ITEM(expression)), size);
 	resultText = valueText;
 	if (itemFromExpression(&text, 0, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
 failed:
 		FREE_HANDLE_BLOCK(&text);
+#endif
 		ITEM(flags) |= IF_LOST;
 		namesAreRepeated = 0;
 		return ITEM_GOOD;
 	}
 	if (ITEM(type) != type) goto failed;
+#ifndef BC30
 	FREE_HANDLE_BLOCK(&text);
+#endif
 	namesAreRepeated = 0;
 	ITEM(flags) &= ~IF_LOST;
 	result = describeInspected(0, 0, at, registerNumber + 1, bits, type, isPlace, hasAddress, 1);
@@ -1568,10 +1624,15 @@ void showParts(unsigned member, void far *at, int isUnion, int braces)
 			bit = 0;
 		}
 		if (IS_BIT_FIELD(kind)) {
-			readEntry(T_TYPES, m.type, &t);
-			value = &word;
-			readProgram(value, at, sizeof(word));
-			word = bitsOf(word, bit, kind, t.id);
+#ifdef BC30
+			if (m.type)
+#endif
+			{
+				readEntry(T_TYPES, m.type, &t);
+				value = &word;
+				readProgram(value, at, sizeof(word));
+				word = bitsOf(word, bit, kind, t.id);
+			}
 			bit += kind;
 			OFFSET_OF(at) += bit >> 3;
 			bit &= 7;
@@ -1616,7 +1677,9 @@ void noteFound(void)
 symbol near *foundBefore(void)
 {
 	static symbol symbolAgain;
+#ifndef BC30
 	static char unusedText[40];	/* not used */
+#endif
 
 	if (!symbolsLoaded) goto lost;
 	foundNumber = ((foundName _seg *)*itemBlock + nextName)->symbolNumber;

@@ -84,6 +84,10 @@ extern void movePage(char direction, char distance);
 extern void movePageEdge(char edge, char amount);	/* outwards, or inwards when negative */
 extern void castAShadow(char colour);
 extern void closeBothShadows(void);
+#ifdef BC30
+extern void takeMouseAway(void);		/* hides the mouse pointer until bringMouseBack(), so that the pages need not do it each time */
+extern void bringMouseBack(void);
+#endif
 
 /* ---- border and text */
 extern void setBorder(char kind, char colour);

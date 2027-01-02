@@ -10,6 +10,7 @@
 
    savingRoom[] has three heap blocks of F000h bytes that only wait here.  When the swap disk is full the IDE
    lets them go, tells the user to save, and so has room to do it. */
+#include "NAMES30.H"
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -49,6 +50,14 @@
 #define FOR_EXPRESSIONS	0x4000
 #endif
 
+#ifdef BC30
+#define HEAP_CALLS	_loadds
+#define ASKED_MEMORY(kilobytes)	kilobytes == -1 ? -1 : kilobytes << 6
+#else
+#define HEAP_CALLS
+#define ASKED_MEMORY(kilobytes)	kilobytes << 6
+#endif
+
 #define SWAP_BLOCK	0x820		/* the mode bits of the blocks in savingRoom */
 #define TAG_IN_MEMORY	0x20
 
@@ -73,6 +82,32 @@
 typedef unsigned block;
 
 /* the heap */
+#ifdef BC30
+/* YOMCLNT.ASM of the linker: the heap is in a library now, and is made of extended memory (EXT) and of what the DOS extender leaves below
+   640K (REAL) */
+extern int YOM_STARTUP(long extSize, long realSize, long keepFree, int one, unsigned handles, void (far *trouble)(int, int), char far *swapFile);
+extern void YOM_SHUTDOWN(void);
+extern void YOM_SHRINK(void);			/* the heaps give back what they do not use */
+extern void YOM_GROW(void);
+extern void RESTORE_USER_EMS(void);
+extern unsigned SHRINKHEAP(unsigned paragraphs);
+extern void YOMRESIZEREALHEAP(void far *heap, unsigned long size);
+extern int YOMDISPATCH(unsigned mask, unsigned mode, block far *, unsigned size);
+extern void YOMJOBDISPATCH(unsigned mask, unsigned mode, int tag);
+extern int MAKESWAPPED(block far *);
+extern void far * far REAL_HEAP;
+extern unsigned long far REAL_HEAP_SIZE;
+extern struct { char tag; int far *status; } far cdecl yomError;	/* the library fills in the place of its error number */
+#define CHANGE_HEAP_NODE_MODE	YOMDISPATCH
+#define CHANGE_TAG_NODES_MODE	YOMJOBDISPATCH
+#define MOVE_HANDLE_OUT		MAKESWAPPED
+#define GROW_HEAP_TO(top)	YOM_GROW()
+#define SHUTDOWN_HEAP_BANKS	RESTORE_USER_EMS
+#define HEAP_STATUS		*yomError.status
+#define ALLOCATE_OWNER_TAG	YOMNEWJOB
+#define OVR_TOGGLE_TRAP()
+extern void cdecl releaseExtender(void far *unused);	/* INT 2Fh: gives the old vector back (inferred) */
+#else
 extern unsigned INIT_HEAP(unsigned from, unsigned to, unsigned handles, void (far *trouble)(int, int), char far *swapFile);
 extern unsigned SHRINK_HEAP_TO(unsigned paragraphs);
 extern void GROW_HEAP_TO(unsigned top);
@@ -87,6 +122,7 @@ extern void CHANGE_TAG_NODES_MODE(unsigned mask, unsigned mode, int tag);
 extern void START_SWAP_BANK(char far *file);
 extern void SHUTDOWN_HEAP_BANKS(void);
 extern void OVR_TOGGLE_TRAP(void);			/* puts INT 3Fh back, or in again */
+#endif
 
 /* vectors, keyboard, errors */
 extern int dispatchInterrupt;
@@ -95,7 +131,12 @@ extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
 
 
 /* the compiler, the linker, the debugger, the windows */
+#ifndef BC30
 extern int far HEAP_STATUS;
+#endif
+#ifdef BC30
+#define beginEvaluation	BEGIN_EVALUATION
+#endif
 extern int beginEvaluation(void);
 extern void noMemoryInLinker(void);
 
@@ -105,13 +146,21 @@ static char couldNot[] = "Memory manager could not %s";
 static char hasDetected[] = "Memory manager detected %s";
 #ifdef TC101
 static char far *textTroubles[5] = { lineTooLong, tooManyLines, outOfSwap, swapFull, 0 };
+#elif defined(BC30)
+static char far * far textTroubles[7] = { lineTooLong, tooManyLines, outOfSwap, swapFull, readError, fileTooLarge, 0 };
 #else
 static char far *textTroubles[7] = { lineTooLong, tooManyLines, outOfSwap, swapFull, readError, fileTooLarge, 0 };
 #endif
 static char okOnly[] = "\2", yesNoOnly[] = "\3";
 static int leaving = 0;
 
+#ifdef BC30
+unsigned long keptRealSize;		/* REAL_HEAP_SIZE before another program, or 0: nothing was taken from that heap */
+#endif
 char swapPath[PATH_SIZE];
+#ifdef BC30
+int heapLibraryIsLoaded;				/* YOM_STARTUP() has been called */
+#endif
 int noMemoryMode;
 char ideOwner;					/* the owner of the IDE's own blocks */
 int poolsAreOpen;			/* the compiler's pools are open to evaluate an expression */
@@ -182,6 +231,19 @@ void leaveScreen(int toUserScreen)
 
 void restoreSystem(void)
 {
+#ifdef BC30
+	releaseExtender(0L);
+	releaseBreak(1);
+	disconnectProgram();
+	restoreErrorHandler();
+	switchInt9();
+	restoreDispatchVector();
+	restoreKeyboard();
+	if (heapLibraryIsLoaded) {
+		SHUTDOWN_HEAP_BANKS();
+		YOM_SHUTDOWN();
+	}
+#else
 	releaseBreak(1);
 	restoreErrorHandler();
 	switchInt9();
@@ -189,6 +251,7 @@ void restoreSystem(void)
 	restoreKeyboard();
 	SHUTDOWN_HEAP_BANKS();
 	afterHeap();
+#endif
 }
 
 void leaveIde(int toUserScreen)
@@ -197,7 +260,34 @@ void leaveIde(int toUserScreen)
 	restoreSystem();
 }
 
-void heapTrouble(int domain, int status)
+#ifdef BC30
+#define EXTENDER	0xFB42		/* INT 2Fh: the services of the DOS extender */
+#define FREE_PARAGRAPHS	3
+#define KEEP_FREE	0x17		/* CX:DX bytes */
+#define FREE_BYTES	0x1D		/* in CX:DX */
+
+/* the swap disk is full: lets the extender give up some of the memory that it keeps free. 0: there is some, else the error */
+static int getSomeMemory(void)
+{
+	_AX = EXTENDER;
+	_BX = FREE_BYTES;
+	geninterrupt(0x2F);
+	if (_CX > 2) {
+		_CX--;
+		_BX = KEEP_FREE;
+		geninterrupt(0x2F);
+		return 0;
+	}
+	if (_DX > 0x7FFF) _DX = 0;	/* no effect, and the next line, too: nothing is called after it */
+	else {
+		_CX--;
+		_DX += 0x7FFF;
+	}
+	return HEAP_IS_FULL;
+}
+#endif
+
+void far HEAP_CALLS heapTrouble(int domain, int status)
 {
 	char far *message;
 
@@ -221,7 +311,11 @@ void heapTrouble(int domain, int status)
 			break;
 		case SWAP_DISK_FULL:
 			if (runningJob || !savingRoom[0]) {
+#ifdef BC30
+				HEAP_STATUS = getSomeMemory();
+#else
 				HEAP_STATUS = HEAP_IS_FULL;
+#endif
 				return;
 			}
 			showBox(okButton, "Swap disk full! Save files and exit.");
@@ -263,15 +357,29 @@ void heapTrouble(int domain, int status)
 		endProgram();
 	}
 	leaveIde(0);
+#ifdef BC30
+	C0_TERMINATE(400);
+#endif
 }
 
 /* troubles: a bit for each of the texts */
 void showTextTroubles(int troubles)
 {
+#ifdef BC30
+	char far * far *text;
+	int lost = troubles & 0x11;		/* a line too long, or an error while reading: with the other kind of box */
+
+	text = textTroubles;
+	while (troubles && *text) {
+		if (troubles & 1)
+			if (lost) showFatal(*text, 0L);
+			else showBox(okOnly, *text);
+#else
 	char far **text = textTroubles;
 
 	while (troubles && *text) {
 		if (troubles & 1) showBox(okOnly, *text);
+#endif
 		text++;
 		troubles >>= 1;
 	}
@@ -288,6 +396,55 @@ void noSwapSpace(void)
 	C0_TERMINATE(400);
 }
 
+#ifdef BC30
+static long freeParagraphs(void)
+{
+	_AX = EXTENDER;
+	_BX = FREE_PARAGRAPHS;
+	geninterrupt(0x2F);
+}
+
+#define NO_LIBRARY	0x5000		/* YOM_STARTUP() has not found DPMIMEM.DLL */
+#define MAX_SWAP_FILES	10000
+
+void initMemory(char far *program, unsigned kilobytes)
+{
+	int result;
+	long size = -1;
+	int length;
+	int i;
+	unsigned number;
+
+	installKeyboard();
+	swapDiskName[0] = RTL_TOUPPER(swapDiskName[0]);
+	/* started from a diskette in the current drive: the swap file goes to the program's place */
+	if (swapDiskName[0] == 'A' || swapDiskName[0] == 'B') {
+		splitName(program);
+		RTL_FNMERGE(swapPath, pathDrive, pathDirectory, 0L, 0L);
+	} else currentDirectory(swapDiskName[0], swapPath);
+	number = 0;
+	length = STRING_LENGTH(swapPath);
+	while (number < MAX_SWAP_FILES) {
+		formatInto(&swapPath[length], "TC%04u.SWP", number++);
+		if (!fileExists(swapPath)) break;
+	}
+	if (number == MAX_SWAP_FILES) {
+		writeText("All possible swap files in use, delete unused swap (.SWP) files.\n");
+		leaveIde(0);
+		C0_TERMINATE(400);
+	}
+	if (kilobytes != ANY_MEMORY) {
+		size = freeParagraphs() << 4;
+		if ((long)kilobytes << 10 < size) size = (long)kilobytes << 10;
+	}
+	if ((result = YOM_STARTUP(size, -1L, 0x80000L, 1, 0x20, (void (far *)(int, int))heapTrouble, swapPath)) != 0) {
+		leaveIde(0);
+		if (result == NO_LIBRARY) writeText("Cannot load DPMIMEM.DLL\n");
+		else writeText("Memory Manager cannot initialize.\n");
+		C0_TERMINATE(400);
+	}
+	heapLibraryIsLoaded = 1;
+#else
 void initMemory(char far *program)
 {
 	int i;
@@ -314,6 +471,7 @@ void initMemory(char far *program)
 #endif
 		C0_TERMINATE(400);
 	}
+#endif
 #ifndef TC101
 	wholeHeapLimit = GET_MEMORY_LIMIT();
 #endif
@@ -321,10 +479,12 @@ void initMemory(char far *program)
 		if (CHANGE_HEAP_NODE_MODE(SWAP_BLOCK, SWAP_BLOCK, &savingRoom[i], 0xF000)) noSwapSpace();
 		if (MOVE_HANDLE_OUT(&savingRoom[i])) noSwapSpace();
 	}
+#ifndef BC30
 	if (swapDiskName[0]) {
 		swapDiskName[STRING_LENGTH(swapDiskName) - 5] = sessionNumber + 'M';
 		START_SWAP_BANK(swapDiskName);
 	}
+#endif
 	ideOwner = ALLOCATE_OWNER_TAG() + 100;
 	keptOwner = ALLOCATE_OWNER_TAG() + 100;
 	SET_DEFAULT_OWNER_TAG(ideOwner);
@@ -379,7 +539,7 @@ unsigned setProgramTop(unsigned top)
 	_AX = 0x4A00;
 	return DOS_CALL();
 }
-#else
+#elif !defined(BC30)
 /* The program's block in DOS now ends at paragraph top.  Returns 0, or the paragraphs there can be. */
 unsigned setProgramTop(unsigned top)
 {
@@ -437,10 +597,27 @@ end:
 /* The heap shrinks to size paragraphs, or to what must stay, and DOS gets the rest. */
 void giveMemory(unsigned size, int flags)
 {
+#ifdef BC30
+	unsigned long left;
+#else
 	unsigned needed;
+#endif
 
 	wholeHeapLimit = GET_MEMORY_LIMIT();
 	if (flags & GIVE_KEEP_OWNED) CHANGE_TAG_NODES_MODE(TAG_IN_MEMORY, TAG_IN_MEMORY, keptOwner);
+#ifdef BC30
+	SET_MEMORY_LIMIT(0L);
+	if (size == 0xFFFF || (unsigned long)size << 4 > REAL_HEAP_SIZE) {
+		YOM_SHRINK();
+		keptRealSize = 0;
+	} else {
+		keptRealSize = REAL_HEAP_SIZE;
+		SHRINKHEAP(size);
+		left = REAL_HEAP_SIZE - ((unsigned long)size << 4);
+		YOMRESIZEREALHEAP(REAL_HEAP, left);
+		REAL_HEAP_SIZE = left;
+	}
+#else
 	if (flags & GIVE_KEEP_OVERLAY) {
 #ifdef TC101
 		SET_MEMORY_LIMIT((unsigned long)((largestOverlay() + 15) / 16));
@@ -454,11 +631,16 @@ void giveMemory(unsigned size, int flags)
 #endif
 	} else SET_MEMORY_LIMIT(0L);
 	setProgramTop(SHRINK_HEAP_TO(size));
+#endif
 }
 
 void takeMemory(void)
 {
+#ifdef BC30
+	if (keptRealSize) REAL_HEAP_SIZE = keptRealSize;
+#else
 	setProgramTop(HEAP_END_SEG);
+#endif
 	GROW_HEAP_TO(HEAP_END_SEG);
 	SET_MEMORY_LIMIT(wholeHeapLimit);
 	CHANGE_TAG_NODES_MODE(0, TAG_IN_MEMORY, keptOwner);
@@ -467,7 +649,7 @@ void takeMemory(void)
 /* Runs program, with kilobytes of the heap kept.  Returns -1 when it could not be loaded.  With RUN_NOW it
    runs to its end, and startProgram()'s answer comes back; without, it runs under the debugger until it
    stops, is ended, and 0 comes back. */
-int runProgram(char near *program, char near *arguments, int flags, int kilobytes)
+int runProgram(char *program, char *arguments, int flags, int kilobytes)
 {
 	int result;
 	sourceLine stopped;
@@ -508,7 +690,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) {
 		programReset();
 		endTracking(EDITED_WINDOW);
-		giveMemory(kilobytes << 6, GIVE_KEEP_OWNED);
+		giveMemory(ASKED_MEMORY(kilobytes), GIVE_KEEP_OWNED);
 	}
 	loadCommandLine(arguments);
 	if (flags & RUN_NOW) {

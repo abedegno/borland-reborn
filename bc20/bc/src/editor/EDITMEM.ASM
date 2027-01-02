@@ -81,6 +81,15 @@ EK_LOAD_SEGMENT	proc	far
 	mov	ax, es
 	or	ax, bx
 	je	@@leave
+ifdef	BC30
+	push	ss
+	pop	ds
+	IS_PRESENT	<word ptr es:[bx]>
+	jne	@@loaded
+	push	dx
+	push	si
+	push	di
+else
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	jbe	@@bringIn
@@ -91,6 +100,7 @@ EK_LOAD_SEGMENT	proc	far
 	push	di
 	push	ss
 	pop	ds
+endif
 	push	es
 	push	bx
 	push	es
@@ -116,19 +126,33 @@ EK_LOAD_SEGMENT	proc	far
 	call	UNLOCK_HEAP_NODE
 @@unlocked:
 	assume	ds:DGROUP
+ifndef	BC30
 	lds	bx, editData
 	mov	ds, [bx]
+endif
 	assume	ds:nothing
 	pop	bx
 	pop	es
 	pop	di
 	pop	si
 	pop	dx
+ifdef	BC30
+	IS_PRESENT	<word ptr es:[bx]>
+	jne	@@loaded
+	jmp	EK_ERROR
+@@loaded:
+	assume	ds:DGROUP
+	mov	ax, es:[bx]
+	lds	bx, editData
+	mov	ds, [bx]
+	assume	ds:nothing
+else
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@loaded
 	jmp	EK_ERROR
 @@loaded:
+endif
 	mov	es, ax
 @@leave:
 	pop	bx
@@ -153,6 +177,24 @@ EK_NEW_BLOCK	proc	far
 	je	@@none
 	mov	es, dx
 	mov	di, ax
+ifdef	BC30
+	IS_PRESENT	<word ptr es:[di]>
+	jne	@@clear
+	push	dx
+	push	di
+	push	dx
+	push	di
+	call	HEAP_MODE_SET_BIT13
+	pop	di
+	pop	dx
+	mov	es, dx
+	IS_PRESENT	<word ptr es:[di]>
+	je	@@giveUp
+@@clear:
+	mov	es, es:[di]
+	mov	ax, di
+	xor	di, di
+else
 	mov	bx, es:[di]
 	cmp	bx, SWAPPED_OUT
 	ja	@@clear
@@ -171,6 +213,7 @@ EK_NEW_BLOCK	proc	far
 @@clear:
 	xor	di, di
 	mov	es, bx
+endif
 	mov	bx, ax
 	sub	ax, ax
 	pop	cx

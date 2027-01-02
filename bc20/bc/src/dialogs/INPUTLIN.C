@@ -55,13 +55,15 @@ static void near giveLine(register inputEdit *line)
 /* writes the line, shifted so that the cursor shows */
 static void near drawInput(char far *text)
 {
-	int length, colour, markedColour, end, last, oldShape;
-	char cells[2 * 128];	/* character and colour in turn */
+	int length, colour, markedColour, end, last;
 	register char *to;
+	int oldShape;
+	char cells[2 * 128];	/* character and colour in turn */
 	register int i;
 
 	end = width + 2;
-	if ((length = STRING_LENGTH(text) + 1) >= width && length - width < leftColumn) leftColumn = length - width;
+	length = STRING_LENGTH(text) + 1;
+	if (length >= width && length - width < leftColumn) leftColumn = length - width;
 	length--;
 	if (cursorAt < 0) cursorAt = 0;
 	if (cursorAt < leftColumn) leftColumn = cursorAt;
@@ -257,7 +259,7 @@ int far editInput(inputEdit *line)
 	text = line->text;
 	oldStack = _SP;
 	_SP -= (inputLength = STRING_LENGTH(text)) + 2 & 0xFFFE;
-	before = (char *)_SP;
+	before = (char _ss *)_SP;
 	STRING_COPY(before, text);
 	if (markedFrom != lastSelected) cursorAt = inputLength == LONGEST_LINE ? inputLength - 1 : inputLength;
 	insert = 1;
@@ -327,7 +329,11 @@ int far editInput(inputEdit *line)
 				break;
 			case SK_DEL:
 				if (!(flags & IF_READ_ONLY)) {
+#ifdef BC30
+					if (lastSelected && lastSelected != markedFrom) {
+#else
 					if (lastSelected) {
+#endif
 						STRING_COPY(text + markedFrom, text + lastSelected);
 						inputLength = STRING_LENGTH(text);
 						cursorAt = markedFrom;

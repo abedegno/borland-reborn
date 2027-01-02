@@ -1,6 +1,7 @@
 ; /* target: ovr381 */
 ; /* place: EDIT1_TEXT ovr381:0CAC */
 ; /* opts: /ml /m3 */
+; /* in 3.0: 66 at 0D29 */
 ; EDITPART.ASM: divides a block
 
 	locals

@@ -1,6 +1,7 @@
 ; /* target: ovr372 */
 ; /* place: PLACEOUT_TEXT ovr372:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 71 at 06C2 */
 ; PLACEOUT.ASM: unsigned placeOnScreen(unsigned place): from a place in the text of the page in use to one on the screen,
 ; both counted from 0
 	include	PAGES.INC

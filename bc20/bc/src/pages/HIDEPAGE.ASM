@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:03BF */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 0A8B */
 ; HIDEPAGE.ASM: void hidePage(char keep): takes the page in use and its shadow from the screen.  With keep the page's
 ; text is there when it is shown again; without, it is lost, and the page must not be covered.
 	include	PAGES.INC

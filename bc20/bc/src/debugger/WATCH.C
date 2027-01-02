@@ -5,6 +5,7 @@
 
    A watch is known by its number, from 1 on. The last line is always an empty text: there a new expression goes. The texts lie
    one behind another in one block, and a second block has the offset of each. A project keeps both (PROJFILE.C) */
+#include "NAMES30.H"
 #include "RTL.H"
 #include "HEAP.H"
 #include "HANDLES.H"
@@ -225,7 +226,12 @@ int commandDeleteWatch(void)
 	closeMenus(-1);
 	if (chosenWatch < lastWatch) removeWatch();
 	redrawWatches();
-	if (topOfKind(WATCH_WINDOW) == activeWindow) changeSliderDown(activeWindow, partAt(1, lastWatch, chosenWatch));
+#ifdef BC30
+	if (activeWindow != NO_WINDOW && topOfKind(WATCH_WINDOW) == activeWindow)
+#else
+	if (topOfKind(WATCH_WINDOW) == activeWindow)
+#endif
+		changeSliderDown(activeWindow, partAt(1, lastWatch, chosenWatch));
 	return DONE;
 }
 

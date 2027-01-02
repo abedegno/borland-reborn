@@ -153,8 +153,7 @@ endif
 	mov	ax, word ptr editorWindow+2
 	push	ax
 	call	HANDLEADDRESS
-	cmp	dx, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	dx, @@loaded, direct
 	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx

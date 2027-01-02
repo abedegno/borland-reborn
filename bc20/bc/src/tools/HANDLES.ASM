@@ -13,13 +13,26 @@
 ; not used.
 ;
 ; All functions are far and pascal; they are described for C in HANDLES.H.
+;
+; 3.0 runs in protected mode, as BCX.EXE of 2.0 does, and its DOS extender swaps the memory. So no word tells whether
+; the block is there, and the code is not in overlays; only the data that is not in DGROUP is, in segments of their own.
 
 	locals
+ifdef	BC30
+SELECTORS	equ	1
+endif
 ifdef	BCX
+SELECTORS	equ	1
+endif
+ifdef	SELECTORS
 ; Segments are selectors here, and these end in 7 or 0fh. The handles are 7007h, 700fh and so on, four for each byte of the
 ; offset, so that they look like selectors too; no descriptor table is that long
 FIRST_HANDLE	equ	7007h
+ifdef	BC30
+TABLE_WORDS	equ	400h
+else
 TABLE_WORDS	equ	200h
+endif
 else
 FIRST_HANDLE	equ	0f000h
 TABLE_WORDS	equ	400h
@@ -39,7 +52,12 @@ _BSS	ends
 
 _OVRDATA_ segment para public 'OVRINFO'	; the data of the overlays begin here, behind the resident code
 _OVRDATA_ ends
+ifdef	BC30
+_OVREND_ segment para public 'OVRINFO'	; and here they end (name inferred)
+_OVREND_ ends
+endif
 
+	include	HEAPNAME.INC
 	extrn	POOL_INIT:far, RESIZE_POOL_BLOCK:far, FREE_HANDLE_BLOCK:far
 	extrn	HEAP_MODE_SET_BIT5:far, HEAP_MODE_SET_BIT13:far, FIX_HEAP_NODE_LOW:far
 	extrn	LOCK_HEAP_NODE:far, UNLOCK_HEAP_NODE:far
@@ -59,7 +77,7 @@ HANDLES_TEXT	segment	byte public 'CODE'
 ; AX = the offset of the word of the handle in AX
 OFFSET_OF_WORD	macro
 	sub	ax, FIRST_HANDLE
-ifdef	BCX
+ifdef	SELECTORS
 	shr	ax, 1
 	shr	ax, 1
 else
@@ -69,7 +87,7 @@ endif
 
 ; and back: AX = the handle whose word is at offset AX
 HANDLE_OF_OFFSET	macro
-ifdef	BCX
+ifdef	SELECTORS
 	shl	ax, 1
 	shl	ax, 1
 else
@@ -158,7 +176,7 @@ giveBackHandle	proc	far
 	mov	bp, sp
 	mov	bx, [bp+6]
 	sub	bx, FIRST_HANDLE
-ifdef	BCX
+ifdef	SELECTORS
 	shr	bx, 1
 	shr	bx, 1
 else
@@ -276,13 +294,30 @@ forbidSwap	endp
 blockAddress	proc	far
 	push	bp
 	mov	bp, sp
+ifndef	BC30
 	push	si
+endif
 	mov	ax, [bp+8]
 	cmp	ax, FIRST_HANDLE
 	jb	@@leave
 	OFFSET_OF_WORD
 	xchg	bx, ax
 	mov	es, handleTable
+ifdef	BC30
+	push	es
+	push	bx
+	push	es
+	push	bx
+	call	HEAP_MODE_SET_BIT13	; not 0: it is not in memory
+	pop	bx
+	pop	es
+	or	ax, ax
+	jne	@@failed
+	mov	dx, es:[bx]
+	mov	ax, [bp+6]
+	pop	bp
+	ret	4
+else
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@leave
@@ -312,12 +347,22 @@ blockAddress	proc	far
 	pop	bx
 	pop	es
 	mov	ax, es:[bx]
+endif
 @@leave:
 	mov	dx, ax
 	mov	ax, [bp+6]
+ifndef	BC30
 	pop	si
+endif
 	pop	bp
 	ret	4
+ifdef	BC30
+@@failed:
+	xor	ax, ax
+	xor	dx, dx
+	pop	bp
+	ret	4
+endif
 blockAddress	endp
 
 ; void far *handleAddress(unsigned handle): the same as blockAddress with the offset 0
@@ -400,9 +445,15 @@ farAddress	proc	far
 	pop	bp
 	jmp	blockAddress
 @@noHandle:
+ifdef	BC30
+	cmp	dx, seg _OVRDATA_
+	jb	@@leave
+	cmp	dx, seg _OVREND_
+else
 	cmp	dx, seg _OVRDATA_
 	jbe	@@leave
 	cmp	dx, DGROUP
+endif
 	jae	@@data
 	mov	sp, bp
 	pop	bp
@@ -416,7 +467,7 @@ farAddress	proc	far
 farAddress	endp
 
 ; unsigned farBlockSize(void far *p): the size of the block or overlay that P is in. For an ordinary segment 0
-; or, below the overlays, the segment itself
+; or, below the overlays, the segment itself. 3.0 leaves it to imageSize
 farBlockSize	proc	far
 	push	bp
 	mov	bp, sp
@@ -427,11 +478,15 @@ farBlockSize	proc	far
 	call	blockSize
 	jmp	short @@leave
 @@noHandle:
+ifdef	BC30
+	mov	dx, [bp+6]
+else
 	cmp	ax, seg _OVRDATA_
 	jbe	@@leave
 	cmp	ax, DGROUP
 	jae	@@data
 	xor	dx, dx
+endif
 	push	ax
 	push	dx
 	call	imageSize

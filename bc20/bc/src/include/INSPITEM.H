@@ -6,6 +6,7 @@
 #include "CATCH.H"
 #include "COMPILER.H"
 #include "HEAPPOOL.H"
+#include "EVALTREE.H"
 
 /* the program's type as a whole: in the table it takes one record or two (typeRecord of DEBUGTAB.H) */
 typedef struct {
@@ -28,6 +29,8 @@ typedef struct {
 #define MEMBER_VIRTUAL	4		/* with them: it is virtual */
 #define MEMBER_STATIC_FUNCTION	0x50
 #define MEMBER_STATIC	0x60		/* its place and type are those of a symbol */
+#define MEMBER_TAG	0x70		/* 3.0: a struct, class or enum that is declared in the class */
+#define MEMBER_TYPEDEF	0x71
 #define MEMBER_LAST	0x80
 #define MEMBER_KIND(m)	((m).flags & (unsigned char)~MEMBER_LAST)
 #define IS_FUNCTION(kind)	(((kind) & MEMBER_FUNCTION) == MEMBER_FUNCTION || (kind) == MEMBER_STATIC_FUNCTION)
@@ -71,11 +74,8 @@ typedef struct classMember {
 typedef struct {
 	unsigned symbolNumber;
 	unsigned scopeNumber;
-	unsigned kind;			/* FOUND_ */
+	enum { FOUND_STATIC, FOUND_IN_FRAME, FOUND_NOWHERE } kind;	/* FOUND_NOWHERE: the symbol has no value here: outOfScope */
 } foundName;
-#define FOUND_STATIC	0
-#define FOUND_IN_FRAME	1
-#define FOUND_NOWHERE	2		/* the symbol has no value here: outOfScope */
 
 /* The record at the start of an item's block; the texts and lists lie behind it. The near pointers are offsets in the block */
 typedef struct {
@@ -96,7 +96,7 @@ typedef struct {
 	classMember near *members;
 	char withFunctions, withInherited;	/* showFunctions and showInherited when it was made */
 	unsigned allFunctions, allMembers;	/* of the list; only set */
-	char near *noText;			/* the offset of emptyText */
+	unsigned noText;			/* the offset of emptyText */
 	unsigned type;
 	unsigned typeId;		/* TID_ */
 	void far *at;
@@ -135,8 +135,14 @@ typedef struct {
 #define itemBlock		debugItemBlockCurrent
 #define namesAreSaved		namesAreSavedVar
 #define objectAt		objectAtKnown
+/* in the order of 3.0's _BSS, from its end */
+extern char namesAreSaved, namesAreRepeated;	/* for the search of names: call noteFound(), foundBefore() */
+extern unsigned shownSize;		/* how many bytes showParts() has shown */
 extern unsigned far *itemBlock;		/* the word with the segment of the item's block */
 extern unsigned itemUsed, itemRoom;	/* of the block */
+extern unsigned errnoIsIn;
+extern unsigned codeOfMain;
+extern unsigned EVALUATION_JUMP_BUFFER[];	/* for running out of memory */
 #define ITEM(field)	(((inspectedItem _seg *)*itemBlock + item)->field)	/* ITEM is a near pointer that is 0 */
 #define IN_ITEM(offset)	MK_FP(*itemBlock, offset)
 /* the two words of a far pointer */
@@ -144,17 +150,15 @@ extern unsigned itemUsed, itemRoom;	/* of the block */
 #define OFFSET_OF(p)	(*(unsigned *)&(p))
 #define TEXT_LINE	80		/* the most characters of a name, a type and a title */
 
-extern signed char showInherited, showFunctions, showDecimal, showHex;	/* setFormat() */
-extern signed char typeKinds[];
-extern signed char namesAreSaved, namesAreRepeated;	/* for the search of names: call noteFound(), foundBefore() */
-extern unsigned shownSize;		/* how many bytes showParts() has shown */
+extern char showInherited, showFunctions, showDecimal, showHex;	/* setFormat() */
+extern char typeKinds[];
 extern void far *objectAt;		/* the object of which the functions of CLASSES.C work out something */
 extern unsigned USE_STATE;
-extern unsigned EVALUATION_JUMP_BUFFER[];	/* for running out of memory */
-extern unsigned codeOfMain;
-extern unsigned errnoIsIn;
 
 /* ---- INSPITEM.C */
+#ifdef BC30
+#define declaration	declarationOf		/* DECLARATION is a variable of the compiler there */
+#endif
 extern int isOld(unsigned far *block);
 extern int setPartValue(unsigned far *block, unsigned line, char far *text);
 extern unsigned segmentRegister(char kind);
@@ -167,7 +171,7 @@ extern symbol near *foundBefore(void);
 extern int evaluateItemAgain(unsigned far *block);
 extern void showParts(unsigned member, void far *at, int isUnion, int braces);
 extern void far *whatItPointsTo(void far *at, wholeType far *type);
-extern int getPart(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *value, signed char far *how);
+extern int getPart(unsigned far *block, unsigned line, char near * far *name, char near * far *typeText, char near * far *value, signed char far *how);
 #define PART_CAN_CHANGE	1		/* how: it is a number or a pointer, to which the user can give another value */
 #define PART_CAN_ENTER	2		/* an inspector for it alone is possible */
 extern void setFormat(int inherited, int functions, int decimal, int hex);
@@ -182,12 +186,21 @@ extern unsigned reserveRoom(unsigned size);
 
 /* ---- CLASSES.C */
 extern int targetOfThunk(char far *code, int far *adjust, void far * far *target);
+#ifdef BC30
+/* how much a pointer to a member says: the low bits of wholeType.info. Of the first only the rest of the code is known (inferred) */
+typedef enum { MP_SMALLEST, MP_ONE_BASE, MP_MORE_BASES, MP_ANY_BASE } memberPointerKind;
+extern void slotOfCode(char far *code, unsigned far *slot, unsigned far *table);
+#endif
 extern int memberOfClass(int class, char far *name, void far *object, void far * far *at, unsigned far *type, bitPlace far *bits);
-extern void copyBases(unsigned class, unsigned type);
+extern void copyBases(unsigned class, TYPE type);
+#ifdef BC30
+extern char unmangleName(char far *name, char far *buffer, int size, char far *member, char far *class, int arguments);
+#else
 extern int unmangleName(char far *name, char far *buffer, int size, char far *member, char far *class, int arguments);
+#endif
 extern void objectAsText(unsigned class, void far *at);
 extern void memberPointerAsText(void far *at, unsigned type);
-extern int itemMethod(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *value,
+extern int itemMethod(unsigned far *block, unsigned line, char near * far *name, char near * far *typeText, char near * far *value,
 	signed char far *how);
 extern memberPlace dataMemberAt(unsigned far *block, unsigned line, unsigned class, int isPlace, memberEntry _ss *to, unsigned _ss *base);
 extern int farTables(unsigned class);
@@ -202,10 +215,15 @@ extern void countMembersShown(unsigned far *block, unsigned _ss *members, unsign
 extern int expressionAsText(char far *text, char far *result, int far *isChangeable, int sideEffects, textPlace place, int unused);
 extern int modifyExpressionValue(char far *text, char far *result);
 extern int conditionMet(char far *text, char far *message);	/* 0: no, 1: yes, or as those two, but from 2 on */
+#ifdef BC30
+extern int itemFromExpression(char far *text, void far * far *at, bitPlace far *bits, unsigned far *type, unsigned far *registerNumber,
+	int far *isPlace, int far *hasAddress);
+#else
 extern int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPlace far *bits, unsigned far *type,
 	unsigned far *registerNumber, int far *isPlace, int far *hasAddress);
+#endif
 extern void setEvaluationPlace(textPlace place);
 extern int assignThePart(void far *at, bitPlace bits, unsigned type, char far *text, char far *message);
-extern unsigned addBaseClass(unsigned type, unsigned class, unsigned offset, int isVirtual);
+extern TYPE addBaseClass(TYPE type, unsigned class, unsigned offset, int isVirtual);
 
 #endif

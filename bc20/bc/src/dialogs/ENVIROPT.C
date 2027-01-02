@@ -1,6 +1,6 @@
 /* target: ovr148 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* in 3.0: 23 at 0028 */
+/* in 3.0: 23 at 0000 */
 /* ENVIROPT.C: what the dialogs of Options|Environment do: Preferences, Mouse with its test of the double click, and Editor */
 #include "RTL.H"
 #include "HANDLES.H"
@@ -22,6 +22,10 @@
 #include "PROJFILE.H"
 #include "MENUS.H"
 #include "VERSION.H"
+#ifdef BC30
+#include "IDEMAIN.H"
+extern char far *RTL_LTOA(long value, char far *to, int radix);
+#endif
 
 int mouseReversed;		/* the dialog's buttonsSwapped */
 /* the double click's time as the dialog found it */
@@ -62,6 +66,27 @@ int donePreferencesDialog(REGISTER_101 int answer)
 	}
 #ifdef TC101
 	if (answer != ANSWER_LEFT && answer != -1 && shortMenus) setTabSizes();
+#endif
+#ifdef BC30
+	if (answer != ANSWER_LEFT && answer != -1) {
+		switch (commandSet) {
+			case COMMANDS_CUA:
+				if (editorKeys != cuaEditorKeys) {
+					keyMap = cuaMeanings;
+					useEditorKeys(cuaEditorKeys);
+					setRightButton(rightButtonDoes);
+				}
+				alternateKeys = 0;
+				break;
+			default:
+				if (editorKeys != alternateEditorKeys) {
+					keyMap = alternateMeanings;
+					useEditorKeys(alternateEditorKeys);
+					setRightButton(rightButtonDoes);
+				}
+				alternateKeys = 1;
+		}
+	}
 #endif
 	return answer;
 }
@@ -193,6 +218,48 @@ void drawMouseSpeed(void far *control, REGISTER_20 int event)
 	endListPane(PANE_OF(control), 0);
 }
 
+#ifdef BC30
+/* the field Library Page Size of Options|Librarian */
+int checkPageSize(void far *field, int key, int event)
+{
+	long wanted, size;
+	int shift;
+
+	size = 16;
+	shift = 4;
+	if (!(event & CD_END)) return key;
+	wanted = RTL_ATOL(pageSizeText);
+	while (size < 32769) {
+		if (wanted == size) {
+			libraryPageSize = size;
+			libraryPageShift = shift;
+			return key;
+		}
+		size *= 2;
+		shift++;
+	}
+	showFatal("Page size must be a power of 2", "no smaller than 16 and no larger than 32768.");
+	RTL_LTOA(libraryPageSize, pageSizeText, 10);
+	return 0;
+}
+
+/* Options|Librarian */
+int askLibrarianOptions(void)
+{
+	unsigned oldSize;
+	int oldShift;
+
+	oldSize = libraryPageSize;
+	oldShift = libraryPageShift;
+	RTL_LTOA(libraryPageSize, pageSizeText, 10);
+	if (showDialog(currentArgument()) != ANSWER_OK) {
+		libraryPageSize = oldSize;
+		libraryPageShift = oldShift;
+	}
+	return DONE;
+}
+
+#else
 /* the dots that the user has typed go away: there is one before the text already */
 int checkDefaultExtension(void far *field, REGISTER_20 int key, int event)
 {
@@ -208,6 +275,7 @@ int checkDefaultExtension(void far *field, REGISTER_20 int key, int event)
 	return key;
 }
 
+#endif
 /* Del in a list is the button Delete: the dialog gets its letter */
 int keyDel(void far *list, REGISTER_20 int key)
 {
@@ -217,3 +285,27 @@ int keyDel(void far *list, REGISTER_20 int key)
 	}
 	return key;
 }
+
+#ifdef BC30
+/* the dots that the user has typed go away: there is one before the text already */
+int checkDefaultExtension(void far *field, register int key, int event)
+{
+	char *s, *wrong;
+	char text[10];
+
+	if (event & CD_END) {
+		s = defaultExtension;
+		while (*s == '.') copyText(s, s + 1);
+		if (findAnyOf(dottedExtension, "?*")) {
+			showFatal("Extension may not contain wildcards", 0);
+			return 0;
+		}
+		if ((wrong = findAnyOf(dottedExtension, ";,=+<>|\"[]")) != 0) {
+			formatInto(text, "'%c'", *wrong);
+			showFatal("Extension contains invalid character", text);
+			return 0;
+		}
+	}
+	return key;
+}
+#endif

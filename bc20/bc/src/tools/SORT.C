@@ -25,7 +25,7 @@ void sortRecords(int count, void far *records, int size, int (*compare)(void far
 	bytesEach = size;
 	sortedArray = records;
 	_SP -= room;			/* one record on the stack */
-	kept = (char *)_SP;
+	kept = (char _ss *)_SP;
 	gap = 1;
 	while (gap <= count) gap = gap * 3 + 1;
 	for (gap /= 3; gap > 0; gap /= 3) {

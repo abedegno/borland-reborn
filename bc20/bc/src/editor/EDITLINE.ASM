@@ -1,7 +1,7 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:1708 */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 65 at 17F8 */
+; /* in 3.0: 65 at 1768 */
 ; EDITLINE.ASM: where is a line? The line that was looked for last is remembered twice: its TEXT in EDITDATA, and
 ; its offset in the first words of the block (NEAR_LINE).
 
@@ -89,8 +89,13 @@ EK_FIND_A_LINE	endp
 ; at all. After the last line: the last TEXT, and CX = all its lines
 EK_FIND_LINE_SEGMENT	proc	far
 	EDITPROC
+ifdef	BC30
+	test	ax, ax			; there is no line 0
+	je	@@noLine
+else
 	cmp	ax, 1			; 0 counts as 1
 	adc	al, 0
+endif
 	mov	cx, ax
 	mov	bx, ds:current
 	mov	dx, ds:firstLine
@@ -98,6 +103,7 @@ EK_FIND_LINE_SEGMENT	proc	far
 	jb	@@backward
 	cmp	bx, offset texts
 	ja	@@first
+@@noLine:
 	stc
 	jmp	@@leave
 @@backward:

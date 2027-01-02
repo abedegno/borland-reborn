@@ -11,9 +11,15 @@ extern int saveHistories;                         /* 422 */
 extern int saveClipboard;                         /* 423 */
 extern int saveWatches;                           /* 424 */
 extern int saveBreakpoints;                       /* 425 */
+#ifdef BC30
+extern long prologKind;                           /* 279 */
+#else
 extern int prologKind;                            /* 279 */
+#endif
 #ifdef TC101
 extern char outputKind;                           /* 246 */
+#elif defined(BC30)
+extern long outputKind;                           /* 246 */
 #else
 extern int outputKind;                            /* 246 */
 #endif
@@ -28,6 +34,12 @@ extern char linkPackCode;                         /* 248 */
 extern char linkCaseExports;                      /* 249 */
 extern char linkWarnNoStack;                      /* 247 */
 extern int checkAutoDependencies;                 /* 203 */
+#ifdef BC30
+extern int afterCompiling;		/* Options|Make, After compiling: */
+#define STOP_COMPILED	0
+#define RUN_LINKER	1
+#define RUN_LIBRARIAN	2
+#endif
 extern int stopAfter;                             /* 201 */
 #define STOP_AT_WARNINGS	0		/* Break make on: Warnings, */
 #define STOP_AT_ERRORS	1		/* Errors, */
@@ -40,6 +52,16 @@ extern int createBackups;                         /* 402 */
 extern int keepOldMessages;                       /* 202 */
 extern int displaySwapping;                       /* 204 */
 extern int linkGraphics;                          /* 206 */
+#ifdef BC30
+/* Options|Linker|Libraries: */
+extern int linkTurboVision;
+extern int linkObjectWindows;			/* LIBRARY_ */
+extern int linkClassLibrary;			/* LIBRARY_ */
+extern int linkRunTime;				/* LIBRARY_ */
+#define LIBRARY_NONE	0
+#define LIBRARY_STATIC	1
+#define LIBRARY_DYNAMIC	2
+#endif
 extern char identifierText[4];                    /* 304 */
 extern char errorsText[5];                        /* 305 */
 extern char warningsText[5];                      /* 306 */
@@ -128,6 +150,12 @@ extern unsigned char OPTION_DS_NOT_SS;
 #define OUTPUT_OVERLAID		1
 #define OUTPUT_WINDOWS		0x700
 #define OUTPUT_DLL		0x4800
+#endif
+#ifdef BC30
+#define OUTPUT_DUAL		0x20000		/* nothing sets it; it counts as DOS, but gets resources (inferred: a program for both) */
+typedef long kindBits;
+#else
+typedef int kindBits;
 #endif
 /* assumeSsIsDs */
 #define SS_BY_MODEL		0

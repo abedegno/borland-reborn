@@ -11,6 +11,9 @@
 #include "MAINLOOP.H"
 #include "OPTIONS.H"
 #include "STATLINE.H"
+#ifdef BC30
+#include <mem.h>
+#endif
 
 #define MOUSE		0x33		/* the driver's interrupt, and its functions */
 #define M_RESET		0
@@ -45,9 +48,18 @@ unsigned usersMouse, mouseAtStart, ideMouse, savedMouse;
 /* a function of the driver, with everything in registers */
 void far mouseCall(void)
 {
+#ifdef BC30
+	asm	push	di
+	asm	push	si
+	asm	cld
+	geninterrupt(MOUSE);
+	asm	pop	si
+	asm	pop	di
+#else
 	asm	cld
 	geninterrupt(MOUSE);
 	_DI = _DI;		/* the driver may change DI: this makes the compiler save it */
+#endif
 }
 
 static void near setHandler(void (far *handler)(void), int events)
@@ -81,10 +93,16 @@ void far saveMouse(unsigned state)
 		p = (int far *)handleAddress(state);
 		p[0] = x;
 		p[1] = y;
+#ifdef BC30
+		saveMouseState(0);
+		p = (int far *)handleAddress(state);
+		_fmemcpy(p + 2, mouseStateBuffer, stateSize() - 2 * sizeof(int));
+#else
 		_ES = FP_SEG(p);
 		_DX = FP_OFF(p) + 2 * sizeof(int);
 		_AX = M_SAVE_STATE;
 		mouseCall();
+#endif
 	}
 }
 
@@ -95,10 +113,16 @@ void far restoreMouse(unsigned state)
 	if (mouseThere) {
 		if (state == mouseAtStart) hideMouse();
 		p = (int far *)handleAddress(state);
+#ifdef BC30
+		_fmemcpy(mouseStateBuffer, p + 2, stateSize() - 2 * sizeof(int));
+		restoreMouseState(0);
+		p = (int far *)handleAddress(state);
+#else
 		_ES = FP_SEG(p);
 		_DX = FP_OFF(p) + 2 * sizeof(int);
 		_AX = M_RESTORE;
 		mouseCall();
+#endif
 		_DX = p[1];
 		_CX = p[0];
 		_AX = M_PLACE;
@@ -154,7 +178,9 @@ void far showMouse(void)
 void far watchMoves(int wanted)
 {
 	if (mouseThere) {
+#ifndef BC30
 		setHandler(mouseEvent, ALL_EVENTS);
+#endif
 		allMoves = wanted ? 1 : 0;
 	}
 }
@@ -193,6 +219,9 @@ void far startMouse(void)
 		_DX = TURN_COLOURS;
 		_AX = M_POINTER;
 		mouseCall();
+#ifdef BC30
+		setHandler(mouseEvent, ALL_EVENTS);
+#endif
 		watchMoves(0);
 		_BX = 0;
 		_CX = 3;

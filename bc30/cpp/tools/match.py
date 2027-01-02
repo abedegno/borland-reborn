@@ -63,14 +63,15 @@ OWN, CC = False, None
 def the_ide_itself():
     """from now on everything here is about the IDE's own files: 2.0's sources, compiled for 3.0 with 2.0's compiler"""
     global OWN, DEFINE, FOLDERS, SEGMENT, OPTIONS
-    the_ide(); OWN, DEFINE, FOLDERS = True, 'IDE %sDBC30', [os.environ.get('IDE_SOURCES') or os.path.join(ROOT, 'bc20', 'bc', 'src'), os.path.join(ROOT, 'bc30', 'bc', 'src')]       # a copy, to try a change
+    the_ide(); OWN, DEFINE, FOLDERS = True, 'IDE %sDBC30', [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'rtl'), os.path.join(ROOT, 'bc20', 'xloader', 'src', 'loader'), os.environ.get('IDE_SOURCES') or os.path.join(ROOT, 'bc20', 'bc', 'src'), os.path.join(ROOT, 'bc30', 'bc', 'src')]       # the debugger's code for real mode was in 2.0's loader BCX.EXE; IDE_SOURCES: a copy, to try a change
     SEGMENT, OPTIONS = r'^(?:; )?/\* in 3\.0: (\d+) at ([0-9A-Fa-f]+)', '-ml -2 -Y -O -Z -G -p'
-    OLDER['BC20'] = ('BCC', '-ml -p -Y -O -Z -d')
+    OLDER['BC20'] = ('BCC', '-ml -p -Y -O -Z -d -y')
 
 
 def included(path, seen):
     """the headers that a source of the IDE takes, with those that they take: [path]"""
-    where = [os.path.join(f, 'include') for f in FOLDERS] + [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'include'), os.path.join(ROOT, 'toolchains', 'BC20', 'INCLUDE')]
+    if not seen: included.new = b'"TREES.H"' in open(path, 'rb').read()            # a source that sees the records of 3.0's compiler
+    where = [os.path.join(f, 'include') for f in FOLDERS] + [os.path.join(ROOT, 'bc30', 'cpp', 'src', 'include')] * included.new + [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'include'), os.path.join(ROOT, 'toolchains', 'BC20', 'INCLUDE')]
     for name in re.findall(r'^\s*#?\s*include\s+["<]?([\w.]+)', open(path, encoding='latin1').read(), re.M | re.I):
         f = next((q for d in [os.path.dirname(path)] + where for q in (os.path.join(d, name.upper()), os.path.join(d, name.lower())) if os.path.exists(q)), None)
         if f and name.upper() not in seen: seen[name.upper()] = f; included(f, seen)
@@ -132,7 +133,7 @@ def starts(d, start=0, known=(), data=None):
     for a in instructions(d, start, len(d), data):
         at = a.ip16
         if a.mnemonic == Mnemonic.CALL and a.op0_kind == OpKind.NEAR_BRANCH16 and d[at] == 0xe8 and start <= a.near_branch16 < len(d): found.add(a.near_branch16)
-        if last in (Mnemonic.RET, Mnemonic.RETF, Mnemonic.JMP) and re.match(rb'\x45?\x55\x8b\xec', bytes(d[at:at + 4])): found.add(at)
+        if last in (Mnemonic.RET, Mnemonic.RETF, Mnemonic.IRET, Mnemonic.JMP) and (re.match(rb'\x45?\x55\x8b\xec', bytes(d[at:at + 4])) or d[at] == 0xc8 and d[at + 3:at + 4] == b'\0'): found.add(at)
         last = a.mnemonic
     return sorted(found)
 
@@ -185,7 +186,7 @@ def align(ours, theirs, a, b):
     """the pairs of functions, in order, that have the most instructions in common: [(ours, theirs or None)]"""
     count = lambda l: collections.Counter(zip(l, l[1:] + ['']))
     x, y = [count(l) for l in a], [count(l) for l in b]
-    gain = [[max(0, 2 * sum((p & q).values()) / (len(l) + len(m)) - .35) * min(len(l) + len(m), 60) for q, m in zip(y, b)] for p, l in zip(x, a)]
+    gain = [[max(0, 2 * sum((p & q).values()) / max(1, len(l) + len(m)) - .35) * min(len(l) + len(m), 60) for q, m in zip(y, b)] for p, l in zip(x, a)]
     best = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
     for i in range(len(a)):
         for j in range(len(b)): best[i + 1][j + 1] = max(best[i][j + 1], best[i + 1][j], best[i][j] + gain[i][j])
@@ -203,7 +204,7 @@ class Check:
         text = open(path, encoding='latin1').read()
         m = re.search(SEGMENT, text, re.M)
         if not m: sys.exit(path + ': no line "segment: N at OFFSET", "in BCC: ..." or "in the IDE: ..."')
-        self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); assembler = path.upper().endswith('.ASM'); self.assembler = assembler and not OWN      # the IDE's assembler files have changed since 2.0: compared as C is
+        self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); assembler = path.upper().endswith('.ASM'); self.assembler = assembler and (not OWN or 'with tables in the code */' in text)      # the IDE's assembler files have changed since 2.0: compared as C is, but not those with tables
         if OWN: more = re.search(r'/\* opts in 3\.0: (.*?) *\*/', text) or (re.search(r'/\* opts: (.*?) *\*/', text) if assembler else None)
         elif PROGRAM.endswith('IDE' + os.sep + 'BC'): own = re.search(r'^(?:/\*|;) opts in the IDE: (.*?) *(?:\*/|$)', text, re.M); more = own or more
         self.object, self.log = compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
@@ -213,8 +214,13 @@ class Check:
     def compare(self):
         o, P = fixups(self.object), self.P; self.o = o
         cs = next((i for i, s in enumerate(o['segs']) if s and s[1].endswith('CODE')), None) or next(i for i, s in enumerate(o['segs']) if s and o['data'][i]); code = o['data'][cs]; self.code, self.cs = code, cs
-        fx = {f['off']: f for f in o['fixups'] if f['seg'] == cs}; self.fx = fx
-        ours = starts(code, 0, {x for s, x in o['pubs'].values() if s == cs} |
+        fx = {f['off']: f for f in o['fixups'] if f['seg'] == cs}; self.fx = fx; self.partner = {}
+        plain = bytearray(code)                     # a near call of a name in another file has no address yet: not the beginning of a function
+        for off in fx:
+            if off and code[off - 1] == 0xe8 and fx[off]['loc'] in (1, 5): plain[off:off + 2] = b'\xff\x7f'
+        if OWN and self.path.upper().endswith('.ASM') and len(code):           # equal as a whole: no need to look for the functions, and tables may stand between them
+            got, want = self.both(0, len(code), self.at, self.at + len(code)); self.assembler = got == want
+        ours = starts(bytes(plain), 0, {x for s, x in o['pubs'].values() if s == cs} |
                       {struct.unpack_from('<H', code, f['off'])[0] + f['disp'] for f in fx.values() if f['target'] == (0, cs) and f['loc'] == 3})
         theirs = P.functions(self.seg, self.at); image = P.code[self.seg]
         label = {x: n for n, (s, x) in o['pubs'].items() if s == cs}
@@ -278,12 +284,14 @@ class Check:
                 self.learn('segment of ' + o['ext'][f['target'][1]], str(self.P.points[DGROUP][at[f['seg']] + f['off']][1][0]))
 
     def learn(self, name, where):
+        known = symbols().get(name); far = known and int(known.split(':')[0]) != DGROUP
+        if far and where == known.replace(known.split(':')[0], str(DGROUP), 1): where = known        # a near address of another segment: only its offset is in the code
         if self.places.setdefault(name, where) != where: self.problems.append('%s is at %s and at %s' % (name, self.places[name], where))
 
     def addresses(self, a, b, x, name):
         if not name.startswith('static_'): self.learn(name, place(self.seg, x))
         image, to, o = self.P.code[self.seg], self.P.points[self.seg], self.o
-        for off in sorted(f for f in self.fx if a <= f < b):
+        for off in sorted((f for f in self.fx if a <= f < b), key=lambda f: (self.fx[f]['loc'] != 2, f)):       # segments first: they say where a far variable is
             f = self.fx[off]; k = off - a + x; kind, i = f['target']
             add = f['disp'] + (struct.unpack_from('<H', self.code, off)[0] if f['loc'] != 2 else 0)
             if f['loc'] == 3: where = to[k][1] if k in to else (self.seg, (k + 4 + struct.unpack_from('<H', image, k + 2)[0]) & 0xffff)
@@ -293,13 +301,15 @@ class Check:
             else: where = (to[k][1] if k in to else (None, struct.unpack_from('<H', image, k)[0]))
             n = o['ext'][i] if kind == 2 else ('GROUP ' + o['groups'][i][0] if kind == 1 else 'SEGMENT ' + o['segs'][i][0])
             if where[1] is None: self.learn('segment of ' + n, str(where[0])); continue
-            s = where[0] if where[0] is not None else int(self.places.get('segment of ' + n, DGROUP)) if kind != 0 or o['segs'][i][1][-4:] != 'CODE' else self.seg
+            own = 'SEGMENT ' + o['segs'][f['frame'][1]][0] if kind == 2 and f['frame'][0] == 0 else n        # an assembler file says in which segment an external variable is
+            s = where[0] if where[0] is not None else int(self.places.get('segment of ' + own, DGROUP)) if kind != 0 or o['segs'][i][1][-4:] != 'CODE' else self.seg
             self.learn(n, place(s, (where[1] - add) & 0xffff))
 
     def data(self):
         """the file's own variables and texts"""
         for i, s in enumerate(self.o['segs']):
             if not s or s[1].endswith('CODE') or not s[2] or i == self.cs: continue
+            if OWN and not s[1] and self.path.upper().endswith('.ASM') and not any(self.o['data'][i]): continue  # SEGMENT AT: the BIOS's memory, not ours
             at = self.places.get('SEGMENT ' + s[0]); self.notes = getattr(self, 'notes', []) + ['%s %Xh bytes at %s' % (s[0], s[2], at)]
             if not at or s[1] == 'BSS': continue
             sg, off = int(at.split(':')[0]), int(at.split(':')[1], 16); d = bytearray(self.o['data'][i]); w = bytearray(self.P.code[sg][off:off + len(d)])

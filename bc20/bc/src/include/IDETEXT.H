@@ -89,6 +89,11 @@ extern char endedByFatal[];
 extern char endedBeforeLink[];
 extern char endedByBreak[];
 extern char linkingTitle[];
+#ifdef BC30
+extern char buildingTitle[];		/* for a library, and the next two */
+extern char libraryFileTitle[];
+extern char addingFile[];
+#endif
 extern char bindingTitle[];
 extern char implibTitle[];
 extern char exeFileTitle[];

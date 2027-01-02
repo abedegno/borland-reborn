@@ -2,8 +2,15 @@
 /* opts: -mm -p -Y -Z -d -y -DIDE */
 /* in 3.0: 181 at 0000 */
 /* cc in 3.0: BC30 */
+/* opts in 3.0: -K -d */
 /* SHOWVAL.C: the debugger: works out the tree of an expression, whose nodes the compiler part has made, and shows values and addresses
    as text */
+#include "NAMES30.H"
+#ifdef BC30
+#define BCC			/* the compiler's records are those of the whole compiler */
+#include "TREES.H"
+#include "CPP.H"
+#else
 #include "RTL.H"
 #include "DATA.H"
 #include "IDE.H"
@@ -11,6 +18,7 @@
 #include "EXPROP.H"
 #include "KIND.H"
 #include "MSG.H"
+#endif
 #include "HEAPPOOL.H"
 #include "LOADPROG.H"
 #include "DEBUGTAB.H"
@@ -22,6 +30,44 @@
 #define FAILED		1		/* for ERROR_JUMP_BUFFER */
 
 
+#ifdef BC30
+#define GET_TYPE_FLAGS_ALT_HOOK(type)	POINTER_MODE_OF(type)
+#define GET_TYPE_KIND_HOOK(type)	KIND_OF(type)
+#define ENUM_KIND_OF(type)		KIND_OF(AS_ENUM(type)->base)
+#define DEBUG_TYPE_OF(type)		((type)->debug_id)
+#define MODE_HOOK(kind)			BASIC_TYPES[kind]
+#define NEW_CONST_NODE_HOOK		MAKE_INT_CONSTANT
+#define NEW_EXPR_NODE_HOOK		MAKE_NODE
+#define SIZE_OF_TYPE_CHECKED_HOOK	TYPE_SIZE
+#define BCC_NODE_REAL(value, type)	MAKE_REAL_CONSTANT(type, value)
+#define BCC_NODE_TO_TYPE		CONVERT_EXPR_TO_TYPE
+#define FOLD_CONSTANT_NODE		FOLD_CONSTANTS
+extern EXPR FOLD_CONSTANTS(EXPR node);
+#define TOKEN_CONVERT			TRUNCATE_CONSTANT
+#define TYPE_KIND_OF(type)		KIND_OF(type)
+#define TYPE_TARGET_OF(type)		TARGET_OF(type)
+#define ELEMENT_TYPE_OF(type)		TARGET_OF(type)
+#define ARRAY_COUNT_OF(type)		((type)->more.count)
+#define EXPR_FLAGS			KIND_FLAGS
+#define KIND_IS(kind, flag)		(KIND_FLAGS[kind] & (flag))
+#define UNSIGNED_KIND			KF_UNSIGNED
+#define INTEGER_KIND			KF_INTEGER
+#define SIZE_OF_KIND(kind)		(KIND_SIZES[kind].size)
+#define IS_RECORD(kind)			((kind) == TK_STRUCT)
+#define IS_MEMBER_POINTER(node)		(VALUE_KIND_OF(node) == TK_MEMBER_PTR)
+#define IS_TO_MEMBER(type, node)	(KIND_OF(type) == TK_MEMBER_PTR)
+#define EOP_BASED_DEREF			0x37	/* as in CLASSES.H of the compiler */
+extern unsigned PROGRAM_SEGMENT;	/* the segment of the PSP of BC.EXE */
+#define PSP_OF_IDE			PROGRAM_SEGMENT
+#else
+#define SIZE_OF_KIND(kind)		KIND_SIZE_TABLE[(kind) * 4]
+#define PSP_OF_IDE			PROGRAM_PSP
+#define KIND_IS(kind, flag)		((EXPR_FLAGS + 1)[(kind) - 1] & (flag))
+#define ENUM_KIND_OF(type)		GET_TYPE_KIND_HOOK(type)
+#define DEBUG_TYPE_OF(type)		debugType(type)
+#define IS_RECORD(kind)			((kind) == TK_STRUCT || (kind) == TK_UNION)
+#define IS_MEMBER_POINTER(node)		(VALUE_KIND_OF(node) == TK_NEAR_PTR && isMemberPointer(TYPE_OF(node)))
+#define IS_TO_MEMBER(type, node)	isMemberPointer(TYPE_OF(node))
 extern unsigned EXPR_POOL_SEG;
 extern long (*TOKEN_CONVERT)(long value, int kind);
 extern unsigned (*GET_TYPE_FLAGS_ALT_HOOK)(unsigned type);	/* how near: 1 ES, 2 CS, 3 SS, 4 DS */
@@ -37,9 +83,15 @@ extern unsigned ARRAY_COUNT_OF(unsigned type);
 extern unsigned BCC_NODE_REAL(void far *value, unsigned type);
 extern unsigned BCC_NODE_TO_TYPE(unsigned node, unsigned type);
 extern unsigned FOLD_CONSTANT_NODE(unsigned node);
+#endif
 extern void RTL_LDOUBLE_TO_FLOAT(extended far *from, float far *to);
 extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
-#ifdef BCX
+#ifdef BC30
+extern void RTL_LTOA(long n, char far *to, int base);
+extern void RTL_ULTOA(unsigned long n, char far *to, int base);
+#define RTL_LTOA10(n, to)	RTL_LTOA(n, to, 10)
+#define RTL_ULTOA10(n, to)	RTL_ULTOA(n, to, 10)
+#elif defined(REAL_MODE_PROGRAM)
 extern char far *far pascal longToText(long number, char far *to);		/* LONGTEXT.C */
 extern char far *far pascal unsignedToText(unsigned long number, char far *to);
 #define RTL_LTOA10	longToText
@@ -48,19 +100,25 @@ extern char far *far pascal unsignedToText(unsigned long number, char far *to);
 extern void RTL_LTOA10(long n, char far *to);
 extern void RTL_ULTOA10(unsigned long n, char far *to);
 #endif
+#ifdef BC30
+extern char UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
+#else
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
+#endif
 extern unsigned far BCC_MESSAGE_IMAGE[];		/* the compiler part's messages: a table of offsets, then the texts */
 
 #define END_TEXT()	(*((char _seg *)*outputSegment + outputAt) = 0)
 
-/* ---- the variables, in the order in which they lie in _BSS: SHOWVAL.H has what they are for */
+/* ---- the variables: SHOWVAL.H has what they are for */
+#ifndef BC30				/* there it is in EVALUATE.C */
 unsigned numberOfValues;
+#endif
 unsigned dsOfIde;
 unsigned unusedWord;		/* not used */
-int (far *growOutput)(void);
 unsigned far *outputSegment;
-char far *endOfOutput;
 char near *outputAt;
+char far *endOfOutput;
+int (far *growOutput)(void);
 
 /* writes a character, and a 0 behind it */
 void putChar(char c)
@@ -84,95 +142,158 @@ void putChar(char c)
 }
 
 /* the address of what NODE stands for */
-void far *findAddress(unsigned node)
+#ifdef BC30
+void far *findAddress(EXPR node)
+{
+	symbol far *s;
+	void far *at;
+	registers far *place;
+	int offset;
+
+	switch (OP_OF(node)) {
+	case EOP_COMMA:
+		valueNode(LEFT_OF(node));
+		return findAddress(RIGHT_OF(node));
+	case EOP_BOTH:
+		at = findAddress(LEFT_OF(node));
+		valueNode(RIGHT_OF(node));
+		return at;
+	case EOP_SYMBOL:
+	case EOP_PARAM:
+		s = readEntry(T_SYMBOLS, SYMBOL_OF(node), 0);
+		switch (s->flags.class) {
+		case SC_STATIC:
+		case SC_ABSOLUTE:
+			return FAR_POINTER(s->segment, s->offset + DISTANCE_OF(node));
+		case SC_AUTO:
+			return MK_FP(savedRegisters.ss, s->offset + savedRegisters.bp + DISTANCE_OF(node));
+		case SC_REGISTER:
+			place = haveExtended ? serverRegisters : programRegisters;
+			return (char far *)place + registerPlaces[(unsigned char)s->offset];
+		}
+		break;
+	case EOP_DEREF:
+		node = LEFT_OF(node) = valueNode(LEFT_OF(node));
+		if (OP_OF(node) != EOP_CONST) break;
+		if (VALUE_KIND_OF(node) == TK_NEAR_PTR) {
+			int segment;
+
+			switch (POINTER_MODE_OF(TYPE_OF(node))) {
+			case 2: segment = savedRegisters.cs; break;
+			case 1: segment = savedRegisters.es; break;
+			case 3: segment = savedRegisters.ss; break;
+			case 4: segment = savedRegisters.ds; break;
+			}
+			return FAR_POINTER(segment, LOW_NUMBER_OF(node));
+		}
+		if (VALUE_KIND_OF(node) == TK_SEG_PTR) {
+			node->left.words.high = node->left.words.low;
+			node->left.words.low = 0;
+		}
+		return (void far *)NUMBER_OF(node);
+	case EOP_BASED_DEREF:		/* the pointer at its address counts from the segment where it lies */
+		at = findAddress(LEFT_OF(node));
+		node = LEFT_OF(node) = valueNode(LEFT_OF(node));
+		if (OP_OF(node) != EOP_CONST) break;
+		return FAR_POINTER(at, LOW_NUMBER_OF(node));
+	case EOP_REGISTER:
+		offset = REGISTER_OF(node);
+		place = haveExtended ? serverRegisters : programRegisters;
+		return (char far *)place + offset;
+	}
+	_REPORT_ERROR(MSG_IRREDUCIBLE_EXPRESSION);
+}
+#else
+void far *findAddress(EXPR node)
 {
 	symbol far *s;
 	void far *at;
 	int segment;
 
-	switch (EXPR_W(node, EXPR_OP)) {
+	switch (OP_OF(node)) {
 	case EOP_COMMA:
-		valueNode(EXPR_W(node, EXPR_LEFT));
-		return findAddress(EXPR_W(node, EXPR_RIGHT));
+		valueNode(LEFT_OF(node));
+		return findAddress(RIGHT_OF(node));
 	case EOP_BOTH:
-		at = findAddress(EXPR_W(node, EXPR_LEFT));
-		valueNode(EXPR_W(node, EXPR_RIGHT));
+		at = findAddress(LEFT_OF(node));
+		valueNode(RIGHT_OF(node));
 		return at;
 	case EOP_SYMBOL:
-		s = readEntry(T_SYMBOLS, EXPR_W(node, EXPR_LEFT), 0);
+		s = readEntry(T_SYMBOLS, SYMBOL_OF(node), 0);
 		switch (s->flags.class) {
 		case SC_STATIC:
 		case SC_ABSOLUTE:
-			return FAR_POINTER(s->segment, s->offset + EXPR_W(node, EXPR_RIGHT));
+			return FAR_POINTER(s->segment, s->offset + DISTANCE_OF(node));
 		case SC_AUTO:
-			return FAR_POINTER(savedRegisters.ss, s->offset + savedRegisters.bp + EXPR_W(node, EXPR_RIGHT));
+			return FAR_POINTER(savedRegisters.ss, s->offset + savedRegisters.bp + DISTANCE_OF(node));
 		case SC_REGISTER:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 			if (haveExtended) return (char far *)serverRegisters + registerPlaces[(unsigned char)s->offset];
 #endif
 			return (char far *)programRegisters + registerPlaces[(unsigned char)s->offset];
 		}
 		break;
 	case EOP_DEREF:
-		node = EXPR_W(node, EXPR_LEFT) = valueNode(EXPR_W(node, EXPR_LEFT));
-		if (EXPR_W(node, EXPR_OP) != EOP_CONST) break;
-		if (EXPR_W(node, EXPR_KIND) == TK_NEAR_PTR) {
-			switch (GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(node, EXPR_TYPE))) {
+		node = LEFT_OF(node) = valueNode(LEFT_OF(node));
+		if (OP_OF(node) != EOP_CONST) break;
+		if (VALUE_KIND_OF(node) == TK_NEAR_PTR) {
+			switch (GET_TYPE_FLAGS_ALT_HOOK(TYPE_OF(node))) {
 			case 2: segment = savedRegisters.cs; break;
 			case 1: segment = savedRegisters.es; break;
 			case 3: segment = savedRegisters.ss; break;
 			case 4: segment = savedRegisters.ds; break;
 			}
-			return FAR_POINTER(segment, EXPR_W(node, EXPR_VALUE));
+			return FAR_POINTER(segment, LOW_NUMBER_OF(node));
 		}
-		if (EXPR_W(node, EXPR_KIND) == TK_SEG_PTR)
-			return (void _seg *)EXPR_W(node, EXPR_VALUE);
-		return (void far *)EXPR_L(node, EXPR_VALUE);
+		if (VALUE_KIND_OF(node) == TK_SEG_PTR)
+			return (void _seg *)LOW_NUMBER_OF(node);
+		return (void far *)NUMBER_OF(node);
 	case EOP_REGISTER:
-#ifdef BCX
-		if (haveExtended) return (char far *)serverRegisters + EXPR_W(node, EXPR_RIGHT);
+#ifdef REAL_MODE_PROGRAM
+		if (haveExtended) return (char far *)serverRegisters + REGISTER_OF(node);
 #endif
-		return (char far *)programRegisters + EXPR_W(node, EXPR_RIGHT);
+		return (char far *)programRegisters + REGISTER_OF(node);
 	}
 	_REPORT_ERROR(MSG_IRREDUCIBLE_EXPRESSION);
 }
+#endif
 
 /* stores the low bits of the constant VALUE into the bit field FIELD of the program */
-static void near storeBits(unsigned field, unsigned value)
+static void near storeBits(EXPR field, EXPR value)
 {
 	unsigned bits, mask;
 	unsigned far *at;
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 	unsigned word;
 #endif
 
-	mask = (1 << EXPR_B(field, EXPR_BIT_WIDTH)) - 1;
-	bits = EXPR_W(value, EXPR_VALUE) & mask;
-	at = findAddress(EXPR_W(field, EXPR_LEFT));
-#ifdef BCX
+	mask = (1 << BIT_WIDTH_OF(field)) - 1;
+	bits = LOW_NUMBER_OF(value) & mask;
+	at = findAddress(LEFT_OF(field));
+#ifdef REAL_MODE_PROGRAM
 	word = loadWord(at);
-	word &= ~(mask << EXPR_B(field, EXPR_BIT_SHIFT));
-	word |= bits << EXPR_B(field, EXPR_BIT_SHIFT);
+	word &= ~(mask << BIT_SHIFT_OF(field));
+	word |= bits << BIT_SHIFT_OF(field);
 	storeWord(at, word);
 #else
-	*at &= ~(mask << EXPR_B(field, EXPR_BIT_SHIFT));
-	*at |= bits << EXPR_B(field, EXPR_BIT_SHIFT);
+	*at &= ~(mask << BIT_SHIFT_OF(field));
+	*at |= bits << BIT_SHIFT_OF(field);
 #endif
 }
 
 /* Stores the value of the constant NODE at TO in the program, in the size of its kind; a struct is copied from its address.
    bug (seen by running): a union is not stored: after u2 = u1 the result shows u1, and u2 is as before.
    bug (read, not run): in BCX.OVY a struct is copied from its address in the program without a selector for it */
-void storeValue(void far *to, unsigned node)
+void storeValue(void far *to, EXPR node)
 {
 	long value;
 	extended x;
 
-	value = EXPR_L(node, EXPR_VALUE);
-	switch (EXPR_W(node, EXPR_KIND)) {
+	value = NUMBER_OF(node);
+	switch (VALUE_KIND_OF(node)) {
 	case TK_STRUCT:
-		storeInProgram(to, (void far *)value, SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node, EXPR_TYPE)));
-		EXPR_L(node, EXPR_VALUE) = (long)to;
+		storeInProgram(to, (void far *)value, SIZE_OF_TYPE_CHECKED_HOOK(TYPE_OF(node)));
+		NUMBER_OF(node) = (long)to;
 		break;
 	case TK_FLOAT: {
 		float f;
@@ -194,56 +315,80 @@ void storeValue(void far *to, unsigned node)
 		storeInProgram(to, VALUE_AT(node), sizeof(x));
 		break;
 	case TK_ENUM:
-		storeInProgram(to, &value, KIND_SIZE_TABLE[EXPR_W(node, EXPR_KIND) * 4]);
+		storeInProgram(to, &value, SIZE_OF_KIND(VALUE_KIND_OF(node)));
 		break;
 	case TK_CHAR: case TK_UCHAR: case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_LONG: case TK_ULONG:
 	case TK_NEAR_PTR: case TK_SEG_PTR: case TK_FAR_PTR: case TK_HUGE_PTR:
-		storeInProgram(to, &value, KIND_SIZE_TABLE[EXPR_W(node, EXPR_KIND) * 4]);
+		storeInProgram(to, &value, SIZE_OF_KIND(VALUE_KIND_OF(node)));
 		break;
 	}
 }
 
 /* Works NODE out, with its assignments: gives the node of the value. A struct has its address as value */
-unsigned valueNode(unsigned node)
+EXPR valueNode(EXPR node)
 {
-	unsigned other;
+	EXPR left, other;
 	extended x;
 	long value, segment;		/* segment: also the value of a bit field */
 	void far *at;
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 	union { float f; double d; extended x; } copy;	/* of what is in the program */
 #endif
 	int word;
-	unsigned left;
 
-	switch (EXPR_W(node, EXPR_OP)) {
+	switch (OP_OF(node)) {
+#ifdef BC30
+	case EOP_ADD:
+		if (VALUE_KIND_OF(node) == TK_FAR_PTR || VALUE_KIND_OF(node) == TK_HUGE_PTR) {	/* a distance counts as unsigned */
+			if (OP_OF(LEFT_OF(node)) == EOP_CONST) NUMBER_OF(LEFT_OF(node)) &= 0xFFFF;
+			if (OP_OF(RIGHT_OF(node)) == EOP_CONST) NUMBER_OF(RIGHT_OF(node)) &= 0xFFFF;
+		}
+#endif
 	default:
-		if (EXPR_W(node, EXPR_RIGHT))
-			EXPR_W(node, EXPR_RIGHT) = valueNode(EXPR_W(node, EXPR_RIGHT));
-		EXPR_W(node, EXPR_LEFT) = valueNode(EXPR_W(node, EXPR_LEFT));
+		if (RIGHT_OF(node))
+			RIGHT_OF(node) = valueNode(RIGHT_OF(node));
+		LEFT_OF(node) = valueNode(LEFT_OF(node));
 		break;
 	case EOP_ADDR:
-		return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), (long)findAddress(EXPR_W(node, EXPR_LEFT)));
+#ifdef BC30
+		node = NEW_CONST_NODE_HOOK(TYPE_OF(node), (long)findAddress(LEFT_OF(node)));
+#else
+		return NEW_CONST_NODE_HOOK(TYPE_OF(node), (long)findAddress(LEFT_OF(node)));
+#endif
 	case EOP_CONST:
 	case EOP_REAL:
 		return node;
+#ifdef BC30
+	case EOP_DEREF:
+		if (VALUE_KIND_OF(LEFT_OF(node)) == TK_NEAR_PTR && DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
+			_REPORT_ERROR(MSG_INVALID_INDIRECTION);
+	case EOP_SYMBOL:
+	case EOP_REGISTER:
+	case EOP_PARAM:
+	case EOP_AUTO:
+	case EOP_BASED_DEREF:
+		at = findAddress(node);
+#else
 	case EOP_SYMBOL:
 	case EOP_REGISTER:
 	case EOP_DEREF:
-		if (EXPR_W(node, EXPR_OP) == EOP_DEREF) {
-			if (EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_KIND) == TK_NEAR_PTR && DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
+		if (OP_OF(node) == EOP_DEREF) {
+			if (VALUE_KIND_OF(LEFT_OF(node)) == TK_NEAR_PTR && DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
 				_REPORT_ERROR(MSG_INVALID_INDIRECTION);
 			at = findAddress(node);
 		} else
 			at = findAddress(node);
-		switch (EXPR_W(node, EXPR_KIND)) {
+#endif
+		switch (VALUE_KIND_OF(node)) {
 		default:
 			return NEW_CONST_NODE_HOOK(MODE_HOOK(TK_INT), 0);
 		case TK_STRUCT:
-		case TK_UNION:
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), (long)at);
+#ifndef BC30
+		case TK_UNION:			/* 3.0 has one kind for both */
+#endif
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), (long)at);
 		case TK_FLOAT:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 			readProgram(&copy.f, at, sizeof(copy.f));
 			floatToExtended(&copy.f, &x);
 #else
@@ -251,7 +396,7 @@ unsigned valueNode(unsigned node)
 #endif
 			return BCC_NODE_REAL(&x, MODE_HOOK(TK_FLOAT));
 		case TK_DOUBLE:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 			readProgram(&copy.d, at, sizeof(copy.d));
 			doubleToExtended(&copy.d, &x);
 #else
@@ -259,7 +404,7 @@ unsigned valueNode(unsigned node)
 #endif
 			return BCC_NODE_REAL(&x, MODE_HOOK(TK_DOUBLE));
 		case TK_LDOUBLE:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 			readProgram(&copy.x, at, sizeof(copy.x));
 			return BCC_NODE_REAL(&copy.x, MODE_HOOK(TK_LDOUBLE));
 #else
@@ -268,43 +413,54 @@ unsigned valueNode(unsigned node)
 		case TK_SHORT:
 		case TK_INT:
 		case TK_ENUM:
-			if (EXPR_W(node, EXPR_KIND) == TK_ENUM && GET_TYPE_KIND_HOOK(EXPR_W(node, EXPR_TYPE)) == TK_CHAR)
+			if (VALUE_KIND_OF(node) == TK_ENUM && ENUM_KIND_OF(TYPE_OF(node)) == TK_CHAR)
 				value = loadByte(at);
 			else
 				value = (int)loadWord(at);
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), value);
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), value);
+#ifdef BC30
+		case TK_MEMBER_PTR:
+			left = NEW_CONST_NODE_HOOK(TYPE_OF(node), (long)at);
+			return left;
 		case TK_NEAR_PTR:
-			if (isMemberPointer(EXPR_W(node, EXPR_TYPE))) {
-				left = NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), (long)at);
-				EXPR_W(left, EXPR_KIND) = TK_NEAR_PTR;
+#else
+		case TK_NEAR_PTR:
+			if (isMemberPointer(TYPE_OF(node))) {
+				left = NEW_CONST_NODE_HOOK(TYPE_OF(node), (long)at);
+				VALUE_KIND_OF(left) = TK_NEAR_PTR;
 				return left;
 			}
+#endif
 			value = loadWord(at);
-			if (isFunctionPointer(EXPR_W(node, EXPR_TYPE))) segment = savedRegisters.cs;
+#ifdef BC30
+			segment = isFunctionPointer(TYPE_OF(node)) ? savedRegisters.cs : savedRegisters.ds;
+#else
+			if (isFunctionPointer(TYPE_OF(node))) segment = savedRegisters.cs;
 			else segment = savedRegisters.ds;
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), segment << 16 | value);
+#endif
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), segment << 16 | value);
 		case TK_USHORT:
 		case TK_UINT:
 		case TK_SEG_PTR:
 			value = loadWord(at);
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), value);
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), value);
 		case TK_UCHAR:
 			value = (unsigned char)loadByte(at);
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), value);
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), value);
 		case TK_CHAR:
 			value = loadByte(at);
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), value);
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), value);
 		case TK_LONG:
 		case TK_ULONG:
 		case TK_FAR_PTR:
 		case TK_HUGE_PTR:
 			value = loadLong(at);
-			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), value);
+			return NEW_CONST_NODE_HOOK(TYPE_OF(node), value);
 		}
 	case EOP_ASSIGN:
-		other = valueNode(EXPR_W(node, EXPR_RIGHT));
-		node = EXPR_W(node, EXPR_LEFT);
-		if (EXPR_W(node, EXPR_OP) == EOP_BITS) {
+		other = valueNode(RIGHT_OF(node));
+		node = LEFT_OF(node);
+		if (OP_OF(node) == EOP_BITS) {
 			storeBits(node, other);
 			return other;
 		}
@@ -312,64 +468,64 @@ unsigned valueNode(unsigned node)
 		storeValue(at, other);
 		return other;
 	case EOP_BITS:
-		at = findAddress(EXPR_W(node, EXPR_LEFT));
+		at = findAddress(LEFT_OF(node));
 		word = PROGRAM_WORD(at);
-		if (EXPR_FLAGS[EXPR_W(node, EXPR_KIND)] & UNSIGNED_KIND) {
-			word >>= EXPR_B(node, EXPR_BIT_SHIFT);
-			word &= (1 << EXPR_B(node, EXPR_BIT_WIDTH)) - 1;
+		if (EXPR_FLAGS[VALUE_KIND_OF(node)] & UNSIGNED_KIND) {
+			word >>= BIT_SHIFT_OF(node);
+			word &= (1 << BIT_WIDTH_OF(node)) - 1;
 			segment = (unsigned)word;
 		} else {
-			word <<= 16 - (EXPR_B(node, EXPR_BIT_SHIFT) + EXPR_B(node, EXPR_BIT_WIDTH));
-			word >>= 16 - EXPR_B(node, EXPR_BIT_WIDTH);
+			word <<= 16 - (BIT_SHIFT_OF(node) + BIT_WIDTH_OF(node));
+			word >>= 16 - BIT_WIDTH_OF(node);
 			segment = word;
 		}
-		return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), segment);
+		return NEW_CONST_NODE_HOOK(TYPE_OF(node), segment);
 	case EOP_POSTINC:
 	case EOP_POSTDEC:
-		left = valueNode(EXPR_W(node, EXPR_LEFT));
-		other = NEW_EXPR_NODE_HOOK(EXPR_W(node, EXPR_OP) + (EOP_ADD - EOP_POSTINC), EXPR_W(node, EXPR_TYPE), EXPR_W(node, EXPR_LEFT),
-			EXPR_W(node, EXPR_RIGHT));
-		valueNode(NEW_EXPR_NODE_HOOK(EOP_ASSIGN, EXPR_W(node, EXPR_TYPE), EXPR_W(node, EXPR_LEFT), other));
+		left = valueNode(LEFT_OF(node));
+		other = NEW_EXPR_NODE_HOOK(OP_OF(node) + (EOP_ADD - EOP_POSTINC), TYPE_OF(node), LEFT_OF(node),
+			RIGHT_OF(node));
+		valueNode(NEW_EXPR_NODE_HOOK(EOP_ASSIGN, TYPE_OF(node), LEFT_OF(node), other));
 		return left;
 	case EOP_ADD_ASSIGN: case EOP_SUB_ASSIGN: case EOP_MUL_ASSIGN: case EOP_DIV_ASSIGN: case EOP_MOD_ASSIGN:
 	case EOP_SHL_ASSIGN: case EOP_SHR_ASSIGN: case EOP_AND_ASSIGN: case EOP_OR_ASSIGN: case EOP_XOR_ASSIGN:
-		other = NEW_EXPR_NODE_HOOK(EXPR_W(node, EXPR_OP) + (EOP_ADD - EOP_ADD_ASSIGN), EXPR_W(node, EXPR_TYPE),
-			EXPR_W(node, EXPR_LEFT), EXPR_W(node, EXPR_RIGHT));
-		return valueNode(NEW_EXPR_NODE_HOOK(EOP_ASSIGN, EXPR_W(node, EXPR_TYPE), EXPR_W(node, EXPR_LEFT), other));
+		other = NEW_EXPR_NODE_HOOK(OP_OF(node) + (EOP_ADD - EOP_ADD_ASSIGN), TYPE_OF(node),
+			LEFT_OF(node), RIGHT_OF(node));
+		return valueNode(NEW_EXPR_NODE_HOOK(EOP_ASSIGN, TYPE_OF(node), LEFT_OF(node), other));
 	case EOP_QUESTION:
-		left = valueNode(EXPR_W(node, EXPR_LEFT));
-		other = EXPR_W(node, EXPR_RIGHT);
-		if (EXPR_L(left, EXPR_VALUE))
-			return valueNode(EXPR_W(other, EXPR_LEFT));
+		left = valueNode(LEFT_OF(node));
+		other = RIGHT_OF(node);
+		if (NUMBER_OF(left))
+			return valueNode(LEFT_OF(other));
 		else
-			return valueNode(EXPR_W(other, EXPR_RIGHT));
+			return valueNode(RIGHT_OF(other));
 	case EOP_ANDAND:
-		left = valueNode(EXPR_W(node, EXPR_LEFT));
-		if (EXPR_L(left, EXPR_VALUE)) {
-			left = valueNode(EXPR_W(node, EXPR_RIGHT));
-			if (EXPR_L(left, EXPR_VALUE))
-				EXPR_L(left, EXPR_VALUE) = 1;
+		left = valueNode(LEFT_OF(node));
+		if (NUMBER_OF(left)) {
+			left = valueNode(RIGHT_OF(node));
+			if (NUMBER_OF(left))
+				NUMBER_OF(left) = 1;
 		}
 		return left;
 	case EOP_OROR:
-		left = valueNode(EXPR_W(node, EXPR_LEFT));
-		if (!EXPR_L(left, EXPR_VALUE))
-			left = valueNode(EXPR_W(node, EXPR_RIGHT));
-		if (EXPR_L(left, EXPR_VALUE))
-			EXPR_L(left, EXPR_VALUE) = 1;
+		left = valueNode(LEFT_OF(node));
+		if (!NUMBER_OF(left))
+			left = valueNode(RIGHT_OF(node));
+		if (NUMBER_OF(left))
+			NUMBER_OF(left) = 1;
 		return left;
 	case EOP_CAST:
-		left = valueNode(EXPR_W(node, EXPR_LEFT));
-		if (EXPR_W(left, EXPR_OP) == EOP_CONST && EXPR_W(left, EXPR_KIND) == TK_NEAR_PTR && isMemberPointer(EXPR_W(left, EXPR_TYPE)))
-			EXPR_L(left, EXPR_VALUE) = PROGRAM_WORD((void far *)EXPR_L(left, EXPR_VALUE));
-		return BCC_NODE_TO_TYPE(left, EXPR_W(node, EXPR_TYPE));
+		left = valueNode(LEFT_OF(node));
+		if (OP_OF(left) == EOP_CONST && IS_MEMBER_POINTER(left))
+			NUMBER_OF(left) = PROGRAM_WORD((void far *)NUMBER_OF(left));
+		return BCC_NODE_TO_TYPE(left, TYPE_OF(node));
 	case EOP_BOTH:
-		left = valueNode(EXPR_W(node, EXPR_LEFT));
-		valueNode(EXPR_W(node, EXPR_RIGHT));
+		left = valueNode(LEFT_OF(node));
+		valueNode(RIGHT_OF(node));
 		return left;
 	case EOP_COMMA:
-		valueNode(EXPR_W(node, EXPR_LEFT));
-		return valueNode(EXPR_W(node, EXPR_RIGHT));
+		valueNode(LEFT_OF(node));
+		return valueNode(RIGHT_OF(node));
 	}
 	return FOLD_CONSTANT_NODE(node);
 }
@@ -385,7 +541,7 @@ void expressionError(char far *arguments, unsigned number)
 	unsigned segment;
 	unsigned far *table;
 	char format[80];
-	char *p;
+	char near *p;
 
 	table = (void _seg *)OVR_ENSURE_IMAGE_LOADED(BCC_MESSAGE_IMAGE);
 	STRING_COPY(format, (char far *)((unsigned long)FP_SEG(table) << 16 | table[number]));
@@ -428,13 +584,13 @@ void expressionError(char far *arguments, unsigned number)
 
 /* The value of the expression NODE as text at TO; with numberOfValues, so many values from its address on. *simple becomes 0 when one has
    parts, or is text */
-void showExpression(register unsigned node, char far *to, int far *simple)
+void showExpression(register EXPR node, char far *to, int far *simple)
 {
 	char far *at;
 	unsigned size;
 	union { float f; double d; } real;
 	extended x;
-	REGISTER_20 unsigned type;
+	REGISTER_20 TYPE type;
 	REGISTER_101 unsigned count;
 	long value;
 	unsigned segment;
@@ -444,10 +600,10 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 	outputAt = (char near *)to;
 	endOfOutput = MK_FP(*outputSegment, outputAt + sizeof(valueText) - 1);
 	growOutput = 0;
-	type = EXPR_W(node, EXPR_TYPE);
-	if (EXPR_W(node, EXPR_OP) == EOP_ADDR && EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_KIND) == TK_ARRAY) {
-		node = EXPR_W(node, EXPR_LEFT);
-		type = EXPR_W(node, EXPR_TYPE);
+	type = TYPE_OF(node);
+	if (OP_OF(node) == EOP_ADDR && VALUE_KIND_OF(LEFT_OF(node)) == TK_ARRAY) {
+		node = LEFT_OF(node);
+		type = TYPE_OF(node);
 	}
 	if (numberOfValues > 0) {
 		count = numberOfValues;
@@ -467,28 +623,28 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 		at = findAddress(node);
 	} else {
 		node = valueNode(node);
-		if (EXPR_W(node, EXPR_KIND) == TK_UNDEFINED) {
+		if (VALUE_KIND_OF(node) == TK_UNDEFINED) {
 			STRING_COPY(to, "unknown");
 			return;
 		}
-		switch (EXPR_W(node, EXPR_OP)) {
+		switch (OP_OF(node)) {
 		case EOP_CONST:
-			if (EXPR_W(node, EXPR_KIND) == TK_STRUCT || EXPR_W(node, EXPR_KIND) == TK_UNION || isMemberPointer(EXPR_W(node, EXPR_TYPE)))
-				at = (char far *)EXPR_L(node, EXPR_VALUE);
-#ifdef BCX
+			if (IS_RECORD(VALUE_KIND_OF(node)) || IS_TO_MEMBER(type, node))
+				at = (char far *)NUMBER_OF(node);
+#ifdef REAL_MODE_PROGRAM
 			else if (haveExtended) {	/* showValueAt() is to find the value in the program */
 				at = serverBlock;
 				storeInProgram(at, VALUE_AT(node), sizeof(long));
 			}
 #endif
 			else {
-				value = EXPR_L(node, EXPR_VALUE);
+				value = NUMBER_OF(node);
 				at = (char far *)&value;
 			}
 			break;
 		case EOP_REAL:
 			RTL_MEMMOVE(&x, VALUE_AT(node), sizeof(x));
-			switch (EXPR_W(node, EXPR_KIND)) {
+			switch (VALUE_KIND_OF(node)) {
 			case TK_FLOAT:
 				RTL_LDOUBLE_TO_FLOAT(&x, &real.f);
 				at = (char far *)&real;
@@ -500,7 +656,7 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 			default:
 				at = (char far *)&x;
 			}
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 			if (haveExtended) {
 				storeInProgram(serverBlock, at, sizeof(x));
 				at = serverBlock;
@@ -626,7 +782,7 @@ static void near showArea(void far *at)
 
 	if (showFlags & SHOW_AREA) {
 		paragraph = (unsigned)((unsigned long)at >> 16) + (FP_OFF(at) >> 4);
-		areas[3].start = PROGRAM_PSP;
+		areas[3].start = PSP_OF_IDE;
 		if (DEBUG_PROGRAM_STATE) {
 			areas[4].start = debuggedPsp;
 			areas[5].start = debuggedPsp + 0x10;
@@ -645,15 +801,15 @@ static void near showArea(void far *at)
 /* The value of TYPE at AT as text, SIZE bytes. INIDE: it lies in the IDE's own memory, not in the program (only BCX.OVY needs to know).
    Returns 1 for a plain value; 0 when it has parts, or is text. bug (read, not run): with SHOW_MEMORY, BCX.OVY takes the bytes from the
    program without a selector for their paragraph */
-int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
+int showValueAt(TYPE type, char far *at, int inIde, unsigned size)
 {
 	long value;
 	unsigned offset;		/* also the size of an element */
 	extended x;
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 	union { float f; double d; extended x; } copy;	/* of what is in the program */
 #endif
-	char *prefix;
+	char near *prefix;
 	char far *pointer;
 	typeRecord far *record;
 	char text[SYMBOL_ROOM];
@@ -665,8 +821,13 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 			return 0;
 		}
 		for (;;) {
+#ifdef BC30
+			if (showFlags & SHOW_DECIMAL) putDecimal(loadByte(at));
+			else showDigits(loadByte(at), 2);
+#else
 			if (showFlags & SHOW_DECIMAL) putDecimal((int)*(unsigned char far *)at);
 			else showDigits((int)*(unsigned char far *)at, 2);
+#endif
 			at++;
 			size--;
 			if (size == 0) break;
@@ -675,8 +836,8 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		return 0;
 	}
 	n = GET_TYPE_KIND_HOOK(type);
-	if ((EXPR_FLAGS + 1)[n - 1] & INTEGER_KIND) {
-		READ_VALUE(&value, at, inIde, KIND_SIZE_TABLE[n * 4]);
+	if (KIND_IS(n, INTEGER_KIND)) {
+		READ_VALUE(&value, at, inIde, SIZE_OF_KIND(n));
 		value = TOKEN_CONVERT(value, n);
 	}
 	switch (TYPE_KIND_OF(type)) {
@@ -703,11 +864,18 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		else if (showFlags & (SHOW_CHARS | SHOW_TEXT) && (unsigned long)value <= 255) literalChar(value);
 		else putUnsigned(value);
 		break;
+#ifdef BC30
+	case TK_MEMBER_PTR:
+		memberPointerAsText(at, DEBUG_TYPE_OF(type));
+		return 1;
+	case TK_NEAR_PTR:
+#else
 	case TK_NEAR_PTR:
 		if (isMemberPointer(type)) {
 			memberPointerAsText(at, debugType(type));
 			return 1;
 		}
+#endif
 		switch (GET_TYPE_FLAGS_ALT_HOOK(type)) {
 		case 4: prefix = "DS:"; n = savedRegisters.ds; break;
 		case 1: prefix = "ES:"; n = savedRegisters.es; break;
@@ -773,6 +941,9 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 			} else if (showNearest(pointer, 0))
 				break;
 		}
+#ifdef BC30
+	showPointer:
+#endif
 		n = FP_SEG(pointer);
 		showDigits(n, 4);
 		if (showFlags & SHOW_AREA && DEBUG_PROGRAM_STATE == PROGRAM_LOADED) {
@@ -789,7 +960,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		unsigned number;
 		int constant;
 
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 		if (GET_TYPE_KIND_HOOK(type) == TK_CHAR)
 			if (inIde) constant = *at;
 			else constant = loadByte(at);
@@ -800,7 +971,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		else constant = loadWord(at);
 #endif
 		showValueAt(MODE_HOOK(TK_SHORT), (char far *)&constant, 1, sizeof(constant));
-		record = readEntry(T_TYPES, debugType(type), 0);
+		record = readEntry(T_TYPES, DEBUG_TYPE_OF(type), 0);
 		number = ((classRecord far *)(record + 1))->members;
 		for (;;) {
 			member = readEntry(T_MEMBERS, number, 0);
@@ -816,7 +987,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		break;
 	}
 	case TK_FLOAT:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 		readProgram(&copy.f, at, sizeof(copy.f));
 		floatToExtended(&copy.f, &x);
 #else
@@ -825,7 +996,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		putFloat(&x, 7);
 		break;
 	case TK_DOUBLE:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 		readProgram(&copy.d, at, sizeof(copy.d));
 		doubleToExtended(&copy.d, &x);
 #else
@@ -834,7 +1005,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		putFloat(&x, 15);
 		break;
 	case TK_LDOUBLE:
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 		readProgram(&copy.x, at, sizeof(copy.x));
 		putFloat(&copy.x, 18);
 #else
@@ -842,6 +1013,12 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 #endif
 		break;
 	case TK_ARRAY:
+#ifdef BC30
+		if (showFlags & SHOW_AREA) {		/* new: with the format P, where the array lies */
+			pointer = at;
+			goto showPointer;
+		}
+#endif
 		n = ARRAY_COUNT_OF(type);
 		type = ELEMENT_TYPE_OF(type);
 		offset = SIZE_OF_TYPE_CHECKED_HOOK(type);
@@ -861,8 +1038,11 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		putText(" }");
 		return 0;
 	case TK_STRUCT:
-	case TK_UNION: {
-		unsigned memberType;
+#ifndef BC30
+	case TK_UNION:
+#endif
+	{
+		TYPE memberType;
 		memberRecord member;
 		unsigned id;
 		unsigned place;		/* of the member in the struct */
@@ -871,7 +1051,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 		char comma;
 
 		comma = 0;
-		record = readEntry(T_TYPES, debugType(type), 0);
+		record = readEntry(T_TYPES, DEBUG_TYPE_OF(type), 0);
 		id = record->id;
 		if (id == TID_CLASS) {
 			record = readEntry(T_CLASSES, record->to, 0);
@@ -941,7 +1121,7 @@ void putFloat(extended far *value, int digits)
 {
 	int n, wanted, negative;
 	int point;
-	char *p;
+	char near *p;
 
 	if (digitsWanted >= 2 && digitsWanted <= 18) wanted = digitsWanted;
 	else wanted = digits;
@@ -1000,8 +1180,11 @@ void showDigits(long n, unsigned digits)
 	unsigned digit;
 	unsigned left;
 
-	for (left = 8; !(n & 0xF0000000) && left > digits; left--)
+	left = 8;
+	while (!(n & 0xF0000000) && left > digits) {
 		n <<= 4;
+		left--;
+	}
 	while (left) {
 		digit = (unsigned long)n >> 28;
 		if (digit < 10) _AL = digit + '0';	/* match: only an assignment to a register adds 'A' and subtracts 10 one after the other */

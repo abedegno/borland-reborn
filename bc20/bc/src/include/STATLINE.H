@@ -5,13 +5,31 @@
 typedef struct {
 	char far *text;
 	int key;			/* SK_: what the key gives */
+#ifdef BC30
+	char when;			/* ST_ */
+#endif
 	char left, right;		/* where it begins, and the column behind it; filled in when it is shown */
 } statusItem;
-#define EMPTY_ITEM		{ 0, SK_NONE }		/* the end, or a place that the program fills in */
+/* 3.0 can show an item only with one of the two command sets, whose keys are different (alternateKeys, MENUS.H) */
+#define ST_ALWAYS	1
+#define ST_ALTERNATE	2
+#define ST_CUA		4
+#ifdef BC30
+#define EMPTY_ITEM		{ 0, SK_NONE, ST_ALWAYS }	/* the end, or a place that the program fills in */
+#else
+#define EMPTY_ITEM		{ 0, SK_NONE }
+#endif
 
 /* in a text: the key has another colour */
 #define KEY_ON		"\xFF\x03"
 #define KEY_OFF		"\xFF\x04"
+
+/* 3.0 has three orders more, -112 to -110, and the numbers of those behind them are higher; so are the keys' behind BACK_TAB (KEYS.H) */
+#ifdef BC30
+#define NEW_ORDERS	3
+#else
+#define NEW_ORDERS	0
+#endif
 
 /* what the keys give, by KEYTABLE.C. Below 0: a command of a menu */
 #define SK_HELP	(-124)				/* F1 */
@@ -25,19 +43,19 @@ typedef struct {
 #define SK_CLOSE	(-115)			/* Esc in the help window */
 #define SK_OPEN	(-114)				/* F3 */
 #define SK_SAVE	(-113)				/* F2 */
-#define SK_NEXT_MESSAGE	(-112)			/* Alt-F8 */
-#define SK_PREVIOUS_MESSAGE	(-111)		/* Alt-F7 */
-#define SK_COMPILE	(-110)			/* Alt-F9 */
-#define SK_MAKE	(-109)				/* F9 */
-#define SK_TRACE	(-106)			/* F7 */
-#define SK_STEP	(-105)				/* F8 */
+#define SK_NEXT_MESSAGE	(-112 + NEW_ORDERS)			/* Alt-F8 */
+#define SK_PREVIOUS_MESSAGE	(-111 + NEW_ORDERS)		/* Alt-F7 */
+#define SK_COMPILE	(-110 + NEW_ORDERS)			/* Alt-F9 */
+#define SK_MAKE	(-109 + NEW_ORDERS)				/* F9 */
+#define SK_TRACE	(-106 + NEW_ORDERS)			/* F7 */
+#define SK_STEP	(-105 + NEW_ORDERS)				/* F8 */
 #define SK_ENTER	0x1D
 #define SK_ESC	0x1E
 #define SK_INS	0x1F
 #define SK_DEL	0x20
 #define SK_BREAK	0x34			/* Ctrl-C and Ctrl-Break */
-#define SK_SPACE	0x4F
-#define SK_CTRL_O	0x50
+#define SK_SPACE	(0x4F + NEW_ORDERS)
+#define SK_CTRL_O	(0x50 + NEW_ORDERS)
 #define SK_NONE	(-1)				/* not a key: only text */
 
 #define KEY_COLOUR	2
@@ -52,6 +70,9 @@ extern statusItem far usualStatus[];
 extern statusItem far hintStatus[];
 extern statusItem far nextMessageStatus[];
 extern statusItem far messageStatus[];
+#ifdef BC30
+extern statusItem far noSourceStatus[];		/* Help and Menu only: the message has no place in a source */
+#endif
 extern statusItem far debugStatus[];
 extern statusItem far helpStatus[];
 extern statusItem far savingConfigStatus[];

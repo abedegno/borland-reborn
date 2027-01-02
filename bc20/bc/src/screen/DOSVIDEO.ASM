@@ -8,8 +8,14 @@
 
 DOS		equ	21h
 VIDEO_BIOS	equ	10h
+ifdef	BC30
+	.286p
+	include	EXTENDER.INC
+FRAME_SIZE	equ	20		; catchFrame of CATCH.H
+else
 EXTENDER_CALL	equ	0e310h		; of the DOS extender: see VIDEO_CALL
 FRAME_SIZE	equ	14		; catchFrame of CATCH.H
+endif
 FRAME_SEGMENT	equ	6		; there: -1 when the frame cannot be used
 NO_CATCH	equ	-1
 
@@ -39,6 +45,11 @@ DOSVIDEO_TEXT	segment	byte public 'CODE'
 DOS_CALL	proc	far
 	push	bp
 	mov	bp, sp
+ifdef	BC30
+	push	si
+	push	di
+	push	si
+endif
 	push	di
 	push	ds
 	push	ax
@@ -101,6 +112,11 @@ good:
 leave_:
 	pop	ds
 	pop	di
+ifdef	BC30
+	pop	si
+	pop	di
+	pop	si
+endif
 	pop	bp
 	ret
 DOS_CALL	endp
@@ -117,9 +133,9 @@ VIDEO_CALL	proc	far
 	push	di
 	mov	ownBP, bp
 	cmp	ah, 6fh
-	je	extender
+	je	byExtender
 	jmp	bios
-extender:
+byExtender:
 	push	ax
 	push	es
 	mov	ax, DGROUP
@@ -130,6 +146,9 @@ extender:
 	pop	es
 	pop	ax
 	je	bios
+ifdef	BC30
+	REAL_INTERRUPT VIDEO_BIOS
+else
 	push	es
 	push	ds
 	push	di
@@ -154,6 +173,7 @@ extender:
 	pop	di
 	pop	ds
 	pop	es
+endif
 	jmp	short done
 bios:
 	int	VIDEO_BIOS

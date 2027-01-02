@@ -1,6 +1,7 @@
 /* target: seg085 */
 /* compiler: TC201 */
 /* opts: -mm -p -O -Z */
+/* in 3.0: 1 at 1AD2 */
 /* FSTRPBRK.C: the run-time library's _fstrpbrk() as a pascal function */
 #include "FILENAME.H"
 

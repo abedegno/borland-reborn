@@ -1,6 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 70 at 06CC */
 ; CURPAGE.ASM: unsigned currentPage(void): the page in use
 	include	PAGES.INC
 

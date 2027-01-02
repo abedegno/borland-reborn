@@ -5,12 +5,25 @@
 /* ---- texts */
 extern void capitalsFar(char far *text);
 extern void capitals(char *text);
-extern unsigned textLength(char *text);
+#ifdef BC30
+/* in the large model the library's own functions do for texts in the data segment, too */
+#include "RTL.H"
+#define textLength	STRING_LENGTH
+#define copyText	STRING_COPY
+#define joinText	STRING_APPEND
+#define compareTexts	STRING_COMPARE
+#define copyLetters	RTL_STRNCPY
+#define RTL_STRCHR	findCharacter
+extern char *copyLetters(char *to, char *from, unsigned count);	/* puts no 0 at the end of a longer text */
+extern char *findCharacter(char *text, int c);
+#else
+extern int textLength(char *text);
 extern char *copyText(char *to, char *from);
 extern char *copyLetters(char *to, char *from, unsigned count);	/* puts no 0 at the end of a longer text */
 extern char *joinText(char *to, char *more);
 extern int compareTexts(char *a, char *b);			/* 0 when they are equal */
 extern char *findCharacter(char *text, char c);
+#endif
 /* as sprintf(), with formats of its own; see formatText() in FILENAME.C. Returns the length */
 extern int cdecl formatInto(char far *to, char far *format, ...);
 

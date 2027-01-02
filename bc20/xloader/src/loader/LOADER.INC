@@ -65,3 +65,21 @@ EXPECT_INT3	EQU	3
 BREAK_PRESSED	EQU	1
 BREAK_SEEN	EQU	2		; it has stopped the program, or will
 BREAK_END	EQU	80h		; pressed a second time: leaves the program
+
+; A far function of the same segment.  In 3.0 these calls are near ones with the segment on the stack
+ifdef	BC30
+CALL_FAR	macro	function
+	push	cs
+	call	near ptr function
+	endm
+else
+CALL_FAR	macro	function
+	call	far ptr function
+	endm
+endif
+; and the functions that ask the IDE something: near ones in 2.0
+ifdef	BC30
+CALL_ASKER	equ	<CALL_FAR>
+else
+CALL_ASKER	equ	<call>
+endif

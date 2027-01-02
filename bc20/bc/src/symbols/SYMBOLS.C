@@ -2,6 +2,7 @@
 /* opts: -mm -p -Y -Z -d -y -DIDE */
 /* in 3.0: 177 at 0000 */
 /* cc in 3.0: BC30 */
+/* opts in 3.0: -K -d */
 /* opts101: -mm -p -Y -O -Z -d -y -DIDE -TjNOSMART */
 /* The assembler lines send the file through TASM. In 1.01 the compiler seems to have assembled them itself: far calls are as it makes them,
    and only the encoding of `mov dl, al' in searchScope() differs */
@@ -9,12 +10,14 @@
 /* shared with bcc/src: the capitals and small letters matter for the place in _BSS, not for the public name */
 #define DEBUG_PROGRAM_STATE	Debug_program_state
 #define DEBUG_PLACE	debug_plaCe
+#include "NAMES30.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "IDE.H"
 #include "HEAPPOOL.H"
 #include "FILENAME.H"
 #include "HELPFILE.H"
+#include "LOADPROG.H"
 #include "EVALUATE.H"
 #include "DEBUGTAB.H"
 #include "COMPILER.H"
@@ -28,7 +31,7 @@ unsigned frameBp;
 unsigned frameCs;
 segmentRecord _seg *segmentsTable;
 unsigned frameIp;
-signed char showFlags;
+char showFlags;
 unsigned far *callerSi;
 unsigned far *callerDi;
 char far *memberName;
@@ -41,8 +44,13 @@ int foundNumber;
 unsigned callerIp;
 unsigned char DEBUG_LANGUAGE;
 unsigned foundScope;
+#ifdef BC30
+variableRange _seg *variableRanges;
+char spareBuffer[20];
+#else
 char _seg *overloadsOfProgram;
-#ifdef BCX
+#endif
+#ifdef REAL_MODE_PROGRAM
 int inServer;			/* in BCX.OVY it lies here, a word that BC.EXE does not have */
 #endif
 unsigned callerSp;
@@ -115,12 +123,12 @@ int symbolFile = -1;		/* handle of the program's file, from which LOADSYM.C, rea
    bug (read, not run): a name class::member of 63 letters makes 64 letters and a 0, one byte more than text has */
 sourceLine startLineOf(char far *name)
 {
+	symbol *s;
 	sourceLine line;
 	char far *member;
 	void far *start;
 	unsigned length;
 	char text[64];
-	symbol near *s;
 
 	member = RTL_STRCHR(name, ':');
 	if (member && member[1] == ':' && STRING_LENGTH(name) < 64) {
@@ -243,10 +251,10 @@ unsigned nearestAt(unsigned first, unsigned count, unsigned segment, unsigned of
 unsigned blockWithOffset(segmentRecord far *where, unsigned offset, scope _ss *to)
 {
 	int count;
+	unsigned number;
 	scope far *p;
 	unsigned best;
 	scope s;
-	unsigned number;
 
 	best = 0;
 	count = where->scopeCount;
@@ -321,9 +329,8 @@ void setFileName(unsigned number, char far *name)
 {
 	sourceFile near *q;
 	int change, grow;
-	unsigned oldLength, rest, place, i, old;
+	unsigned length, oldLength, rest, place, i, old;
 	sourceFile near *p;
-	unsigned length;
 
 	if (number > tableHeader.files || number == 0)
 		return;
@@ -387,12 +394,12 @@ char far * getFileName(unsigned number)
 }
 
 /* a record of a table. With TO it is copied there, too */
-void far * readEntry(int table, unsigned number, void _ss *to)
+void far * readEntry(tableNumber table, unsigned number, void _ss *to)
 {
+	tableKind near *k;
 	char far *p;
 	unsigned size;
 	int wasRead;
-	tableKind *k;
 	pageHead near *page;
 
 	wasRead = 0;
@@ -443,7 +450,7 @@ copy:
 		if (s->flags.class == SC_STATIC)
 			ADD_TO(s->segment, loadSegment);
 	}
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 	/* a type may have two records, but behind the last one the segment ends, and with it what may be read */
 	if (to) {
 		if (table == T_TYPES && number < tableHeader.types)
@@ -458,7 +465,7 @@ copy:
 }
 
 /* the same, for the other files */
-void far * readRecord(int table, unsigned number, void _ss *to)
+void far * readRecord(tableNumber table, unsigned number, void _ss *to)
 {
 	return readEntry(table, number, to);
 }
@@ -467,12 +474,12 @@ void far * readRecord(int table, unsigned number, void _ss *to)
    nearbyLine is its number */
 int addressOfStart(sourceLine line, void far * far *to)
 {
+	moduleRecord near *m;
 	lineRecord far *p;
 	lineRecord this, next;
 	segmentRecord near *s;
-	unsigned i, count, n, number, best;
-	moduleRecord near *m;
 	correlation near *c;
+	unsigned i, count, n, number, best;
 
 	best = 0;
 	for (m = 0, i = 0; i < tableHeader.modules; i++, m++) {
@@ -482,7 +489,7 @@ int addressOfStart(sourceLine line, void far * far *to)
 			n = FIELD(allModules, m, correlationCount);
 			c += n - 1;
 			for (; n > 0; c--, n--) {
-#ifdef TC101
+#if defined(TC101) || defined(BC30)
 				if (FIELD(debugCorrelationTable, c, file) != line.file)
 					continue;
 				{
@@ -527,17 +534,80 @@ int addressOfStart(sourceLine line, void far * far *to)
 	return 0;
 }
 
+#ifdef BC30
+/* Gives TAKE the address of each piece of code that the line has, or the last line before it with code. TAKE returns 0 to go on. The result is
+   the number of addresses that it took. As in addressOfStart(), but one line can be in several functions made from a template */
+int addressesOfLine(sourceLine line, int (far *take)(void far *address))
+{
+	moduleRecord near *m;
+	lineRecord far *p;
+	lineRecord this, next;
+	segmentRecord near *s;
+	correlation near *c;
+	unsigned i, n, best, taken;
+	unsigned count, number;
+
+	best = 0;
+	taken = 0;
+	for (m = 0, i = 0; i < tableHeader.modules; i++, m++) {
+		if (FIELD(allModules, m, files) <= line.file && FIELD(allModules, m, files) + FIELD(allModules, m, fileCount) > line.file) {
+			moduleOfLine = allModules + m;
+			c = NEAR_RECORD(correlation, FIELD(allModules, m, correlations));
+			n = FIELD(allModules, m, correlationCount);
+			c += n - 1;
+			for (; n > 0; c--, n--) {
+				if (FIELD(debugCorrelationTable, c, file) != line.file)
+					continue;
+				{
+					number = FIELD(debugCorrelationTable, c, lines) - 1;
+					count = FIELD(debugCorrelationTable, c, lineCount);
+					p = readEntry(T_LINES, (number >> 4) + 1, 0);
+					next = p[number & 15];
+					segmentOfLine = segmentsTable + (s = NEAR_RECORD(segmentRecord, FIELD(debugCorrelationTable, c, segment)));
+					for (; count > 0; number++, count--) {
+						this = next;
+						if (count > 1) {
+							p = readEntry(T_LINES, ((number + 1) >> 4) + 1, 0);
+							next = p[(number + 1) & 15];
+						}
+						if (this.number > line.line)
+							continue;
+						if (next.offset == this.offset && count > 1) {
+							if (next.number < line.line)
+								continue;
+						} else if (this.number < line.line) {
+							if (this.number > best)
+								best = this.number;
+							continue;
+						}
+						if (this.number < best)
+							continue;
+						best = this.number;
+						if (this.number == line.line) {
+							if (take(FAR_POINTER(FIELD(segmentsTable, s, segment), this.offset)))
+								return taken;
+							taken++;
+						}
+					}
+				}
+			}
+		}
+	}
+	return taken;
+}
+#endif
+
 /* the source line of an address, with the address where its code begins and the length of that code */
 sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *length)
 {
 	lineRecord line;
 	segmentRecord far *p;
+	correlation near *c;
 	unsigned number, parts, count, isLast, end, begin, best;
 	pageHead near *first;
 	unsigned page, at;
 	lineRecord far *q;
 	unsigned firstPage, lastPage, nearPage, size;
-	correlation near *c;
 	pageHead near *h;
 	static sourceLine matchingLine;
 
@@ -594,7 +664,7 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 			line = *q;
 		else if (line.number == -1)
 			goto next;
-#ifdef TC101
+#if defined(TC101) || defined(BC30)
 		if (line.offset < best)
 			goto next;
 		{
@@ -739,6 +809,12 @@ static nameBlock near * near newBlock(unsigned length)
 	}
 }
 
+#ifdef BC30
+#define THIS_FIRST(n)	((n) & 0xFFFF)		/* match: the mask gives no code, but the compiler works out this side first then */
+#else
+#define THIS_FIRST(n)	(n)
+#endif
+
 /* the text of a name */
 char far * loadName(unsigned number)
 {
@@ -754,7 +830,7 @@ char far * loadName(unsigned number)
 			return MK_FP(pagePool.segment, (unsigned long)(unsigned)(b + 1));
 		b = FIELD(pagePool.segment, b, next);
 	} while (b != firstName);
-	length = (unsigned)NAME_POSITIONS[number] - (unsigned)NAME_POSITIONS[number - 1];
+	length = NAME_POSITIONS[THIS_FIRST(number)] - NAME_POSITIONS[number - 1];
 	b = newBlock(length);
 	IDE_LSEEK(symbolFile, NAME_POSITIONS[number - 1], 0);
 	IDE_READ(symbolFile, (unsigned far *)&pagePool, (unsigned)(b + 1), length);
@@ -822,7 +898,7 @@ static hashedName near * near findName(char *name)
 /* Looks for a name among COUNT symbols from FIRST: the result and foundNumber, and a copy in *TO. TAGS: 0 no names of structures, 1
    only these, 2 other names first, then these. A name @class@function$parameters is compared only up to the $; when it fits several
    functions, the result is 0 and foundNumber is 1. HASHED may have the name's place in the hash table */
-symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to)
+symbol * searchScope(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to)
 {
 	symbol far *p;
 	int mangled, matches;
@@ -835,8 +911,8 @@ symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName
 		return 0;
 	}
 	if (tablesInFile) {
-		register hashedName near *h;
 		unsigned near *at, n;
+		hashedName near *h;
 
 		h = hashed;
 		if (!h) {
@@ -847,7 +923,7 @@ symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName
 			}
 		}
 		if (tags > 1) {
-			symbol near *s;
+			symbol *s;
 
 			s = searchScope(first, count, name, h, 0, to);
 			if (s)
@@ -877,7 +953,7 @@ symbol near * searchScope(unsigned first, unsigned count, char *name, hashedName
 		symbol near *s;
 
 		if (tags > 1) {
-			symbol near *t;
+			symbol *t;
 
 			t = searchScope(first, count, name, 0, 0, to);
 			if (t)
@@ -937,7 +1013,7 @@ found:
 }
 
 /* the same, for the other files */
-symbol near * lookInRange(unsigned first, unsigned count, char *name, hashedName near *hashed, int tags, symbol _ss *to)
+symbol * lookInRange(unsigned first, unsigned count, char near *name, hashedName near *hashed, int tags, symbol _ss *to)
 {
 	return searchScope(first, count, name, hashed, tags, to);
 }
@@ -946,7 +1022,7 @@ extern char thisText[];						/* LOADSYM.C, in 1.01 CALLS.C: "this" */
 
 /* When the scope is in a function of a class: the symbol of its parameter `this', if the function is on the stack; if not, outOfScope is
    set. With a scope of its own, memberName must be a member of the class */
-symbol near * getInstance(unsigned scopeNumber)
+symbol * getInstance(unsigned scopeNumber)
 {
 	scope far *p;
 	unsigned last;
@@ -1016,12 +1092,12 @@ symbol near * getInstance(unsigned scopeNumber)
 
 /* Looks for a name as the program means it at the current place: with LOCALS in the scopes around it and among the members of the
    function's class, with OTHERS in the module and among the global symbols, as C, Pascal and C++ write them */
-symbol near * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to)
+symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to)
 {
+	symbol *s;
 	hashedName near *hashed;
 	scope far *p;
 	unsigned last;
-	symbol near *s;
 
 	foundScope = 0;
 	outOfScope = 0;
@@ -1136,7 +1212,7 @@ unsigned mapOverlay(unsigned segment)
 	unsigned there;
 
 	if (overlaid) {
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 		if (haveExtended) {		/* a function of the program: the loader calls it in real mode */
 			if (inServer)
 				return segment;
@@ -1144,8 +1220,12 @@ unsigned mapOverlay(unsigned segment)
 			_CX = FP_OFF(moduleOverlay);
 			_AX = segment;
 			_BX = SERVE_CALL;
+#ifdef BC30
+			there = callServer(0, 0);
+#else
 			geninterrupt(0x41);
 			there = _AX;
+#endif
 		} else
 #endif
 		{
@@ -1159,11 +1239,21 @@ unsigned mapOverlay(unsigned segment)
 }
 
 /* ---- the memory of the program */
-#ifdef BCX
+#ifdef REAL_MODE_PROGRAM
 #define DOS_SELECTOR	0xE803			/* of the loader: a selector for CX:DX bytes at SI:BX, as in SELECTOR.ASM */
 #define DOS_FREE	0x49
 
 /* a selector for the 64K from a paragraph on */
+#ifdef BC30
+static unsigned near selectorFor(unsigned paragraph)
+{
+	return selectorOf(paragraph, 0x100);
+}
+
+static void near freeSelectorFor(unsigned selector)
+{
+}
+#else
 static unsigned near selectorFor(unsigned paragraph)
 {
 	unsigned long at;
@@ -1184,6 +1274,7 @@ static void near freeSelectorFor(unsigned selector)
 	_ES = selector;
 	geninterrupt(0x21);
 }
+#endif
 
 void storeInProgram(void far *to, void far *from, unsigned n)
 {
@@ -1193,7 +1284,11 @@ void storeInProgram(void far *to, void far *from, unsigned n)
 		copyProgram(to, from, n);
 	else {
 		selector = selectorFor(FP_SEG(to));
+#ifdef BC30
+		RTL_MEMMOVE(MK_FP(selector, FP_OFF(to)), from, n);
+#else
 		copyProgram(FAR_POINTER(selector, FP_OFF(to)), from, n);
+#endif
 		freeSelectorFor(selector);
 	}
 }
@@ -1206,7 +1301,11 @@ void readProgram(void far *to, void far *from, unsigned n)
 		copyProgram(to, from, n);
 	else {
 		selector = selectorFor(FP_SEG(from));
+#ifdef BC30
+		copyProgram(to, MK_FP(selector, FP_OFF(from)), n);
+#else
 		copyProgram(to, FAR_POINTER(selector, FP_OFF(from)), n);
+#endif
 		freeSelectorFor(selector);
 	}
 }

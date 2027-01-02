@@ -25,6 +25,13 @@ extern int checkCodePackSize(void far *field, int key, int event);
 extern int checkSegmentAlignEntry(void far *field, int key, int event);
 extern int pressedMoreCodeGen(void);
 extern int closeOptionsDialog(int answer);
+#ifdef BC30
+extern int doneWarnings(int answer);
+extern int doneOptimizations(int answer);
+extern int pressedNoOptimizing(void);		/* Default, Fastest Code, Smallest Code in Optimizations */
+extern int pressedFastestCode(void);
+extern int pressedSmallestCode(void);
+#endif
 
 /* ---- BREAKTAB.C */
 extern int pressedBreakListOk(void);
@@ -47,6 +54,9 @@ extern int checkResult(void far *field, int key, int event);
 extern int checkValueNew(void far *field, int key, int event);
 extern int pressedEvaluateNow(void);
 extern int modifyExpression(void);
+#ifdef BC30
+#define checkHeap	checkHeapSize		/* the heap has a function CHECKHEAP */
+#endif
 extern int checkHeap(void far *field, int key, int event);
 
 /* ---- ENVIROPT.C */
@@ -62,6 +72,9 @@ extern int letterMouseSpeed(void far *control, char key);
 extern int enterMouseSpeed(void far *control);
 extern void drawMouseSpeed(void far *control, int event);
 extern int checkDefaultExtension(void far *field, int key, int event);
+#ifdef BC30
+extern int checkPageSize(void far *field, int key, int event);
+#endif
 extern int keyDel(void far *list, int key);
 
 /* ---- FILEBOX.C */

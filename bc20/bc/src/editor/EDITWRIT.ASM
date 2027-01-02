@@ -137,8 +137,7 @@ WriteLines	proc	near
 	mov	cx, ax			; the last line may end earlier
 @@haveLength:
 	les	di, writeBuffer
-	cmp	word ptr es:[di], SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[di]>, @@loaded, direct
 	mov	bx, word ptr writeBuffer
 	mov	dx, word ptr writeBuffer+2
 	call	EK_FREE_BLOCK
@@ -311,8 +310,7 @@ WriteLines	proc	near
 	mov	cx, ax			; the last line may end earlier
 @@haveLength:
 	les	di, writeBuffer
-	cmp	word ptr es:[di], SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[di]>, @@loaded, direct
 	mov	bx, word ptr writeBuffer
 	mov	dx, word ptr writeBuffer+2
 	call	EK_FREE_BLOCK

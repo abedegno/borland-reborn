@@ -1,15 +1,20 @@
 /* target: seg014 */
 /* opts: -mm -p -Y -O -Z -d -y -DIDE */
 /* in 3.0: 12 at 0307 */
+/* opts in 3.0: -y */
 /* IDEMAIN.C: the start of the IDE with its command line, and the commands that compile a file, make the
    program, or build it anew.
 
    With /m or /b the IDE makes or builds the project without showing its menus, writes the messages on
    the user's screen, and ends. */
 #include <dos.h>
+#include "NAMES30.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "HEAP.H"
+#ifdef BC30
+#include "IDEMAIN.H"
+#endif
 #include "IDE.H"
 #include "CATCH.H"
 #include "ROOM.H"
@@ -40,6 +45,7 @@
 #include "NOTICE.H"
 #include "PROJWIN.H"
 #include "VIDEO.H"
+#include "MOUSE.H"
 #include "PROJFILE.H"
 #include "STATLINE.H"
 #include "KEYS.H"
@@ -48,6 +54,14 @@
 #include "MSGWIN.H"
 #include "WARNINGS.H"
 #include "INPUTLIN.H"
+
+/* with the option -S the user wants the assembler file (2.0 does not look) */
+#ifdef BC30
+extern char ASSEMBLY_OUTPUT;
+#define SOURCE_MAY_GO	(!(int)ASSEMBLY_OUTPUT)
+#else
+#define SOURCE_MAY_GO	1
+#endif
 
 /* results of compileFile() and translateFile(): 0 good, 1 warnings, 2 errors, 3 fatal, and */
 #define FOR_ASSEMBLER	4		/* there is an assembler file that must still be translated */
@@ -64,6 +78,15 @@ extern signed char MEMORY_LIMIT_GIVEN;
 struct warningSwitch { char name[3]; char on; };
 #define WARNINGS	((struct warningSwitch *)WARNING_SWITCH_TABLE)
 
+#ifdef BC30
+extern char GLOBAL_SUBEXPRESSIONS, LOCAL_SUBEXPRESSIONS;
+/* the buttons for both in the dialog Optimizations */
+extern char far subexpressions;
+#define SAME_IN_FUNCTION	0
+#define SAME_IN_BLOCK		1
+#define SAME_NOWHERE		2
+#endif
+
 /* the assembler run that the compiler has prepared */
 extern char far *TASM_OBJECT_NAME;
 extern char far *TASM_SOURCE_NAME;
@@ -79,6 +102,12 @@ extern int memoryForEms, extendedReserve, extendedSize;
 extern char far programPath[];
 extern char far commandLineHelp[];
 extern int startDesktop(void);			/* the first command */
+#ifdef BC30
+extern int readConfiguration(void);		/* TCCONFIG.TC from this directory or from that of BC.EXE. 0: there is none */
+extern void cdecl catchExtender(void far *unused);	/* INT 2Fh */
+extern unsigned long far REAL_HEAP_SIZE, far EXT_HEAP_SIZE;
+extern long YOMINITEMSHEAP(unsigned, unsigned, unsigned pages);
+#endif
 
 int batchMode = 0;
 int dualMonitor = 0;
@@ -88,16 +117,27 @@ struct date CURRENT_DATE;
 struct time CURRENT_TIME;
 unsigned commandArguments;
 char givenFile[PATH_SIZE];
+#ifndef BC30
 char targetMade[PATH_SIZE];
+#endif
 long linesDone;
 int linkState;
+#ifdef BC30
+unsigned outerFrame[10];			/* where an error goes that no command catches */
+#else
 unsigned outerFrame[7];			/* where an error goes that no command catches */
+#endif
+#ifdef BC30
+#undef runningJob		/* the place among the others comes from the name, and with COMPILER_USE it would be another one */
+#endif
 int runningJob;
 char currentFile[128];
 unsigned messagesMade;
 unsigned mistakesMade;
 char systemPath[68];
+#ifndef BC30
 char objName[PATH_SIZE];
+#endif
 
 /* forgets all messages and draws the window empty; nothing happens when there are none */
 int removeMessages(void)
@@ -124,7 +164,7 @@ void takeOptions(void)
 }
 #else
 /* makes texts of the numbers, and the compiler's options of the buttons. A button in the bits 4 to 7 of its
-   word, from an older configuration probably, moves four bits up. */
+   word, from an older configuration probably, moves four bits up; 3.0 does not do that any more. */
 void takeOptions(void)
 {
 	formatInto(identifierText, "%d", NAME_LIMIT);
@@ -136,8 +176,10 @@ void takeOptions(void)
 
 	if (!prologKind) prologKind = PROLOG_DOS;
 	if (!outputKind) outputKind = OUTPUT_DOS;
+#ifndef BC30
 	if (prologKind & 0xF0) prologKind <<= 4;
 	if (outputKind & 0xF0) outputKind <<= 4;
+#endif
 
 	OPTION_OVERLAY_CODE = 0;
 	OPTION_WINDOWS_MODE = 0;
@@ -151,7 +193,11 @@ void takeOptions(void)
 	}
 
 	linkPlatform = linkFileKind = 0;
+#ifdef BC30
+	if (outputKind & (OUTPUT_DOS | OUTPUT_OVERLAID | OUTPUT_DUAL)) {
+#else
 	if (outputKind & (OUTPUT_DOS | OUTPUT_OVERLAID)) {
+#endif
 		linkFileKind = LINK_EXE;
 		linkPlatform = LINK_FOR_DOS;
 	} else if (outputKind & OUTPUT_WINDOWS) {
@@ -168,15 +214,119 @@ void takeOptions(void)
 		case SS_ALWAYS_DS: OPTION_SS_EQUALS_DS = 1; break;
 	}
 
+#ifdef BC30
+	/* of the switches for the same subexpressions the dialog has only one group of buttons */
+	if (GLOBAL_SUBEXPRESSIONS) subexpressions = SAME_IN_FUNCTION;
+	else if (LOCAL_SUBEXPRESSIONS) subexpressions = SAME_IN_BLOCK;
+	else subexpressions = SAME_NOWHERE;
+
+	/* the dialogs have one button for warnings of the same name */
+	WARNINGS[WARN_LVC2] = WARNINGS[WARN_LVC3] = WARNINGS[WARN_LVC4] = WARNINGS[WARN_LVC];
+	WARNINGS[WARN_PRO2] = WARNINGS[WARN_PRO];
+#else
 	/* the dialogs have one button for warnings of the same name */
 	WARNINGS[WARN_LVC] = WARNINGS[WARN_LVC2] = WARNINGS[WARN_LVC3] = WARNINGS[WARN_LVC4];
 	WARNINGS[WARN_PRO] = WARNINGS[WARN_PRO2];
+#endif
 	WARNINGS[WARN_NCF2] = WARNINGS[WARN_NCF];
+}
+#endif
+
+#ifdef BC30
+#define EXTENDER	0xFB42		/* AX for a function of the DOS extender on interrupt 2Fh; BX has its number: */
+#define FREE_MEMORY	0x1D		/* gives CX:DX */
+#define KEEP_FREE	0x17		/* takes CX:DX */
+
+/* how many bytes the extender has left */
+unsigned long extenderRoom(void)
+{
+	_AX = EXTENDER;
+	_BX = FREE_MEMORY;
+	geninterrupt(0x2F);
+	_AX = _DX;
+	_DX = _CX;
+}
+
+/* tells the extender to have ROOM bytes again: the heaps give back what they have taken since */
+void restoreExtenderRoom(unsigned long room)
+{
+	if (extenderRoom() != room) {
+		_AX = EXTENDER;
+		_BX = KEEP_FREE;
+		_CX = FP_SEG(room);
+		_DX = FP_OFF(room);
+		geninterrupt(0x2F);
+	}
 }
 #endif
 
 /* Compiles one file with the options of its item in the project. The result stays STOPPED when an error
    ended the compile through the frame of CATCH_ERROR(). */
+#ifdef BC30
+int compileFile(char *name)
+{
+	unsigned long room;
+	int mouse;
+	char options[128];
+	char object[84];
+	int result = STOPPED;
+
+	RTL_GETDATE(&CURRENT_DATE);
+	RTL_GETTIME(&CURRENT_TIME);
+	LINES_COMPILED = 0;
+	if (!CATCH_ERROR()) {
+		STRING_COPY(currentFile, name);
+		makeRelative(currentFile);
+		if (firstFile[0] == ' ') STRING_COPY(firstFile, currentFile);
+		splitName(currentFile);
+		OPTION_FLAGS = 1;
+		if (!alwaysCpp && STRING_COMPARE(pathSuffix, cppExtension)) OPTION_FLAGS = 0;
+		fetchCurrentOutput(object);
+		removeCurrentParts();
+		joinName(currentFile);
+		showCurrentFile(currentFile);
+		if (!(int)object[0]) {
+			OPTION_OBJECT_NAME = 0;
+			OPTION_OUTPUT_DIR = outputDirectory;
+		} else {
+			OPTION_OBJECT_NAME = object;
+			OPTION_OUTPUT_DIR = 0;
+		}
+		WARNINGS[WARN_PRO].on = WARNINGS[WARN_PRO2].on;
+		acceptAnyName = 1;
+		dropResults(1);
+		getLocalOptions(options);
+		expandMacrosIn(options, CUT_MACROS | CUT_DEPENDENCIES | OF_PROJECT, 1);
+		IDE_EXTRA_OPTIONS = options;
+		PCH_FILE_NAME = pchFileName;
+		if (currentFlagsOfItem() & ITEM_OVERLAY) inOverlay = 1;
+		else inOverlay = 0;
+		takeMouseAway();
+		saveMouse(savedMouse);
+		if ((mouse = mouseThere) != 0) {
+			restoreMouse(mouseAtStart);
+			mouseThere = 0;
+		}
+		room = extenderRoom();
+		result = COMPILE_ONE_FILE(currentFile);
+		restoreExtenderRoom(room);
+		if ((mouseThere = mouse) != 0) {
+			restoreMouse(savedMouse);
+			bringMouseBack();
+		}
+		IDE_EXTRA_OPTIONS = 0;
+		closeCompilation(result <= stopAfter ? 1 : 0);
+		acceptAnyName = 0;
+		RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, sizeof outerFrame);
+		linesDone += LINES_COMPILED;
+		mistakesMade += ERROR_TOTAL;
+		messagesMade += DIAGNOSTIC_COUNT;
+		LINES_COMPILED = ERROR_TOTAL = DIAGNOSTIC_COUNT = 0;
+	}
+	catchDepth--;
+	return result;
+}
+#else
 int compileFile(char *name)
 {
 	char options[128];
@@ -235,6 +385,7 @@ int compileFile(char *name)
 	catchDepth--;
 	return result;
 }
+#endif
 
 #ifdef TC101
 /* A file that does not go to the compiler goes to its item's program, whose window is the progress window */
@@ -286,8 +437,12 @@ int translateFile(char *name)
 }
 #else
 /* A file that does not go to the compiler goes to its item's program, or to the import librarian or the
-   resource compiler, whose window is the progress window. */
+   resource compiler, whose window is the progress window. In 3.0 WHY says which one. */
+#ifdef BC30
+int translateFile(char *name, int why)
+#else
 int translateFile(char *name)
+#endif
 {
 	int number;
 	char title[80];
@@ -296,9 +451,18 @@ int translateFile(char *name)
 	int result, program;
 
 	splitName(name);
+#ifdef BC30
+	switch (why) {
+		case TO_TRANSLATE: translatorOfItem(title); break;
+		case TO_IMPLIB: STRING_COPY(title, "~Import Librarian"); break;
+		case TO_BIND: STRING_COPY(title, "R~esource Compiler"); break;
+		case TO_LIBRARY: STRING_COPY(title, "Turbo ~Librarian"); break;
+	}
+#else
 	if (STRING_COMPARE(pathSuffix, exeExtension) && STRING_COMPARE(pathSuffix, dllExtension)) translatorOfItem(title);
 	else if (forImportLibrary) STRING_COPY(title, "~Import Librarian");
 	else STRING_COPY(title, "R~esource Compiler");
+#endif
 
 	if (title[0] == 0) {
 		if ((result = compileFile(name)) == FOR_ASSEMBLER) {
@@ -307,13 +471,13 @@ int translateFile(char *name)
 				STRING_COPY(title, "~Turbo Assembler");
 				removeTitleTilde(title);
 				showFatal(translatorMissing, title);
-				deleteFile(TASM_SOURCE_NAME);
+				if (SOURCE_MAY_GO) deleteFile(TASM_SOURCE_NAME);
 				result = FAILED;
 			} else {
 				result = startTranslator(program, line) == 0 ? 0 : stopAfter + 1;
 				closeCompilation(result <= stopAfter ? 1 : 0);
 				if (result) deleteFile(TASM_OBJECT_NAME);
-				else deleteFile(TASM_SOURCE_NAME);
+				else if (SOURCE_MAY_GO) deleteFile(TASM_SOURCE_NAME);
 			}
 			progressReady = 0;
 			prepareStatusWindow(TO_COMPILE);
@@ -358,6 +522,34 @@ int translateFile(char *name)
 }
 #endif
 
+#ifdef BC30
+/* the whole name of the program that Make makes: the name comes from the project or from the file on top, the ending from what is to be made */
+char *programSource(char *to)
+{
+	int number = -1;
+
+	if (projectName[0]) {
+		if (defaultProject) {
+			if (findNextItem(&number) == -1) STRING_COPY(to, whichFile(findTopmost()));
+			else STRING_COPY(to, ((struct projectItem far *)handleAddress(projectItems))[number].name);
+		}
+		else STRING_COPY(to, projectName);
+	}
+	else STRING_COPY(to, whichFile(findTopmost()));
+	splitName(to);
+	outputName(to, pathName, afterCompiling == RUN_LIBRARIAN ? libraryExtension : outputKind & OUTPUT_DLL ? dllExtension : exeExtension);
+	fullPath(to, to);
+	return to;
+}
+
+/* the file that the menu Compile means: where the message on the bar is, the one on the bar of the project window, or the one on top */
+static char * near fileOnTop(void)
+{
+	if (areMessagesActive()) return fileOfMessage();
+	if (isProjectActive()) return fileWithBar();
+	return whichFile(findTopmost());
+}
+#else
 /* the file that gives the program its name: of the project, or the one on top */
 char *programSource(char *to)
 {
@@ -408,6 +600,7 @@ void nameResults(void)
 	if (defaultProject) givenFile[0] = 0;
 	else STRING_COPY(givenFile, projectName);
 }
+#endif
 
 /* compiles all again: without the precompiled header, and without the times that make compares */
 int buildAll(void)
@@ -440,10 +633,22 @@ int linkProgram(void)
 
 int compileOnTop(void)			/* the file of the editor on top */
 {
+#ifdef BC30
+	char *name;
+	int key;
+	int result;
+
+	name = fileOnTop();
+	if (name == 0 || *name == 0) {
+		showFatal(nothingToCompile, 0L);
+		return DONE;
+	}
+#else
 	int key;
 	char *name;
 	int result;
 
+#endif
 	if (CATCH_ERROR()) {
 		catchDepth--;
 		closeProgress(BROKEN_OFF);
@@ -451,12 +656,18 @@ int compileOnTop(void)			/* the file of the editor on top */
 	}
 	programReset();
 	closeMenus(-1);
+#ifndef BC30
 	name = fileOnTop();
+#endif
 	progressReady = 0;
 	openProgress(TO_COMPILE);
 	prepareStatusWindow(TO_COMPILE);
 	setCurrentItem(name);
+#ifdef BC30
+	result = translateFile(name, TO_TRANSLATE);
+#else
 	result = translateFile(name);
+#endif
 	showRoom();
 	result = result == STOPPED ? BROKEN_OFF : COMPILED;
 	key = closeProgress(result);
@@ -592,6 +803,150 @@ int cdecl main(int count, char far * far *arguments)
 			writeMessageAsText(i);
 			writeText(TOKEN_TEXT_BUFFER);
 			writeText("\n");
+		}
+		restoreSystem();
+		return mistakesMade ? 1 : 0;
+	}
+	runMenusAndWindows(i);
+	leaveForGood(0);
+	return 0;
+}
+#elif defined(BC30)
+/* The switches are those of the text at commandLineHelp, and /n, which it does not tell: a file name that goes to sourceDirectories. The first loop
+   looks for those that must be known before there is a heap */
+int cdecl main(int count, char far * far *arguments)
+{
+	int length, kilobytes, given;
+	register int i, ems;
+
+	given = 0;
+	length = 0;
+	STRING_COPY(systemPath, arguments[0]);
+	splitName(systemPath);
+	pathName[0] = 0;
+	pathSuffix[0] = 0;
+	joinName(systemPath);
+	readConfiguration();
+	ems = memoryForEms;
+	kilobytes = extendedSize;
+	askSwitchLetter();
+	for (i = 0; i < count; i++) {
+		int ok;
+
+		if (arguments[i][0] == switchLetter && RTL_TOUPPER(arguments[i][1]) == 'R') {
+			swapDiskName[0] = arguments[i][2];
+			swapDiskName[2] = slash;
+		}
+		if (arguments[i][0] == switchLetter) {
+			switch (RTL_TOUPPER(arguments[i][1])) {
+				case 'X':
+					kilobytes = ANY_MEMORY;
+					if (arguments[i][2] == '-') kilobytes = 0;
+					else if (arguments[i][2] == '=') {
+						kilobytes = parseWord(arguments[i] + 3, &ok);
+						if (!ok) kilobytes = ANY_MEMORY;
+					}
+					break;
+				case '?':
+				case 'H':
+					printText(commandLineHelp);
+					return 0;
+			}
+		}
+	}
+	catchBreak(1);
+	switchInt9();
+	installErrorHandler();
+	catchExtender(0L);
+	initMemory(arguments[0], kilobytes);
+	STRING_COPY(systemPath, arguments[0]);
+	splitName(systemPath);
+	pathName[0] = 0;
+	pathSuffix[0] = 0;
+	joinName(systemPath);
+	installDispatchVector();
+
+	for (i = 1; i < count; i++) {
+		char *s;
+		int ok;
+		unsigned at;
+		int good;
+
+		STRING_COPY(currentFile, arguments[i]);
+		s = currentFile;
+		if (*s == switchLetter) {
+			s++;
+			switch (RTL_TOUPPER(*s++)) {
+				case 'N': given = i; break;
+				case 'M': batchMode = MAKE_ONLY; break;
+				case 'B': batchMode = BUILD_ONLY; break;
+				case 'D': dualMonitor = 1; break;
+				case 'L': lcdColours = 1; break;
+				case 'P': restorePalette = 1; break;
+				case 'S':
+					if (*s != '-') MEMORY_LIMIT_GIVEN = 1;
+					break;
+				case 'E':
+					ems = -1;
+					if (*s == '-') {
+						ems = 0;
+						continue;
+					}
+					if (*s == '=') {
+						ems = parseWord(++s, &ok);
+						if (!ok) ems = 0;
+					}
+					break;
+				case 'R':
+				case 'X':
+					break;
+				default:
+					printText(OVR_ENSURE_IMAGE_LOADED(commandLineHelp));
+					restoreSystem();
+					return 0;
+			}
+		} else {
+			at = length;
+			acceptAnyName++;
+			s[80] = 0;
+			capitals(s);
+			good = splitName(s);
+			acceptAnyName--;
+			if (good) {
+				if (!STRING_COMPARE(pathSuffix, ".PRJ")) STRING_COPY(givenFile, s);
+				else {
+					length += STRING_LENGTH(s) + 1;
+					if (!commandArguments) commandArguments = allocHandle(length);
+					else resizeHandle(commandArguments, length);
+					STRING_COPY(farAddress(ADDRESS(commandArguments, at)), s);
+				}
+			}
+		}
+	}
+	extendedMemory = EXT_HEAP_SIZE + REAL_HEAP_SIZE;
+	if (ems) expandedMemory = YOMINITEMSHEAP(0, 0, ems == -1 ? 0 : ems);
+
+	if (SET_JUMP(outerFrame)) leaveForGood(3);
+	else RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, sizeof outerFrame);
+	i = startDesktop();
+	if (given) {
+		STRING_COPY(sourceDirectories, arguments[given] + 2);
+		capitals(sourceDirectories);
+	}
+	if (batchMode) {
+		if (defaultProject && isSpecialWindow(EDITED_WINDOW)) {
+			leaveIde(1);
+			return 0;
+		}
+		showStatus(makingStatus);
+		if (batchMode == MAKE_ONLY) makeProgram();
+		else buildAll();
+		if (autoSaveProject) saveProject();
+		leaveScreen(1);
+		for (i = 1; i <= countedLines; i++) {
+			writeMessageAsText(i);
+			printText(TOKEN_TEXT_BUFFER);
+			printText("\n");
 		}
 		restoreSystem();
 		return mistakesMade ? 1 : 0;

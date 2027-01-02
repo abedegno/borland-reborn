@@ -1,7 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:1449 */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 67 at 1533 */
+; /* in 3.0: 67 at 1503 */
 ; EDITFIND.ASM: searches for a text, and for the other one of a pair of brackets, quotes or comments.
 ;
 ; In a regular expression . is any character, [abc], [a-z] and [^a] are sets, * and + repeat what is before them,
@@ -67,7 +67,14 @@ foundLine	equ	word ptr [bp-28h]	; the line where the found text ends
 else
 lineEnd		equ	word ptr [bp-22h]
 foundLine	equ	word ptr [bp-24h]	; the line where the found text ends
-pattern		equ	byte ptr [bp-0c4h]	; MAX_PATTERN bytes
+ifdef	BC30
+beginColumn	equ	word ptr [bp-26h]	; where the search begins
+beginLine	equ	word ptr [bp-28h]
+SEARCH_ROOM	equ	0c8h
+else
+SEARCH_ROOM	equ	0c4h
+endif
+pattern		equ	byte ptr [bp-SEARCH_ROOM]	; MAX_PATTERN bytes
 endif
 ; variables of MCMD_MATCH_PAIR_RIGHT and MCMD_MATCH_PAIR_LEFT
 backward	equ	word ptr [bp-2]
@@ -89,8 +96,59 @@ ifdef	TC101
 else
 	extrn	EK_CURSOR_CHAR_LEFT:far, EK_CURSOR_CHAR_RIGHT:far, EK_END_CURSOR:far
 endif
+ifdef	BC30
+	extrn	EK_MOVE_TO_TEMP_POS:far, EK_SET_TEMP_POS:far
+endif
 	extrn	EK_IS_WORD_CHARACTER:far, MCMD_MOVE_TO_TEMP_POS:far, MCMD_SET_TEMP_POS:far
 	public	MCMD_MATCH_PAIR_LEFT, MCMD_MATCH_PAIR_RIGHT, MCMD_SEARCH
+
+; With FIND_NO_CASE: jump to TARGET when the character AL is no small letter, or no capital. In 3.0 AL has small letters only,
+; but may be any letter of Windows
+JUMP_NOT_SMALL	macro	target
+ifdef	BC30
+	call	IsLetter
+	jae	target
+else
+	cmp	al, 'a'
+	jb	target
+	cmp	al, 'z'
+	ja	target
+endif
+	endm
+
+ifdef	BC30
+; Is AL a letter, with those of Windows? Carry: yes
+IsLetter	proc	near
+	cmp	al, 0feh
+	ja	@@no
+	cmp	al, 0f7h		; the sign for division
+	je	@@no
+	ja	@@yes
+	cmp	al, 0e0h
+	jae	@@yes
+	cmp	al, 0deh
+	ja	@@no
+	cmp	al, 0d7h		; and for multiplication
+	je	@@no
+	ja	@@yes
+	cmp	al, 0c0h
+	jae	@@yes
+	cmp	al, 'z'
+	ja	@@no
+	cmp	al, 'a'
+	jae	@@yes
+	cmp	al, 'Z'
+	ja	@@no
+	cmp	al, 'A'
+	jb	@@no
+@@yes:
+	stc
+	ret
+@@no:
+	clc
+	ret
+IsLetter	endp
+endif
 
 ; SI = the pattern on the stack, AL = its first character
 BeginPattern	proc	near
@@ -167,11 +225,29 @@ NextPart	proc	near
 	mov	patternPlace, si
 	clc
 	ret
+ifdef	BC30
+; a ] as the first character belongs to the set
+@@set:
+	lods	byte ptr PATTERN_SEG:[si]
+	cmp	al, '^'
+	loopne	@@inSet
+	jne	@@notClosed
+	lods	byte ptr PATTERN_SEG:[si]
+	jmp	@@nextInSet
+@@inSet:
+	lods	byte ptr PATTERN_SEG:[si]
+	cmp	al, ']'
+@@nextInSet:
+	loopne	@@inSet
+	je	@@setClosed
+@@notClosed:
+else
 @@set:
 	lods	byte ptr PATTERN_SEG:[si]
 	cmp	al, ']'
 	loopne	@@set
 	je	@@setClosed
+endif
 	mov	si, setEnd		; no ]: the [ is a character like others
 	jmp	@@checkRepeat
 @@setClosed:
@@ -188,11 +264,17 @@ InSet	proc	near
 	mov	al, es:[di]
 	test	searchOptions, FIND_NO_CASE
 	je	@@haveChar
+ifdef	BC30
+	call	IsLetter
+	jae	@@haveChar
+	or	al, 20h
+else
 	cmp	al, 'A'
 	jb	@@haveChar
 	cmp	al, 'Z'
 	ja	@@haveChar
 	xor	al, 20h
+endif
 @@haveChar:
 	mov	dx, setEnd
 	dec	dx
@@ -203,10 +285,27 @@ InSet	proc	near
 	inc	si
 	cmp	si, dx
 	jae	@@notFound
+ifdef	BC30
+; the first character, and one before a ], is always itself
+	cmp	al, byte ptr PATTERN_SEG:[si]
+	je	@@found
+@@following:
+	inc	si
+	cmp	si, dx
+	jae	@@notFound
+	cmp	byte ptr PATTERN_SEG:[si+1], ']'
+	je	@@single
+	cmp	byte ptr PATTERN_SEG:[si], '-'
+	je	@@range
+@@single:
+	cmp	al, byte ptr PATTERN_SEG:[si]
+	jne	@@following
+else
 	cmp	byte ptr PATTERN_SEG:[si], '-'
 	je	@@range
 	cmp	al, byte ptr PATTERN_SEG:[si]
 	jne	@@next
+endif
 @@found:
 	mov	si, setPlace
 	cmp	byte ptr PATTERN_SEG:[si+1], '^'
@@ -221,7 +320,11 @@ InSet	proc	near
 	jbe	@@found
 @@skipEnd:
 	inc	si
+ifdef	BC30
+	jmp	@@following
+else
 	jmp	@@next
+endif
 @@notFound:
 	mov	si, setPlace
 	cmp	byte ptr PATTERN_SEG:[si+1], '^'
@@ -290,10 +393,7 @@ endif
 	jae	@@differs
 	test	searchOptions, FIND_NO_CASE
 	je	@@withCase
-	cmp	al, 'a'
-	jb	@@withCase
-	cmp	al, 'z'
-	ja	@@withCase
+	JUMP_NOT_SMALL	@@withCase
 	xor	al, es:[di]
 	inc	di
 	and	al, 0dfh
@@ -343,7 +443,11 @@ endif
 	dec	si
 	lea	ax, [bx].lineText
 	cmp	si, ax
+ifdef	BC30
+	jb	@@checkEnd
+else
 	jbe	@@checkEnd
+endif
 	push	di
 	mov	di, bx
 	mov	bx, si
@@ -377,10 +481,7 @@ MatchOne	proc	near
 	je	@@yes
 	test	searchOptions, FIND_NO_CASE
 	je	@@no
-	cmp	al, 'a'
-	jb	@@no
-	cmp	al, 'z'
-	ja	@@no
+	JUMP_NOT_SMALL	@@no
 	xor	al, 20h
 	cmp	al, es:[di]
 	je	@@yes
@@ -548,10 +649,7 @@ endif
 	lods	byte ptr PATTERN_SEG:[si]
 	test	searchOptions, FIND_NO_CASE
 	je	@@withCaseBackward
-	cmp	al, 'a'
-	jb	@@withCaseBackward
-	cmp	al, 'z'
-	ja	@@withCaseBackward
+	JUMP_NOT_SMALL	@@withCaseBackward
 	mov	ah, al
 @@nextNoCase:
 	mov	al, es:[di]
@@ -586,10 +684,7 @@ endif
 	lods	byte ptr PATTERN_SEG:[si]
 	test	searchOptions, FIND_NO_CASE
 	je	@@withCase
-	cmp	al, 'a'
-	jb	@@withCase
-	cmp	al, 'z'
-	ja	@@withCase
+	JUMP_NOT_SMALL	@@withCase
 	mov	ah, al
 @@nextNoCaseForward:
 	mov	al, es:[di]
@@ -702,7 +797,7 @@ MCMD_SEARCH	proc	far
 ifdef	TC101
 	EDITPROC	28h
 else
-	EDITPROC	0c4h
+	EDITPROC	SEARCH_ROOM
 endif
 	call	MCMD_SET_TEMP_POS
 	call	EK_LOAD_EDIT
@@ -756,11 +851,17 @@ endif
 @@checkCase:
 	test	searchOptions, FIND_NO_CASE
 	je	@@copy
+ifdef	BC30
+	call	IsLetter
+	jae	@@copy
+	or	al, 20h
+else
 	cmp	al, 'A'
 	jl	@@copy
 	cmp	al, 'Z'
 	jg	@@copy
 	xor	al, 20h
+endif
 @@copy:
 	stosb
 @@copied:
@@ -929,7 +1030,7 @@ ifdef	TC101
 	dec	ax
 	jle	@@startHere
 	mov	ds:win.column, ax
-else
+elseifndef	BC30
 	call	EK_WIDTH_OF_LINE
 	call	EK_LOAD_EDIT
 	inc	ax
@@ -942,7 +1043,14 @@ endif
 	call	MCMD_SET_TEMP_POS
 	call	EK_LOAD_EDIT
 @@start:
+ifdef	BC30
+	mov	ax, ds:win.tempColumn
+	mov	beginColumn, ax
 	mov	ax, ds:win.tempLine
+	mov	beginLine, ax
+else
+	mov	ax, ds:win.tempLine
+endif
 	mov	searchLine, ax
 	pop	ds:win.line
 	pop	ds:win.column
@@ -953,8 +1061,10 @@ endif
 	call	EK_LOAD_SEGMENT
 	pop	ax
 	jb	@@none
+ifndef	BC30
 	cmp	bx, dx
 	je	@@none
+endif
 	mov	cx, es:[bx].lineLength
 	inc	cx
 	test	searchOptions, FIND_BACKWARD
@@ -986,6 +1096,9 @@ endif
 	test	searchOptions, FIND_BACKWARD
 	jne	@@lineBefore
 	inc	ds:win.tempLine
+ifdef	BC30
+	je	@@none
+endif
 	inc	searchLine
 	mov	ds:win.tempColumn, 1
 @@jumpNext:
@@ -993,6 +1106,9 @@ endif
 @@lineBefore:
 	mov	ds:win.tempColumn, -1
 	dec	ds:win.tempLine
+ifdef	BC30
+	je	@@none
+endif
 	dec	searchLine
 	jne	@@jumpNext
 @@none:
@@ -1045,6 +1161,48 @@ ifdef	TC101
 	push	dx
 	push	ax
 	jmp	@@startHere
+@@found:
+	push	ax
+	push	dx
+	mov	ds:win.tempLine, si
+	mov	ds:win.tempColumn, di
+	call	MCMD_MOVE_TO_TEMP_POS
+	call	EK_LOAD_EDIT
+	pop	ds:foundColumn
+	pop	ds:win.tempLine
+	sub	ax, ax
+elseifdef	BC30
+	cmp	si, beginLine
+	jne	@@found
+	cmp	di, beginColumn
+	jne	@@found
+; Where the search began: one character further, and search again. If that is not possible, nothing is found
+	push	ds:win.column
+	push	ds:win.line
+	mov	ds:win.tempLine, si
+	mov	ds:win.tempColumn, di
+	call	EK_MOVE_TO_TEMP_POS
+	test	searchOptions, FIND_BACKWARD
+	je	@@again
+	call	EK_CURSOR_CHAR_LEFT
+	jmp	@@moved
+@@again:
+	call	EK_CURSOR_CHAR_RIGHT
+@@moved:
+	call	EK_SET_TEMP_POS
+	call	EK_LOAD_EDIT
+	pop	ds:win.line
+	pop	ds:win.column
+	mov	ax, ds:win.tempLine
+	mov	searchLine, ax
+	cmp	ax, beginLine
+	jne	@@retry
+	mov	ax, ds:win.tempColumn
+	cmp	ax, beginColumn
+	jne	@@retry
+	jmp	@@none
+@@retry:
+	jmp	@@nextLine
 @@found:
 	push	ax
 	push	dx
@@ -1240,7 +1398,9 @@ MatchPair	proc	near
 	call	CharsAtCursor
 	jb	@@jumpEndOfText
 	les	bx, ds:win.keyTable
+ifndef	BC30
 	mov	es, es:[bx]
+endif
 	mov	bx, es:[keyPairs]
 @@nextPair:
 	test	es:[bx].pairKind, LAST_PAIR

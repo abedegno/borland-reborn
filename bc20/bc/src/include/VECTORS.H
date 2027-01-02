@@ -15,7 +15,13 @@ extern void RTL_SETVECT(int number, void interrupt (far *handler)());
 extern void catchBreak(int switchDos);		/* with switchDos also switches DOS's test for Ctrl-C off */
 extern void releaseBreak(int switchDos);	/* undoes it */
 extern int breakPressed(void);			/* 1 once after one of them */
+#ifdef BC30
+extern int far stopSeen;			/* in a segment that does not move, with the handler: BREAKINT.ASM, which also has: */
+extern void cdecl catchBreakKey(void far *unused);
+extern void cdecl releaseBreakKey(void far *unused);
+#else
 extern int stopSeen;
+#endif
 extern int dosAtWork;				/* 1 during an INT 21h of DOSVIDEO.ASM */
 extern int abortPending, abortError;		/* that call failed, and the user does not want to go on; the error */
 
@@ -25,7 +31,15 @@ extern void stopKeyTimer(void);
 extern int keyQueueBusy;				/* above 0: the queue of keys is in use, and the timer does not collect keys */
 
 /* ---- HARDERR.C */
-typedef int (*errorHandler)(int error, int driveOrFlag, unsigned deviceSegment, unsigned deviceOffset);
+#ifdef BC30
+#define HANDLER	cdecl
+/* ---- CRITERR.ASM: an error in real mode goes to the handler of protected mode, too */
+extern void catchRealError(void);
+extern void releaseRealError(void);
+#else
+#define HANDLER
+#endif
+typedef int HANDLER (*errorHandler)(int error, int driveOrFlag, unsigned deviceSegment, unsigned deviceOffset);
 extern void setErrorHandler(errorHandler newHandler);
 extern void answerDos(int action);		/* leave the handler; DOS goes on in this way: */
 #define FAIL_CALL	3

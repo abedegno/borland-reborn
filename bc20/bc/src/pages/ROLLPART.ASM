@@ -1,6 +1,7 @@
 ; /* target: ovr358 */
 ; /* place: ROLLPART_TEXT ovr358:0000 */
 ; /* opts: /mu */
+; /* in 3.0: 71 at 0672 */
 ; ROLLPART.ASM: void rollPart(char from, char to, char down): rollLines for lines of the page's text, from 1; 0 stands for the
 ; first line in from and for the last one in to
 	include	PAGES.INC

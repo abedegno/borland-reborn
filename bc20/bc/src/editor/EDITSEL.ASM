@@ -54,6 +54,10 @@ EK_BLOCK_VISIBLE	proc	far
 ifndef	TC101
 	test	ds:win.options, REPLACE_BLOCK
 	je	@@visible
+ifdef	BC30
+	test	ds:win.options, EXTENDING
+	jne	@@visible
+endif
 	sub	bx, bx
 	mov	cx, bx			; BX and CX: the columns of those ends of the block that are in the line of the cursor
 	mov	ax, ds:win.line

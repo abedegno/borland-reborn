@@ -36,7 +36,11 @@ extern void showCheckText(int purpose);
 extern void showCurrentFile(char *name);
 extern int closeProgress(int state);		/* waits for a key when that is needed. The next command, DONE, CAN_RUN when the program can be
 						   started, or ORDER_QUIT in batch mode */
+#ifdef BC30
+extern void showLinkerTitles(char *program, int next);	/* NEXT: afterCompiling (OPTIONS.H) */
+#else
 extern void showLinkerTitles(char *program);
+#endif
 extern void beginStep(char *title);		/* another program works on the result */
 extern void clearStepLines(void);
 extern void tellNothingToDo(char *program);

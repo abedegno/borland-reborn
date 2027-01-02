@@ -10,9 +10,11 @@
    OVR_ENSURE_IMAGE_LOADED brings one into memory and returns its present address, which holds until the
    next overlay is loaded. */
 #include <dos.h>
+#include "NAMES30.H"
 #include "VERSION.H"
 #include "RTL.H"
 #include "DATA.H"
+#include "IDEMAIN.H"
 #include "IDE.H"
 #include "HEAPPOOL.H"
 #include "HANDLES.H"
@@ -33,7 +35,6 @@
 #include "EDBUFFER.H"
 #include "MSGWIN.H"
 #include "ERRORBOX.H"
-#include "IDEMAIN.H"
 #include "HELPNUMS.H"
 #include "MAINLOOP.H"
 #include "USERSCR.H"
@@ -50,6 +51,10 @@ struct trackEntry {			/* see MESSAGE.C */
 };
 
 extern unsigned far BCC_MESSAGE_IMAGE[];	/* offsets of the compiler's messages, by number */
+#ifdef BC30
+extern unsigned far librarianMessages[];	/* likewise of the librarian */
+#define LAST_LIBRARIAN_ERROR	22		/* above it they are warnings */
+#endif
 
 int barActive = 0;		/* the window has the keyboard */
 int currentLine = 1;		/* the line with the bar */
@@ -62,8 +67,20 @@ int lineCount, lineWidth;	/* the size of the window */
 int leftColumn;			/* the characters scrolled out on the left */
 int linkErrors;			/* the linker's messages below this number are errors; 0 until it is needed */
 
+#ifdef BC30
+#define FAR(segment, offset)	((void far *)MK_FP(segment, offset))
+#define TEXT_OF(table, number)	((char far *)MK_FP(FP_SEG(table), table[number]))
+#define FILE_OF_MESSAGE	((char far *)MK_FP(*CURRENT_FILE_POOL, FP_OFF(CURRENT_FILE_NAME)))
+/* goSourceLine(): the previous place of the window, to which the user can return, stays as it is */
+#define PLACE_TO_GO	temporary
+#define ED_GO_TO_PLACE	ED_MOVE_TO_TEMP_POS
+#else
+#define PLACE_TO_GO	previous
+#define ED_GO_TO_PLACE	ED_MOVE_TO_PREV_POS
+#define TEXT_OF(table, number)	((char far *)((unsigned long)FP_SEG(table) << 16 | table[number]))
 #define FAR(segment, offset)	((void far *)((unsigned long)(segment) << 16 | (offset)))
 #define FILE_OF_MESSAGE	((char far *)FAR(*CURRENT_FILE_POOL, CURRENT_FILE_NAME))
+#endif
 
 void far paintLine(REGISTER_20 unsigned line, int colour)
 {
@@ -139,6 +156,9 @@ void far goToFirstFileMessage(void)
 			 && STRING_COMPARE(firstFile, FILE_OF_MESSAGE) == 0) break;
 		}
 		firstLine = 0;
+#ifdef BC30
+		if (--currentLine == 0) ++currentLine;
+#endif
 		currentLine = nextMessage(1);
 	}
 }
@@ -154,9 +174,15 @@ int far goSourceLine(void)
 	char name[PATH_SIZE];
 	register int left, number;
 
+#ifdef BC30
+	if (countedLines < currentLine || !CURRENT_FILE_NAME) return 0;
+	writeMessageAsText(currentLine);
+	fullPath(name, FILE_OF_MESSAGE);
+#else
 	if (countedLines < currentLine) return 0;
 	if (!CURRENT_FILE_NAME) return 0;
 	STRING_COPY(name, FILE_OF_MESSAGE);
+#endif
 	window = findTopmost();
 	if (!sameFile(name, whichFile(window))) {
 		if (!openInEditor(name)) {
@@ -167,7 +193,13 @@ int far goSourceLine(void)
 	}
 	if (!sameFile(trackedFile, whichFile(window))) {
 		copyText(trackedFile, whichFile(window));
+#ifdef BC30
+		STRING_COPY(name, trackedFile);
+		makeRelative(name);			/* as the messages have it */
+		followLines(name);
+#else
 		followLines(trackedFile);
+#endif
 		writeMessageAsText(currentLine);
 		text = EDITOR_RECORD(window)->text;
 		NEED(text);
@@ -183,10 +215,10 @@ int far goSourceLine(void)
 		}
 	}
 	if (left) {
-		EDITOR_RECORD(window)->previous.column = entry->column ? entry->column : 1;
-		EDITOR_RECORD(window)->previous.line = entry->line ? entry->line : 1;
+		EDITOR_RECORD(window)->PLACE_TO_GO.column = entry->column ? entry->column : 1;
+		EDITOR_RECORD(window)->PLACE_TO_GO.line = entry->line ? entry->line : 1;
 	}
-	CallEditor(window, ED_MOVE_TO_PREV_POS);
+	CallEditor(window, ED_GO_TO_PLACE);
 	return 1;
 }
 
@@ -196,12 +228,20 @@ static void near trackBar(void)
 	char mark;
 	windowHandle window;
 	register unsigned colour;
+#ifdef BC30
+	char name[PATH_SIZE];
+#endif
 
 	if (!tracking) return;
 	if (!kindIsOpen(EDITOR_WINDOW)) return;
 	if ((window = findTopmost()) == 0) return;
 	if (!barActive || (lookUpMessage(currentLine), (int)(messageGroup == LINKING_GROUP)) || !CURRENT_FILE_NAME
+#ifdef BC30
+	 || (fullPath(name, FILE_OF_MESSAGE), (int)(!sameFile(whichFile(window), name) && tracking == TRACK_CURRENT))
+	 || !goSourceLine()) {
+#else
 	 || !sameFile(whichFile(window), FILE_OF_MESSAGE) && tracking == TRACK_CURRENT || !goSourceLine()) {
+#endif
 		window = findTopmost();
 		CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
 		CallEditor(window, ED_FULL_PAINT_SCREEN);
@@ -224,11 +264,19 @@ static void near trackBar(void)
 /* before a compilation: the counts go to 0 and, unless KEEP is set, the messages are removed */
 void far startMessages(REGISTER_20 int keep)
 {
+#ifdef BC30
+	windowHandle window;
+
+#endif
 	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = mistakesMade = messagesMade = 0);
 	if (countedLines) {
 		barActive = 0;
 		copyText(firstFile, " ");
+#ifdef BC30
+		if ((window = findTopmost()) != 0) endTracking(window);
+#else
 		if (findTopmost()) endTracking(findTopmost());
+#endif
 		restartMessages(keep);
 		if (!keep) firstLine = currentLine = 1;
 	}
@@ -260,6 +308,11 @@ static void near setHelp(void)
 		case COMPILING_GROUP:
 			helpNumber = messageNumber + HC_COMPILER_MESSAGE;
 			break;
+#ifdef BC30
+		case LIBRARIAN_GROUP:
+			helpNumber = messageNumber + HC_LIBRARIAN_MESSAGE;
+			break;
+#endif
 		}
 	} else helpNumber = HC_MESSAGE_WINDOW;
 }
@@ -284,7 +337,12 @@ int far useMessages(void)
 	setCursor(cursorShape(countedLines ? 0 : 1));
 	drawMessages();
 	for (;;) {
+#ifdef BC30
+		if (messageGroup != LINKING_GROUP && CURRENT_FILE_NAME) statusText = messageStatus;
+		else statusText = noSourceStatus;
+#else
 		statusText = messageStatus;
+#endif
 		if ((key = listKey(countedLines, lineCount, lineWidth, &leftColumn, &currentLine, &firstLine, textWidth, 3, 0, first)) < NO_KEY) break;
 		first = 0;
 		if (key == NO_KEY && (char)lastKey->key == ' ' || key == SK_SPACE) {
@@ -345,6 +403,9 @@ char far * far groupTitle(int group)
 
 	if (group == COMPILING_GROUP) return "Compiling";
 	if (group == LINKING_GROUP) return "Linking";
+#ifdef BC30
+	if (group == LIBRARIAN_GROUP) return "Building";
+#endif
 	STRING_COPY(formatText, "Transfer to program: ");
 	STRING_APPEND(formatText, ((struct transferProgram far *)OVR_ENSURE_IMAGE_LOADED(transferPrograms))[group - FIRST_PROGRAM].title);
 	if ((mark = findCharacter(formatText, '~')) != 0) copyText(mark, mark + 1);
@@ -359,7 +420,7 @@ char far * far formatOfMessage(int group, unsigned number)
 
 	if (group == COMPILING_GROUP) {
 		table = OVR_ENSURE_IMAGE_LOADED(BCC_MESSAGE_IMAGE);
-		text = (char far *)((unsigned long)FP_SEG(table) << 16 | table[number]);
+		text = TEXT_OF(table, number);
 		if (number < firstError) STRING_COPY(formatText, "Fatal");
 		else if (number < firstWarning) STRING_COPY(formatText, "Error");
 		else STRING_COPY(formatText, "Warning");
@@ -367,11 +428,21 @@ char far * far formatOfMessage(int group, unsigned number)
 	} else if (group == LINKING_GROUP) {
 		if (!linkErrors) linkErrors = lastLinkerError();
 		table = OVR_ENSURE_IMAGE_LOADED(linkerMessages);
-		text = (char far *)((unsigned long)FP_SEG(table) << 16 | table[number]);
+		text = TEXT_OF(table, number);
 		if ((int)number < linkErrors) STRING_COPY(formatText, "Linker Error: ");
 		else if ((int)number > linkErrors) STRING_COPY(formatText, "Linker Warning: ");
 		else formatText[0] = 0;
+#ifdef BC30
+	} else if (group == LIBRARIAN_GROUP) {
+		if ((int)number > LAST_LIBRARIAN_ERROR) STRING_COPY(formatText, "Librarian Warning: ");
+		else STRING_COPY(formatText, "Librarian Error: ");
+		table = OVR_ENSURE_IMAGE_LOADED(librarianMessages);
+		text = TEXT_OF(table, number);
+	} else if (group == RESOURCE_GROUP) return "Resource Error: %s";
+	else if (group >= FIRST_PROGRAM) return "Transfer %f %n: %s";
+#else
 	} else if (group >= FIRST_PROGRAM) return "Transfer %f %n: %s";
+#endif
 	STRING_APPEND(formatText, text);
 	return formatText;
 }
@@ -383,7 +454,11 @@ void far sendMessages(register int where)
 	register int line;
 
 	if (!where) {
+#ifdef BC30
+		POOL_INIT(&text, 4096);
+#else
 		POOL_INIT(&text, 256);
+#endif
 		if (memoryShort()) {
 			tellMemoryShort();
 			return;
@@ -405,5 +480,17 @@ void far sendMessages(register int where)
 		toEndOfClipboard(0);
 		FREE_HANDLE_BLOCK(&text);
 	}
+}
+#endif
+
+#ifdef BC30
+/* the file of the current message, or 0 when it has none. The commands of the menus work on it while the Message window is active */
+char far *far fileOfMessage(void)
+{
+	if (currentLine <= countedLines) {
+		writeMessageAsText(currentLine);
+		if (CURRENT_FILE_NAME && messageGroup != LINKING_GROUP) return FILE_OF_MESSAGE;
+	}
+	return 0;
 }
 #endif

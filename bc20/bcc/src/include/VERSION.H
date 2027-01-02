@@ -16,6 +16,7 @@
 #endif
 #define REGISTER_20                     /* a variable that only 2.0 keeps in a register */
 #define REGISTER_101 register           /* a variable that only 1.01 keeps in a register */
+#define REGISTER_BEFORE_30 register     /* a variable that 3.0 does not keep in a register */
 /* 1.01: the operator checkers have no context parameter (2.0 added it).  These macros take
    it out of the prototypes, the definitions and the calls alike. */
 #define CHECK_MULTIPLICATIVE_OP(node,context,type,mask) CHECK_MULTIPLICATIVE_OP(node,type,mask)
@@ -60,7 +61,13 @@
 #define FUNC_FLAGS_OF(s) SYM_W(s,SYM_FUNC_FLAGS)
 #define ASMT_CODE(n) (n)
 #define WORD_PAD 0
+#if __BORLANDC__ >= 0x400               /* 3.0's compiler, for files of its IDE */
+#define REGISTER_20
+#define REGISTER_BEFORE_30
+#else
 #define REGISTER_20 register
+#define REGISTER_BEFORE_30 register
+#endif
 #define REGISTER_101
 #define REGISTER_TC
 #define REGISTER_NOT_TC register

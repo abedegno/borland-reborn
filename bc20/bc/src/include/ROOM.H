@@ -2,6 +2,9 @@
 #ifndef ROOM_H
 #define ROOM_H
 
+#ifdef BC30
+#define haveExtended	EXTENDER_MODE	/* the compiler's name */
+#endif
 extern signed char haveExtended;
 extern unsigned linkerSize(void);			/* the size of the overlay with the linker */
 /* in the heap's and overlay manager's sources of the compiler (bcc/src) */

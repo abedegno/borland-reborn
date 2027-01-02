@@ -1,8 +1,9 @@
 /* target: ovr165 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
-/* in 3.0: 32 at 0776 */
+/* in 3.0: 32 at 06C7 */
 /* INSPCMD.C: the commands that open an Inspector window, for an expression or for a line of another inspector. What
    the windows show is in INSPITEM.C */
+#include "NAMES30.H"
 #include "RTL.H"
 #include "HANDLES.H"
 #include "KEYS.H"

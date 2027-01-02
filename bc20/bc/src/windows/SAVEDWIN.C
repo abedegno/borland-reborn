@@ -22,6 +22,12 @@
 #include "VERSION.H"
 
 #define EDITORS_KEPT	15		/* so many records of closed files, at most */
+/* what stands behind the record at P */
+#ifdef BC30
+#define BEHIND(p)	((char far *)((p) + 1))
+#else
+#define BEHIND(p)	ADDRESS(FP_SEG(p), (unsigned)((p) + 1))
+#endif
 #define LINES_AROUND	3		/* rows of the screen that are not for windows: the menus, the last line and one more */
 
 extern int helpPlace(char far **at, int *size);		/* HELPCMD.C: what the help window needs to show the same again; 0 is nothing */
@@ -97,10 +103,14 @@ int recordCount(int kind)
 	if (!savedHandle[savedList]) return 0;
 	n = at = 0;
 	while (sizeOfLists[savedList] > at) {
+#ifdef BC30
+		p = MK_FP(FP_SEG(handleAddress(savedHandle[savedList])), at);
+#else
 		/* match: MK_FP(FP_SEG(handleAddress(...)), at) puts at into the pointer without AX */
 		handleAddress(savedHandle[savedList]);
 		_AX = at;
 		p = MK_FP(_DX, _AX);
+#endif
 		if (p->kind == kind && p->state == 0) n++;
 		at += p->size;
 	}
@@ -118,8 +128,8 @@ static struct saved far *addRecord(struct window near *w, int kind, int size, in
 	else p = (struct saved far *)farAddress(p);
 	p->view.lines = screenSize;
 	p->view.zoomed = OF(w, zoomed);
-	RTL_MEMMOVE(&p->view.place, (void _seg *)windowSegment + &w->place, 4);
-	RTL_MEMMOVE(&p->view.unzoomed, (void _seg *)windowSegment + &w->unzoomed, 4);
+	RTL_MEMMOVE(&p->view.place, (void _seg *)windowSegment + &w->place, sizeof(struct place));
+	RTL_MEMMOVE(&p->view.unzoomed, (void _seg *)windowSegment + &w->unzoomed, sizeof(struct place));
 	p->size = size;
 	p->kind = kind;
 	p->state = state;
@@ -163,8 +173,8 @@ void keepWindow(register struct window near *w)
 		p = newRecord(size);
 		p->view.lines = screenSize;
 		p->view.zoomed = OF(w, zoomed);
-		RTL_MEMMOVE(&p->view.place, (void _seg *)windowSegment + &w->place, 4);
-		RTL_MEMMOVE(&p->view.unzoomed, (void _seg *)windowSegment + &w->unzoomed, 4);
+		RTL_MEMMOVE(&p->view.place, (void _seg *)windowSegment + &w->place, sizeof(struct place));
+		RTL_MEMMOVE(&p->view.unzoomed, (void _seg *)windowSegment + &w->unzoomed, sizeof(struct place));
 		p->size = size;
 		p->kind = kind;
 		p->state = state;
@@ -247,7 +257,7 @@ void reopenNext(struct saved far *p, char *name)
 			editorState = 0;
 			paintEditor(EDITED_WINDOW);
 		} else if (r->state == SAVED_CLIPBOARD) {
-			editorState = ADDRESS(FP_SEG(p), (unsigned)(p + 1));
+			editorState = BEHIND(p);
 			clipboardWindowCommand();
 			editorState = 0;
 		} else if (r->state == SAVED_NOTES) {
@@ -306,7 +316,11 @@ int reopenAllKept(void)
 	char name[PATH_SIZE];
 	register int part;
 
+#ifdef BC30
+	part = DONE;
+#else
 	part = -1;
+#endif
 	if (!savedHandle[1] || !sizeOfLists[1]) {
 		if (!savedHandle[0]) return -1;
 		return DONE;
@@ -360,8 +374,8 @@ void takeSavedPlaces(register struct window near *w, struct saved far *p)
 		}
 	}
 	r = farAddress(p);
-	RTL_MEMMOVE((void _seg *)windowSegment + &w->place, &r->view.place, 4);
-	RTL_MEMMOVE((void _seg *)windowSegment + &w->unzoomed, &r->view.unzoomed, 4);
+	RTL_MEMMOVE((void _seg *)windowSegment + &w->place, &r->view.place, sizeof(struct place));
+	RTL_MEMMOVE((void _seg *)windowSegment + &w->unzoomed, &r->view.unzoomed, sizeof(struct place));
 	OF(w, zoomed) = r->view.zoomed;
 }
 
@@ -412,13 +426,13 @@ void takeOldPlace(register struct window near *w)
 		}
 		leastHeight(w, &savedView.place);
 		leastHeight(w, &savedView.unzoomed);
-		RTL_MEMMOVE((void _seg *)windowSegment + &w->place, &savedView.place, 4);
-		RTL_MEMMOVE((void _seg *)windowSegment + &w->unzoomed, &savedView.unzoomed, 4);
+		RTL_MEMMOVE((void _seg *)windowSegment + &w->place, &savedView.place, sizeof(struct place));
+		RTL_MEMMOVE((void _seg *)windowSegment + &w->unzoomed, &savedView.unzoomed, sizeof(struct place));
 		OF(w, zoomed) = savedView.zoomed;
 	} else if (kind != INSPECTOR_WINDOW && kind != EDITOR_WINDOW) takeSavedPlaces(w, usualRecord(1, kind));
 	else if (kind == EDITOR_WINDOW && specialText) {
 		takeSavedPlaces(w, p = getRecord(1, kind, specialText));
-		if (p) editorState = ADDRESS(FP_SEG(p), (unsigned)(p + 1));
+		if (p) editorState = BEHIND(p);
 	} else if (kind == EDITOR_WINDOW) editorState = 0;
 }
 

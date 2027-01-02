@@ -1,9 +1,10 @@
 /* target: seg058 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* in 3.0: 58 at 0080 */
+/* in 3.0: 58 at 0000 */
 /* VIDEO.C: changes between the user program's screen and the IDE's: the BIOS's variables, the mode, the number of lines, the palettes and
    the font; and sets up the IDE's screen. The debugger has the first half in a later form (td/src/screen/VIDEO.C) */
 #include <dos.h>
+#include "RTL.H"
 #include "VIDEO.H"
 #include "SCREEN.H"
 #include "SCRCOLRS.H"
@@ -62,8 +63,10 @@ typedef union {
 	} vga;
 } keptColours;
 
-extern void far *RTL_MEMMOVE(void far *to, void far *from, unsigned size);
 extern unsigned ROOM_IN_WORD(void);
+#ifdef BC30
+#define MALLOC	newFixedBlock		/* 2.0 links the compiler's; 3.0 has the same function again next to KEYQUEUE.ASM */
+#endif
 extern void far *MALLOC(unsigned size);
 extern unsigned stackBottom;
 extern int snowOption;
@@ -72,7 +75,12 @@ unsigned char egaPlanes;
 unsigned swapBytes;			/* size of the IDE's screen, which changes places with hiddenCells */
 videoState originalScreen, userScreen, ideScreen;
 
+#ifdef BC30
+char far *timings;
+unsigned vectorSelector;			/* for 0000:0000 */
+#else
 char far * far *timings = (char far * far *)0x00000074L;
+#endif
 unsigned char far *biosData = (unsigned char far *)0x00400000L;
 unsigned char far *biosEquipment = (unsigned char far *)0x00400010L;
 unsigned char far *biosModeControl = (unsigned char far *)0x00400065L;
@@ -89,6 +97,28 @@ int userShown = 0;
 int userScreenLost = 0;
 videoState *shownState = &ideScreen;
 
+#ifdef BC30
+#define VECTORS_SIZE	0x400
+#define TIMINGS_VECTOR	0x74		/* the place of interrupt 1Dh, which is the address of the tables */
+#define TIMINGS_SIZE	1000
+
+/* in protected mode the numbers above are no segments */
+void far findBiosAddresses(void)
+{
+	char far * far *vector;
+	unsigned segment;
+
+	vector = (char far * far *)ADDRESS(vectorSelector = selectorOf(0, VECTORS_SIZE), TIMINGS_VECTOR);
+	segment = selectorOf(FP_SEG(*vector), TIMINGS_SIZE);
+	timings = ADDRESS(segment, FP_OFF(*vector));
+	biosData = ADDRESS(biosSegment, 0);
+	biosEquipment = ADDRESS(biosSegment, 0x10);
+	biosModeControl = ADDRESS(biosSegment, 0x65);
+	biosEgaInfo = ADDRESS(biosSegment, 0x87);
+	biosSaveTable = ADDRESS(biosSegment, 0xA8);
+}
+
+#endif
 /* shows the page of V, with its cursor */
 void far restorePage(videoState *v)
 {
@@ -401,6 +431,43 @@ void far clearIdeScreen(void)
 }
 
 /* the cells on the screen change places with the hidden ones, by way of the free part of the stack */
+#ifdef BC30
+void far exchangeScreens(void)
+{
+	char far *hidden;
+	unsigned segment;
+
+	if (!dualMonitor) {
+		if (ideScreen.snow) screenOff(&ideScreen);
+		hidden = handleAddress(hiddenCells);
+		segment = ideScreen.segment;
+		asm push si
+		asm push di
+		asm push es
+		asm push ds
+		asm mov	ax, segment
+		asm mov	es, ax
+		asm mov	cx, swapBytes
+		asm shr	cx, 1
+		asm xor	di, di
+		asm lds	si, hidden
+nextCell:
+		asm mov	ax, es:[di]
+		asm mov	bx, [si]
+		asm mov	es:[di], bx
+		asm mov	[si], ax
+		asm add	si, 2
+		asm add	di, 2
+		asm dec	cx
+		asm jnz	nextCell
+		asm pop	ds
+		asm pop	es
+		asm pop	di
+		asm pop	si
+		if (ideScreen.snow) screenOn(&ideScreen);
+	}
+}
+#else
 void far exchangeScreens(void)
 {
 	register unsigned left, at;
@@ -430,6 +497,7 @@ void far exchangeScreens(void)
 		if (ideScreen.snow) screenOn(&ideScreen);
 	}
 }
+#endif
 
 /* from the user program's screen to the IDE's: keeps the program's mode, colours, font and cells, and brings the IDE's back */
 void far showIdeScreen(void)
@@ -566,7 +634,7 @@ int far sameAdapter(void)
 void far openStatusLine(void)
 {
 	waitForRetrace(snowOption);
-	boxes[STATUS_LINE_BOX].top = boxes[STATUS_LINE_BOX].bottom = ideScreen.rows - 1;
+	boxes[STATUS_LINE_BOX].place.top = boxes[STATUS_LINE_BOX].place.bottom = ideScreen.rows - 1;
 	openSimpleWindow(STATUS_LINE_BOX);
 }
 

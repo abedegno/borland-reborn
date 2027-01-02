@@ -21,10 +21,20 @@ extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned 
 extern void STRING_APPEND_N(char far *to, char far *from, unsigned size);
 
 /* kinds of characters, as in <ctype.h> */
+#ifdef BC30
+#define CTYPE_BY_CHAR	CHAR_TYPES		/* INPUT.H of 3.0's compiler */
+#endif
 extern unsigned char CTYPE_BY_CHAR[];
+#if defined(BC30) && __BORLANDC__ >= 0x400		/* compiled by 3.0 */
+#define IS_BLANK(c)	(CTYPE_BY_CHAR[c] & 1)
+#define IS_DIGIT(c)	(CTYPE_BY_CHAR[c] & 2)
+#define IS_LOWER(c)	(CTYPE_BY_CHAR[c] & 8)
+#define IS_LETTER(c)	(CTYPE_BY_CHAR[c] & 0xC)
+#else
 #define IS_BLANK(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 1)
 #define IS_DIGIT(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 2)
 #define IS_LOWER(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 8)
 #define IS_LETTER(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 0xC)
+#endif
 
 #endif

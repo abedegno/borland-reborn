@@ -144,7 +144,7 @@ static int near makeButton(int button, int chosen, char *cells)
 	if (cells) {
 		*cells = chosen ? '\xAF' : ' ';
 		cells[(width - 1) * CELL] = chosen ? '\xAE' : ' ';
-		cells[1] = cells[(width - 1) * CELL + 1] = BOX_COLOUR;
+		cells[1] = (cells + (width - 1) * CELL)[1] = BOX_COLOUR;
 		while (*text) {
 			cells += CELL;
 			*cells = *text++;
@@ -235,12 +235,12 @@ void tellMemoryShort(void)
 
 /* INT 24h, by HARDERR.C.  1 lets DOS try again.  After Cancel the call of DOS has failed; DOSVIDEO.ASM sees abortPending when it comes
    back and goes on at the last catch. */
-int deviceTrouble(int error, int driveOrFlag, unsigned deviceSegment, unsigned deviceOffset)
+int HANDLER deviceTrouble(int error, int driveOrFlag, unsigned deviceSegment, unsigned deviceOffset)
 {
-	char name[10], *from;
+	char name[10], *next, *from, *to;
 	int abort;
 	char far *device;
-	char text[80], *to, *next;
+	char text[80];
 
 	to = text;
 	name[0] = ' ';
@@ -294,10 +294,16 @@ void installErrorHandler(void)
 {
 	oldErrorHandler = RTL_GETVECT(CRITICAL_ERROR);
 	setErrorHandler(deviceTrouble);
+#ifdef BC30
+	catchRealError();
+#endif
 }
 
 void restoreErrorHandler(void)
 {
+#ifdef BC30
+	releaseRealError();
+#endif
 	RTL_SETVECT(CRITICAL_ERROR, oldErrorHandler);
 }
 

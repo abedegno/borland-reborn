@@ -88,16 +88,23 @@ typedef struct {
 #define IF_BLANKS	0x10		/* keeps blanks at the start, and more than one in a row */
 #define IF_LITERAL	0x20		/* Ctrl-P takes the next key as a character */
 
+/* the value of a radio button or a switch: in 3.0 the variable can also be a long */
+#ifdef BC30
+typedef long controlValue;
+#else
+typedef int controlValue;
+#endif
+
 /* one of several possible values of a variable */
 typedef struct {
 	controlHead head;
 	char far *text;
-	int value;
+	controlValue value;
 } choice;
 
 typedef struct {
 	void far *variable;
-	int size;			/* of the variable: 1 or 2 */
+	int size;			/* of the variable: 1 or 2, in 3.0 also 4 */
 	int count;
 	choice far *choices;
 	caption far *title;
@@ -110,8 +117,8 @@ typedef struct {
 	controlHead head;
 	char far *text;
 	void far *variable;
-	int size;			/* 1 or 2 */
-	int on, off;			/* the values */
+	int size;			/* as in a radioGroup */
+	controlValue on, off;			/* the values */
 	int up, down, left, right;	/* in a group: the numbers of the boxes that the arrow keys lead to */
 } checkBox;
 
@@ -131,7 +138,11 @@ typedef struct {
 } button;
 
 /* ---- windows: dialogs and lists begin with a kind of window (IDEWIN.H); the program fills in place.right and place.bottom */
-#define CENTRED		0xFF		/* place.left: in the middle of the screen */
+#ifdef BC30
+#define CENTRED		(-1)		/* place.left: in the middle of the screen */
+#else
+#define CENTRED		0xFF
+#endif
 #define WF_DIALOG	(CAN_MOVE | NO_NUMBER | HAS_CLOSE_BOX)
 #define WF_LIST		(NO_NUMBER | HAS_DOWN_BAR)
 #define WF_COLUMNS	(NO_NUMBER | HAS_ACROSS_BAR)	/* a list with several columns */
@@ -315,6 +326,9 @@ extern int showDialog(dialog far *what);
 extern int askDialog(dialog far *what, int keepMenus);	/* KEEPMENUS: the menus that are open stay */
 extern int askInDialog(dialog far *what);		/* they stay */
 extern void paintControls(void);			/* all of them, after the program has changed the records */
+#ifdef BC30
+extern void findCurrentChoice(void far *group);		/* radio buttons, after the program has changed the variable */
+#endif
 extern int selectThisControl(void far *record);		/* the next one to get the keys; gives its number */
 extern void showButtonAs(void far *button, int event);	/* the marked button changes with it */
 extern void setButtonForEnter(void far *button);

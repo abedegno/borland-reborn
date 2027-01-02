@@ -1,8 +1,10 @@
 /* target: ovr153 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 27 at 0273 */
+/* opts in 3.0: -y */
 /* EDBUFFER.C: the texts that are open in the editor: finding the windows and the records of files, opening a file at a line,
    printing, the line where the program has stopped, the word at the cursor, and files that other programs change */
+#include "NAMES30.H"
 #include <dos.h>
 #include <stddef.h>
 #include "VERSION.H"
@@ -35,6 +37,10 @@
 
 extern unsigned char GET_DEFAULT_OWNER_TAG(void);
 extern void SET_DEFAULT_OWNER_TAG(char owner);
+#ifdef BC30
+#define FREE_HEAP_BLOCK	DISPOSEHANDLE
+#define HEAP_MODE_SET_BIT13	LOADBLOCK
+#endif
 extern void FREE_HEAP_BLOCK(unsigned far *block);		/* jumps to FREE_HANDLE_BLOCK() */
 extern long DISK_FILE_TIME(char far *path);			/* -1: there is none, or it is empty */
 
@@ -67,9 +73,14 @@ static int openFor(char *name, int mode)
 	return file;
 }
 
+#ifdef BC30
+#define name	lastBlockFile		/* the box writes to it at once */
+#endif
 int openToRead(void)
 {
+#ifndef BC30
 	char name[PATH_SIZE];
+#endif
 
 	if (CATCH_ERROR()) {
 		--catchDepth;
@@ -85,7 +96,9 @@ int openToRead(void)
 int openNewFile(void)
 {
 	register int file = -1;
+#ifndef BC30
 	char name[PATH_SIZE];
+#endif
 
 	acceptPorts = 1;
 	if (CATCH_ERROR()) --catchDepth;
@@ -95,6 +108,7 @@ int openNewFile(void)
 	acceptPorts = 0;
 	return file;
 }
+#undef name
 
 struct window near *placeForDisplay(unsigned page)
 {
@@ -311,6 +325,9 @@ int printBlock(void)
 
 int goToPlace(char far *name, unsigned line)
 {
+#ifdef BC30
+	int top;
+#endif
 	char path[PATH_SIZE];
 
 	STRING_COPY(path, name);
@@ -318,7 +335,14 @@ int goToPlace(char far *name, unsigned line)
 #ifdef TC101
 		EDITOR_RECORD(EDITED_WINDOW)->cursor.line = line;
 #else
+#ifdef BC30
+		top = EDITOR_RECORD(EDITED_WINDOW)->corner.line;
+		CallEditor(EDITED_WINDOW, ED_SET_PREV_POS);
+#endif
 		CallEditor(EDITED_WINDOW, ED_GOTO_POSITION, line, EDITOR_RECORD(EDITED_WINDOW)->cursor.column);
+#ifdef BC30
+		EDITOR_RECORD(EDITED_WINDOW)->corner.line = top;
+#endif
 		CallEditor(EDITED_WINDOW, ED_CENTER_FIX_SCREEN_POS);
 #endif
 		refreshEditor(EDITED_WINDOW);
@@ -451,14 +475,34 @@ void wordInText(windowHandle window, char *to, REGISTER_20 char *letters, unsign
 {
 	char c;
 	char far *p;
+#ifdef BC30
+	int column, left, temporaryColumn;
+	int line, top, temporaryLine;
+#else
 	int column, line;
 	int top, left;
+#endif
 #ifdef TC101
 	int temporaryColumn;
 	register int temporaryLine;
-#else
+#elif !defined(BC30)
 	int temporaryColumn, temporaryLine;
 #endif
+#ifdef BC30
+	register int flags;
+	register unsigned count;
+	struct editorWindow far *record;
+
+	record = EDITOR_RECORD(window);
+	flags = record->flags;
+	column = record->cursor.column;
+	line = record->cursor.line;
+	left = record->corner.column;
+	top = record->corner.line;
+	flags = record->flags;
+	record->flags = flags & ~REPLACE_BLOCK | NO_UNDO;
+	CallEditor(window, ED_SET_TEMP_POS);
+#else
 	register unsigned count;
 
 	column = EDITOR_RECORD(window)->cursor.column;
@@ -466,6 +510,7 @@ void wordInText(windowHandle window, char *to, REGISTER_20 char *letters, unsign
 	left = EDITOR_RECORD(window)->corner.column;
 	top = EDITOR_RECORD(window)->corner.line;
 	CallEditor(window, ED_SET_TEMP_POS);
+#endif
 	while (EDITOR_RECORD(window)->cursor.column != 1) {
 		CallEditor(window, ED_CURSOR_CHAR_LEFT);
 		CallEditor(window, ED_SET_TEMP_POS);
@@ -481,6 +526,16 @@ void wordInText(windowHandle window, char *to, REGISTER_20 char *letters, unsign
 	temporaryLine = EDITOR_RECORD(window)->temporary.line;
 	for (count = 0, p = to; ++count < size && (c = CallEditor(window, ED_READ_CHAR_AT_TEMP)) != 0 && isIn(letters, c); *p++ = c);
 	*p = 0;
+#ifdef BC30
+	record = EDITOR_RECORD(window);
+	record->flags = flags;
+	record->cursor.column = column;
+	record->cursor.line = line;
+	record->corner.column = left;
+	record->corner.line = top;
+	record->temporary.column = temporaryColumn;
+	record->temporary.line = temporaryLine;
+#else
 #ifdef TC101
 	EDITOR_RECORD(window)->cursor.column = column;
 	EDITOR_RECORD(window)->cursor.line = line;
@@ -491,6 +546,7 @@ void wordInText(windowHandle window, char *to, REGISTER_20 char *letters, unsign
 	EDITOR_RECORD(window)->temporary.line = temporaryLine;
 #ifndef TC101
 	CallEditor(window, ED_GOTO_POSITION, line, column);
+#endif
 #endif
 }
 

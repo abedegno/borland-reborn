@@ -1,6 +1,7 @@
 /* target: ovr161 */
 /* opts: -mm -p -Y -O -Z -d -y -B */
 /* in 3.0: 31 at 0000 */
+/* opts in 3.0: -B */
 /* HELPPAGE.C: the text of a page of help: its lines on the screen, links, the marked block, examples, and new line ends for
    another width of the window.
 
@@ -8,6 +9,7 @@
    several lines.  So the line that was looked at last is kept, with the number of links before it and whether it begins in an
    example, and other lines are counted from there. */
 #include "HELPPAGE.H"
+#include "RTL.H"
 #include "TEXTLIST.H"
 #include "FILENAME.H"
 #include "HANDLES.H"
@@ -19,9 +21,6 @@
 #include "VIDEO.H"
 #include "IDETEXT.H"
 
-extern int STRING_LENGTH(char far *text);
-extern void RTL_MEMMOVE(void far *to, void far *from, unsigned size);
-extern int RTL_TOUPPER(int c);
 
 #define LINK_COLOUR	0
 #define PLAIN_TEXT_COLOUR	1
@@ -57,8 +56,8 @@ int exampleOpen;		/* it begins in an example */
 int wholeWidth;			/* of the word with the blanks behind it */
 int thisColour;			/* of the letter that nextLetter() gave: LINK_COLOUR and so on */
 unsigned lineBlock;		/* segment of a line that is copied */
-char *lineOut, *oldLineBuffer;	/* a line that is being made, and the old one */
-char *newNext;			/* where the next word goes in lineOut */
+char near *lineOut, near *oldLineBuffer;	/* a line that is being made, and the old one */
+char near *newNext;		/* where the next word goes in lineOut */
 char near *lineRest;			/* what is left of the old line */
 char far *textRest;		/* for nextLetter() */
 unsigned lineTable;		/* a handle: a struct linePlace for each old line */
@@ -203,12 +202,12 @@ static char nextLetter(void)
 	}
 }
 
-void paintCells(struct helpPage near *page, char *cells, int line, int column, int width)
+void paintCells(struct helpPage near *page, char near *cells, int line, int column, int width)
 {
 	int skip, left = width;
 	char letter;
 	int from, to;
-	unsigned char *cell;
+	unsigned char near *cell;
 
 	if (page->markTop > line || page->markBottom < line)
 		fillWords((int far *)cells, BLANK, width);
@@ -254,7 +253,7 @@ void paintCells(struct helpPage near *page, char *cells, int line, int column, i
 }
 
 /* the code before a link */
-static char far *findLink(struct helpPage near *page, int link, int *line, int *column)
+static char far *findLink(struct helpPage near *page, int link, int near *line, int near *column)
 {
 	char far *text;
 	int place, times;
@@ -268,7 +267,7 @@ static char far *findLink(struct helpPage near *page, int link, int *line, int *
 	return text + place;
 }
 
-void whereIsLink(struct helpPage near *page, int link, int *line, int *column, int *width)
+void whereIsLink(struct helpPage near *page, int link, int near *line, int near *column, int near *width)
 {
 	char far *text;
 
@@ -277,7 +276,7 @@ void whereIsLink(struct helpPage near *page, int link, int *line, int *column, i
 	while (*++text != LINK_CODE) ++*width;
 }
 
-int linkOfLetters(struct helpPage near *page, int *length)
+int linkOfLetters(struct helpPage near *page, int near *length)
 {
 #ifdef TC101
 	char far *line;
@@ -523,18 +522,15 @@ void copyHelp(struct helpPage near *page, int top, int left, int bottom, int rig
 		at = (unsigned)text;
 		while ((letter = *(TEXT_OF(page) + at)) != 0 && most) {
 			if (letter >= PRINTABLE) {
-				*(char far *)ADDRESS(lineBlock, copiedEnd) = letter;
-				copiedEnd++;
+				*(char far *)ADDRESS(lineBlock, copiedEnd++) = letter;
 				most--;
 			}
 			at++;
 		}
 		dropBlanks();
 		if (line != bottom) {
-			*(char far *)ADDRESS(lineBlock, copiedEnd) = '\r';
-			copiedEnd++;
-			*(char far *)ADDRESS(lineBlock, copiedEnd) = '\n';
-			copiedEnd++;
+			*(char far *)ADDRESS(lineBlock, copiedEnd++) = '\r';
+			*(char far *)ADDRESS(lineBlock, copiedEnd++) = '\n';
 		}
 		appendOutputList(&movedBlockText, (unsigned far *)&lineBlock, (unsigned)ADDRESS(lineBlock, copiedEnd));
 	}
@@ -560,7 +556,7 @@ static struct linePlace placeOf(int line)
 }
 
 /* where a letter is now */
-static void moveToNew(struct helpPage near *page, int *line, int *column)
+static void moveToNew(struct helpPage near *page, int near *line, int near *column)
 {
 	struct linePlace next;
 
@@ -653,7 +649,7 @@ static int readOldLine(void)
 	return 1;
 }
 
-static void writeLine(char *line)
+static void writeLine(char near *line)
 {
 	char far *text;
 	unsigned length;

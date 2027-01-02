@@ -6,8 +6,14 @@
 #include "KEYS.H"
 
 #define SCAN(key)	((unsigned char)((key) >> 8))
-#define RIGHT_DOWN	CODE(0xC4)	/* the right button of the mouse, as MOUSEINT.ASM has it */
+/* the right button of the mouse, as MOUSEINT.ASM has it */
+#ifdef BC30
+#define RIGHT_DOWN	CODE(0xE5)
+#define RIGHT_TWICE	CODE(0xE7)
+#else
+#define RIGHT_DOWN	CODE(0xC4)
 #define RIGHT_TWICE	CODE(0xCC)
+#endif
 
 /* scan codes */
 #define SCAN_ESC	1

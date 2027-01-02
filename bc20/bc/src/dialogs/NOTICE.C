@@ -25,7 +25,7 @@
 #define LEAST_WIDTH	30
 
 /* what the control at the top of the dialogs draws */
-struct noticeText { int kind; char *text; };
+struct noticeText { int kind; char near *text; };
 
 static void near errorOnScreen(char far *title, char far *text)
 {
@@ -42,7 +42,7 @@ void showFatal(char far *title, char far *text)
 {
 	int width, size;
 	char second[ERROR_WIDTH + 1];
-	register int titleLength, textLength;
+	register int titleLength, secondLength;
 
 	if (!windowsOpen) {
 		errorOnScreen(title, text);
@@ -52,23 +52,23 @@ void showFatal(char far *title, char far *text)
 		((dialog far *)farAddress(&errorDialog))->count = 3;
 		RTL_STRNCPY(second, farAddress(text), ERROR_WIDTH);
 		second[ERROR_WIDTH] = 0;
-		textLength = STRING_LENGTH(second);
+		secondLength = STRING_LENGTH(second);
 		((caption far *)farAddress(&errorLine2Title))->text = second;
 	} else {
 		((dialog far *)farAddress(&errorDialog))->count = 2;
-		textLength = 0;
+		secondLength = 0;
 	}
 	titleLength = STRING_LENGTH(farAddress(title));
 	((caption far *)farAddress(&errorLine1Title))->text = title;
-	width = (titleLength > textLength ? titleLength : textLength) + 4;
+	width = (titleLength > secondLength ? titleLength : secondLength) + 4;
 	if (width < LEAST_WIDTH) width = LEAST_WIDTH;
 	((dialog far *)farAddress(&errorDialog))->window.width = width;
 	size = ((dialog far *)farAddress(&errorDialog))->count * 2 + 3;
 	((dialog far *)farAddress(&errorDialog))->window.height = size;
 	((caption far *)farAddress(&errorLine1Title))->column = (width - titleLength >> 1) + 1;
 	((caption far *)farAddress(&errorLine1Title))->width = titleLength;
-	((caption far *)farAddress(&errorLine2Title))->column = (width - textLength >> 1) + 1;
-	((caption far *)farAddress(&errorLine2Title))->width = textLength;
+	((caption far *)farAddress(&errorLine2Title))->column = (width - secondLength >> 1) + 1;
+	((caption far *)farAddress(&errorLine2Title))->width = secondLength;
 	if (((dialog far *)farAddress(&errorDialog))->count == 2) ((button far *)farAddress(&errorOk))->head.row = 4;
 	else ((button far *)farAddress(&errorOk))->head.row = 6;
 	size = (width - STRING_LENGTH(farAddress(((button far *)farAddress(&errorOk))->text))) / 2 + 1;
@@ -86,10 +86,10 @@ static void near drawText(drawnControl far *control)
 {
 	int row;
 	char colour;
+	register char *at, *end;
 	int kind;
 	drawnControl far *drawn;
 	char text[NOTICE_SIZE], line[44];
-	register char *end, *at;
 
 	drawn = farAddress(control);
 	copyText(text, ((struct noticeText far *)drawn->data)->text);
@@ -154,6 +154,13 @@ static int near askCancel(int keepMenus)
 	return askDialog(&askCancelDialog, keepMenus);
 }
 
+#ifdef BC30
+static int near askYesOrNo(int keepMenus)
+{
+	return askDialog(&askYesOrNoDialog, keepMenus);
+}
+
+#endif
 static int near askYesNo(int keepMenus)
 {
 	return askDialog(&askYesNoDialog, keepMenus);
@@ -171,7 +178,7 @@ static int near askEnter(int keepMenus)
 
 /* Shows the texts of PARTS, a list with 0 at its end, and lets the user answer. While the IDE has no windows, the texts are lines on
    the screen and the answer is a letter. Returns an ANSWER_ */
-static int near putNotice(int kind, int keepMenus, char far * near *parts)
+static int near putNotice(int kind, int keepMenus, char far **parts)
 {
 	int length;
 	char key;
@@ -213,6 +220,10 @@ static int near putNotice(int kind, int keepMenus, char far * near *parts)
 	}
 	if (windowsOpen) {
 		switch (kind & NK_BUTTONS) {
+#ifdef BC30
+		case NK_YES_OR_NO:
+			return askYesOrNo(keepMenus);
+#endif
 		case NK_YES_NO:
 			return askYesNo(keepMenus);
 		case NK_RETRY:
@@ -264,10 +275,10 @@ static int near putNotice(int kind, int keepMenus, char far * near *parts)
 
 int cdecl showNoticeBox(int kind, ...)
 {
-	return putNotice(kind, 1, (char far * near *)(&kind + 1));
+	return putNotice(kind, 1, (char far **)(&kind + 1));
 }
 
 int cdecl showNoticeOver(int kind, int keepMenus, ...)
 {
-	return putNotice(kind, keepMenus, (char far * near *)(&keepMenus + 1));
+	return putNotice(kind, keepMenus, (char far **)(&keepMenus + 1));
 }

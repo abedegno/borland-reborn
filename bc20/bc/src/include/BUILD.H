@@ -5,6 +5,9 @@
 extern char *programFile;		/* the program that was made last */
 extern int resourceWanted;			/* the file that is being translated is for the resource compiler */
 extern int forImportLibrary;		/* the translator that is wanted makes an import library */
+#ifdef BC30
+extern char itemFile[];		/* the file that is being made */
+#endif
 extern char defText[];		/* the project's module definition file, or empty */
 extern char resText[];		/* the project's compiled resources */
 

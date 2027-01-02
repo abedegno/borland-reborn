@@ -99,7 +99,11 @@ EK_ADD_SEGMENT	proc	far
 	EDITPROC
 	push	si
 	push	di
+ifdef	BC30
+	nop				; 3.0 does not keep ES: a selector may be gone, and must not be loaded then
+else
 	push	es
+endif
 	mov	ax, ds:editSize
 	sub	ax, size TEXT
 	sub	ax, ds:textsEnd
@@ -117,9 +121,7 @@ else
 	jmp	@@failed
 @@grow:
 endif
-	les	bx, ds:win.edit
-	push	es
-	push	bx
+	PUSH_POINTER	ds:win.edit
 	push	ax
 	push	ss
 	pop	ds
@@ -179,6 +181,20 @@ ifndef	TC101
 endif
 	rep movsw
 	cld
+ifdef	BC30
+	inc	si
+	inc	si
+	sub	ax, ax
+	mov	[si].textLines, ax
+	mov	[si].textState, al
+	mov	[si].textState+1, al
+	mov	[si].textNumber, ax
+	mov	[si].textEnd, size NEAR_LINE
+	pop	ax
+	pop	dx
+	mov	word ptr [si].textBlock, ax
+	mov	word ptr [si].textBlock+2, dx
+else
 	pop	ax
 	pop	dx
 	inc	si
@@ -189,10 +205,15 @@ endif
 	mov	[si].textLines, di
 	mov	[si].textNumber, di
 	mov	[si].textEnd, size NEAR_LINE
+endif
 	or	ds:win.redraw, JOIN_TEXTS
 	clc
 @@leave:
+ifdef	BC30
+	nop
+else
 	pop	es
+endif
 	pop	di
 	pop	si
 	LEAVEPROC

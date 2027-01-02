@@ -1,13 +1,17 @@
 ; /* target: seg108 */
 ; /* place: SELECTOR_TEXT seg108:0004 */
 ; /* opts: /mu */
-; /* in 3.0: 74 at 12D2 */
+; /* in 3.0: 74 at 12AA */
 ; SELECTOR.ASM: how the screen library reaches memory at a fixed address. In protected mode, under a DOS extender, it
 ; needs a selector; otherwise the paragraph is the segment. haveExtended decides: 0 in real mode, and so always in BC.EXE
+; of 2.0. In 3.0 the extender keeps one selector for each paragraph, so that it knows no size and nothing is given back.
 ;
 ; unsigned selectorOf(unsigned paragraph, unsigned size)
 ; void freeSelector(unsigned selector)
 
+ifdef	BC30
+	include	EXTENDER.INC
+endif
 DOS_SELECTOR	equ	0e803h		; of the extender: a selector for CX:DX bytes at SI:BX
 DOS_FREE	equ	4900h
 
@@ -27,9 +31,22 @@ selector	equ	<word ptr [bp+6]>
 selectorOf	proc	far
 	push	bp
 	mov	bp, sp
+ifndef	BC30
 	mov	ax, paragraph
+endif
 	cmp	haveExtended, 0
 	je	@@real
+ifdef	BC30
+	mov	ax, EXTENDER_CALLS
+	mov	bx, EXT_SELECTOR
+	mov	dx, paragraph
+	int	EXTENDER_INT
+	cmp	cx, 0
+	je	@@have
+	int	3
+@@have:
+	mov	ax, dx
+else
 	push	di
 	push	si
 	mov	dx, 16
@@ -45,6 +62,7 @@ selectorOf	proc	far
 @@have:
 	pop	si
 	pop	di
+endif
 	pop	bp
 	ret	4
 @@real:
@@ -56,6 +74,9 @@ selectorOf	endp
 freeSelector	proc	far
 	push	bp
 	mov	bp, sp
+ifdef	BC30
+	jmp	@@done
+endif
 	cmp	haveExtended, 0
 	je	@@done
 	mov	es, selector

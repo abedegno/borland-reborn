@@ -3,6 +3,12 @@
 #define DLGVARS_H
 #include "IDETEXT.H"		/* yesText, noText */
 
+#ifdef BC30
+/* Options|Librarian: the size of a page of a library, 16 to 32768, its power of two, and the field for it */
+extern unsigned libraryPageSize;
+extern int libraryPageShift;
+extern char far pageSizeText[];
+#endif
 extern char versionText[];
 extern char resultLine[256];
 extern char valueEntered[256];
@@ -17,6 +23,12 @@ extern int editUseTabs;
 extern int isOverwriteMode;                            /* the opposite of the check box Insert mode */
 extern int findBack;
 extern int optimalFill;
+#ifdef BC30
+extern char far commonSubexpressions;	/* radio buttons in Optimizations */
+#define SUBEXPRESSIONS_GLOBAL	0
+#define SUBEXPRESSIONS_LOCAL	1
+#define SUBEXPRESSIONS_NONE	2
+#endif
 extern int findCase;
 extern int confirmEveryChange;
 extern int editThroughTabs;

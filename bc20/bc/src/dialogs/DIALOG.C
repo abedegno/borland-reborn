@@ -1,6 +1,7 @@
 /* target: ovr149 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
 /* in 3.0: 24 at 0000 */
+/* opts in 3.0: -rd */
 /* DIALOG.C: dialog boxes. A dialog is a record with a list of its controls (DIALOG.H). For each kind of control there are
    four functions, in four tables: is the mouse on it, does a letter select it, let the user work with it, draw it.
 
@@ -52,7 +53,20 @@
 #define DRAW_GREY(event)	event &= ~CD_KIND; event |= CD_DISABLED
 #endif
 
+#ifdef BC30
+#define IS_ASCII(c)	((unsigned)(c) < 0x80)
+/* only the offsets: of a record of an overlay, the segment can be its number in one of them and the paragraph in the other */
+#define SAME_RECORD(a, b)	((unsigned)(a) == (unsigned)(b))
+#define REGISTER_30	register	/* a variable that 3.0 keeps in a register, */
+#define REGISTER_NOT_30			/* and one that only the older versions do */
+#define REGISTER_ONLY_20
+#else
+#define REGISTER_30
+#define REGISTER_NOT_30	register
+#define REGISTER_ONLY_20	REGISTER_20
 #define IS_ASCII(c)	((unsigned)((c) + 1) < 0x81)
+#define SAME_RECORD(a, b)	((a) == (b))
+#endif
 
 static char lowerHalf[] = "\xDC";		/* the shadow of a button: half a character below, */
 static char checkText[] = " [ ] ";
@@ -97,7 +111,9 @@ int currentIndex;		/* and its number */
 inputField far *historyOwner;		/* while its list of former inputs is open */
 
 /* used before they are defined */
+#ifndef BC30
 static void near findCurrentChoice(void far *group);
+#endif
 static int near pickFormerInput(void far *field);
 static void near keepInput(void far *field, char *text);
 static void near keepPicked(void far *list, char *text);
@@ -158,7 +174,7 @@ int far selectThisControl(void far *record)
 
 	for (i = 0; i < controlTotal; i++) {
 		other = controlAt(i)->record;
-		if (other == record) break;
+		if (SAME_RECORD(other, record)) break;
 	}
 	if (i < controlTotal) currentIndex = i;
 	return currentIndex;
@@ -173,8 +189,7 @@ void far setButtonForEnter(void far *button)
 /* does the letter or digit select a control */
 int far letterKnownHere(unsigned c)
 {
-	c &= 0xFF;
-	if (!IS_ASCII(c)) return 0;
+	if (!IS_ASCII(c &= 0xFF)) return 0;
 	if (IS_LETTER(c)) return shortcutLetters & 1L << (char)(RTL_TOUPPER(c) - 'A') ? 1 : 0;
 	if (IS_DIGIT(c)) return typedDigits & 1 << (char)(c - '0') ? 1 : 0;
 	return 0;
@@ -182,8 +197,7 @@ int far letterKnownHere(unsigned c)
 
 void far addLetter(unsigned c)
 {
-	c &= 0xFF;
-	if (IS_ASCII(c)) {
+	if (IS_ASCII(c &= 0xFF)) {
 		if (IS_LETTER(c)) shortcutLetters |= 1L << (char)(RTL_TOUPPER(c) - 'A');
 		else if (IS_DIGIT(c)) typedDigits |= 1 << (char)(c - '0');
 	}
@@ -193,10 +207,10 @@ void far addLetter(unsigned c)
    bug (read, not run): a ~ at the end of the text, or before a control character, is an endless loop */
 void far writeHotText(char column, char row, char far *text, int colour, int letterColour)
 {
+	register char *to;
 	char far *from;
 	unsigned char end;
 	char cells[160];		/* character and colour in turn */
-	register char *to;
 
 	to = cells;
 	from = farAddress(text);
@@ -221,9 +235,9 @@ void far writeHotText(char column, char row, char far *text, int colour, int let
 /* writes a text, cut or filled up with blanks to its width */
 void far showTextInWidth(caption far *text, char colour)
 {
+	register char *end;
 	caption far *p;
 	char line[256];
-	register char *end;
 	register int missing;
 
 	RTL_STRNCPY(line, farAddress(RECORD(caption, text)->text), RECORD(caption, text)->width);
@@ -867,7 +881,7 @@ void far showButtonAs(void far *which, int event)
 
 	before = THE_DIALOG->marked;
 	drawPushButton(THE_DIALOG->marked = which, event);
-	if (before != which) drawPushButton(before, CD_NORMAL);
+	if (!SAME_RECORD(before, which)) drawPushButton(before, CD_NORMAL);
 }
 
 /* The mouse was pressed on the button; the button goes up and down as the mouse leaves it and comes back.
@@ -958,11 +972,17 @@ int far editInputLine(void far *field, char *text, register int event)
 {
 	inputField far *p;
 	unsigned page, before;
+#ifdef BC30
+	int greyGetsKeys;		/* the field is grey, but the dialog has come to it; then any key leaves it */
+#endif
 	inputEdit line;
 	char colours[16];		/* only the two that displayInput() takes */
 	register int key;
 
 	key = NO_MEANING;
+#ifdef BC30
+	greyGetsKeys = 0;
+#endif
 	p = RECORD(inputField, field);
 	if (p->head.state & CS_HIDDEN) return key;
 #ifdef TC101
@@ -972,6 +992,9 @@ int far editInputLine(void far *field, char *text, register int event)
 #else
 	if (event & CD_TITLE) {
 		if (p->head.state & CS_GREY) {
+#ifdef BC30
+			if ((event & (CD_BEGIN | CD_ACTIVE)) == (CD_BEGIN | CD_ACTIVE)) greyGetsKeys = 1;
+#endif
 			DRAW_GREY(event);
 		}
 		displayTitle(p->title, event);
@@ -1006,6 +1029,9 @@ int far editInputLine(void far *field, char *text, register int event)
 		wordFromEditor = line.flags & IF_WORD && !(disabledCommands & 1L << CB_EDITOR);
 		key = editInput(&line);
 	}
+#ifdef BC30
+	else if (greyGetsKeys) key = keyOf(nextInput());
+#endif
 	line.markedFrom = line.markedTo = 0;
 	displayInput(&line);
 	closeInputPage(page);
@@ -1100,7 +1126,8 @@ static void near takeChoice(void far *group)
 {
 	choice far *item;
 	radioGroup far *p;
-	int value, current;
+	controlValue value;
+	int current;
 
 	p = RECORD(radioGroup, group);
 	current = p->current;
@@ -1108,8 +1135,16 @@ static void near takeChoice(void far *group)
 	value = item->value;
 	if (!(item->head.state & CS_DISABLED)) {
 		p = RECORD(radioGroup, group);
+#ifdef BC30
+		switch (p->size) {
+			case 1: *(char far *)p->variable = value; break;
+			case 2: *(int far *)p->variable = value; break;
+			case 4: *(long far *)p->variable = value; break;
+		}
+#else
 		if (p->size == 1) *(char far *)p->variable = value;
 		else *(int far *)p->variable = value;
+#endif
 	}
 }
 
@@ -1143,17 +1178,34 @@ void far dragRadioButtons(void far *group)
 }
 
 /* the current button is the one whose value the variable has */
+#ifdef BC30
+void far findCurrentChoice(void far *group)
+#else
 static void near findCurrentChoice(void far *group)
+#endif
 {
 	radioGroup far *p;
 	choice far *item;
 	int count;
+#ifdef BC30
+	long value;
+	register int i;
+#else
 	register int i, value;
+#endif
 
 	p = RECORD(radioGroup, group);
 	count = p->count;
+#ifdef BC30
+	switch (p->size) {
+		case 1: value = *(char far *)p->variable; break;
+		case 2: value = *(int far *)p->variable; break;
+		case 4: value = *(long far *)p->variable; break;
+	}
+#else
 	if (p->size == 1) value = *(char far *)p->variable;
 	else value = *(int far *)p->variable;
+#endif
 	for (i = 0; i < count; i++) {
 		item = ITEM(choice, RECORD(radioGroup, group)->choices, i);
 		if (item->value == value) {
@@ -1167,7 +1219,14 @@ void far displayRadioItems(void far *group, REGISTER_20 int event)
 {
 	choice far *item;
 	radioGroup far *p;
-	int isOn, current, count, value, size, column, row;
+	int isOn, current, count;
+#ifdef BC30
+	int size;
+	long value;
+#else
+	int value, size;
+#endif
+	int column, row;
 	unsigned length;
 	char far *text;
 	void far *variable;
@@ -1215,8 +1274,16 @@ void far displayRadioItems(void far *group, REGISTER_20 int event)
 				colour = letterColour = dialogColours[DC_GROUP_GREY];
 				break;
 		}
+#ifdef BC30
+		switch (size) {
+			case 1: isOn = *(char far *)variable == (char)value ? 1 : 0; break;
+			case 2: isOn = *(int far *)variable == (int)value ? 1 : 0; break;
+			case 4: isOn = *(long far *)variable == value ? 1 : 0; break;
+		}
+#else
 		if (size == 1) isOn = *(char far *)variable == (char)value ? 1 : 0;
 		else isOn = *(int far *)variable == value ? 1 : 0;
+#endif
 		STRING_APPEND(STRING_COPY(line, radioText), farAddress(text));
 		length = textLength(line);
 		ITEM(choice, RECORD(radioGroup, group)->choices, i)->head.width = column + length;
@@ -1294,8 +1361,16 @@ static void near writeCheck(void far *box, int event, unsigned char colour, unsi
 	column = p->head.column;
 	row = p->head.row;
 	text = p->text;
+#ifdef BC30
+	switch (p->size) {
+		case 1: isOn = *(char far *)p->variable == (char)p->on ? 1 : 0; break;
+		case 2: isOn = *(int far *)p->variable == (int)p->on ? 1 : 0; break;
+		case 4: isOn = *(long far *)p->variable == p->on ? 1 : 0; break;
+	}
+#else
 	if (p->size == 1) isOn = *(char far *)p->variable == (char)p->on ? 1 : 0;
 	else isOn = *(int far *)p->variable == p->on ? 1 : 0;
+#endif
 	STRING_APPEND(STRING_COPY(line, checkText), farAddress(text));
 	line[2] = isOn ? 'X' : ' ';
 	length = textLength(line);
@@ -1391,7 +1466,7 @@ void far showChecks(void far *group, REGISTER_20 int event)
 static void near toggleCheck(void far *box)
 {
 	checkBox far *p;
-	int on, off;
+	controlValue on, off;
 	void far *variable;
 
 	p = RECORD(checkBox, box);
@@ -1399,6 +1474,22 @@ static void near toggleCheck(void far *box)
 	on = p->on;
 	off = p->off;
 	variable = p->variable;
+#ifdef BC30
+	switch (p->size) {
+		case 1:
+			if (*(char far *)variable == (char)on) *(char far *)variable = off;
+			else *(char far *)variable = on;
+			break;
+		case 2:
+			if (*(int far *)variable == (int)on) *(int far *)variable = off;
+			else *(int far *)variable = on;
+			break;
+		case 4:
+			if (*(long far *)variable == on) *(long far *)variable = off;
+			else *(long far *)variable = on;
+			break;
+	}
+#else
 	if (p->size == 1) {
 		if (*(char far *)variable == (char)on) *(char far *)variable = off;
 		else *(char far *)variable = on;
@@ -1406,6 +1497,7 @@ static void near toggleCheck(void far *box)
 		if (*(int far *)variable == on) *(int far *)variable = off;
 		else *(int far *)variable = on;
 	}
+#endif
 }
 
 /* the mouse was pressed on the switch; it changes when the user lets go inside. KIND is CK_CHECK or CK_CHECKS */
@@ -1528,7 +1620,11 @@ static void near makeListRecord(void far *list)
 	struct window near *w;
 
 	RTL_MEMMOVE(&listWindowKind, farAddress(list), sizeof(listWindowKind));
+#ifdef BC30
+	listWindowKind.place.left += OF(activeWindow, place.left) - 1;
+#else
 	listWindowKind.place.left = OF(activeWindow, place.left) + listWindowKind.place.left - 1;
+#endif
 	listWindowKind.place.top += OF(activeWindow, place.top);
 	listWindowKind.place.right = listWindowKind.place.left + listWindowKind.width + 1;
 	listWindowKind.place.bottom = listWindowKind.place.top + listWindowKind.height + 1;
@@ -1602,6 +1698,9 @@ static void near drawLines(void far *list, REGISTER_20 int event)
 		writeDownScrollBar(p->record);
 		changeSliderDown(RECORD(listPane, list)->record, partAt(1, count, RECORD(listPane, list)->current));
 	}
+#ifdef BC30
+	if (!isHistoryOpen) takeMouseAway();
+#endif
 	for (; line < end; line++) {
 		how = event & ~CD_KIND;
 		p = RECORD(listPane, list);
@@ -1612,6 +1711,9 @@ static void near drawLines(void far *list, REGISTER_20 int event)
 		else displayListText(list, empty, line, how);
 		how &= CD_KIND;
 	}
+#ifdef BC30
+	if (!isHistoryOpen) bringMouseBack();
+#endif
 }
 
 /* the user works with the list, whose window is open; closes it */
@@ -1693,13 +1795,13 @@ static int near workInList(void far *list)
 }
 
 /* writes TEXT as a line of the list */
-void far displayListText(void far *list, char far *text, int line, int event)
+void far displayListText(void far *list, char far *text, int line, REGISTER_30 int event)
 {
 	listPane far *p;
 	char colour;
 	caption field;
 	register int asInput;
-	register unsigned length;
+	REGISTER_NOT_30 unsigned length;
 
 	length = STRING_LENGTH(farAddress(text));
 	field.column = 2;
@@ -1711,18 +1813,25 @@ void far displayListText(void far *list, char far *text, int line, int event)
 	switch (event & CD_KIND) {
 		case CD_ACTIVE:
 			colour = asInput ? dialogColours[DC_INPUT_ACTIVE] : dialogColours[DC_LIST_ACTIVE];
+#ifndef BC30
 			typedLength = length;
+#endif
 			break;
 		case CD_NORMAL:
 			colour = asInput ? dialogColours[DC_INPUT] : dialogColours[DC_LIST];
 			break;
 		case CD_DISABLED:
 			colour = asInput ? dialogColours[DC_INPUT_OTHER] : dialogColours[DC_LIST_GREY];
+#ifndef BC30
 			typedLength = length;
+#endif
 			break;
 		default:
 			colour = asInput ? dialogColours[DC_INPUT] : dialogColours[DC_LIST_SECOND];
 	}
+#ifdef BC30
+	typedLength = length + 2;		/* of every line, and with the two blanks at its sides */
+#endif
 	showTextInWidth(&field, colour);
 	field.column--;
 	field.width++;
@@ -1822,11 +1931,11 @@ static void near dropSameTexts(char *text)
 
 /* 0 when there was room.
    bug (read, not run): when only the second block cannot grow, the text is not counted out again */
-static int near appendText(REGISTER_20 char *text)
+static int near appendText(REGISTER_ONLY_20 char *text)
 {
 	int length;
 	unsigned offsetsSize;
-	REGISTER_101 int failed;
+	REGISTER_101 REGISTER_30 int failed;
 	register unsigned size;
 
 	if (inputCount >= mostInputs) dropFormerText(0);
@@ -2362,7 +2471,13 @@ static int near openDialog(register struct windowKind *window, int inWindow)
 		drawFrameIcons();
 		showPage(1);
 	}
+#ifdef BC30
+	takeMouseAway();
 	paintControls();
+	bringMouseBack();
+#else
+	paintControls();
+#endif
 	return size;
 }
 

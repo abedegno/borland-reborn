@@ -1,12 +1,14 @@
 /* target: ovr182 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 56 at 0000 */
+/* opts in 3.0: -y */
 /* RUNTRANS.C: the transfer programs: the system menu's items for them, the macros of their command lines, how they run and what
    becomes of their output, and the dialogs of Options|Transfer.
 
    The output goes to a file, PIPE. $CAP EDIT shows that in an editor window. $CAP MSG() gives it to a filter, a program that reads it and
    writes to a second file, FILT, what the message window shall have: see runProgramOf() */
 #include <dos.h>
+#include "NAMES30.H"
 #include "RTL.H"
 #include "HANDLES.H"
 #include "HEAPPOOL.H"
@@ -47,10 +49,17 @@
 #define NEAR_20	near
 #endif
 
+#ifdef BC30
+extern void OVR_NEW_DATA(void far *image, unsigned size);	/* room for other data of this size */
+#endif
 extern void OVR_STORE_DATA(void far *image, void far *from);	/* the data of an overlay becomes this block */
 extern unsigned LOGICAL_COLUMN;		/* of a message, as LOGICAL_LINE and the next two */
+#ifdef BC30
+#include "COMPRUN.H"			/* for CURRENT_FILE_NAME and CURRENT_FILE_POOL */
+#else
 extern unsigned CURRENT_FILE_NAME;
 extern unsigned far *CURRENT_FILE_POOL;
+#endif
 extern char far *INCLUDE_OPTION_TEXT_PTR;
 extern char far * far pascal RTL_SEARCHPATH(char far *name);
 
@@ -131,7 +140,11 @@ static transferProgram far *near copyNow(void)
 
 /* the system menu as it is at this moment, and the item for a program. Before them come About, two commands for the desktop and a line */
 #define SYSTEM_MENU	((menu far *)farAddress(&systemMenu))
+#ifdef BC30
+#define OWN_ITEMS	2		/* the two commands for the desktop have gone to other menus */
+#else
 #define OWN_ITEMS	4
+#endif
 #define ITEM_OF(program)	((menuItem far *)farAddress(SYSTEM_MENU->items))[(program) + OWN_ITEMS]
 
 /* puts the programs into the system menu, SideKick before them when it is there */
@@ -140,7 +153,11 @@ void updateMenuTitles(void)
 	int width, item, extra, length, last;
 	char edge;
 	register int i;
+#ifdef BC30
+	register char near *tilde;		/* match: menuNames is in DGROUP */
+#else
 	register char *tilde;
+#endif
 
 	item = 0;
 	width = 15;
@@ -153,7 +170,7 @@ void updateMenuTitles(void)
 	}
 	for (i = 0; i <= last; i++, item++) {
 		STRING_COPY(menuNames[item], PROGRAMS[i].title);
-		if ((tilde = findCharacter(menuNames[item], '~')) != 0) {
+		if ((tilde = (char near *)findCharacter(menuNames[item], '~')) != 0) {
 			copyText(tilde, tilde + 1);
 			ITEM_OF(item).letter = *tilde;
 		}
@@ -164,7 +181,7 @@ void updateMenuTitles(void)
 	}
 	edge = SYSTEM_MENU->left + width + 3;
 	SYSTEM_MENU->right = edge;
-	SYSTEM_MENU->count = extra + item + 2;
+	SYSTEM_MENU->count = extra + item + OWN_ITEMS - 2;
 	edge = SYSTEM_MENU->top + SYSTEM_MENU->count;
 	SYSTEM_MENU->bottom = edge;
 }
@@ -185,11 +202,21 @@ void beginListEdit(void)
 /* KEEP: the copy becomes the list. The copy is freed */
 void finishListChanges(int keep)
 {
+#ifdef BC30
+	register int size;
+#endif
+
 	if (!keep) {
 		freeHandle(FP_SEG(listEdited));
 		return;
 	}
+#ifdef BC30
+	size = farBlockSize(listEdited);
+	OVR_NEW_DATA(transferPrograms, size);
+	RTL_MEMMOVE(PROGRAMS, farAddress(listEdited), size);
+#else
 	OVR_STORE_DATA(transferPrograms, listEdited);
+#endif
 	transfersCount = changedPrograms;
 	freeHandle(FP_SEG(listEdited));
 }
@@ -210,7 +237,11 @@ int countTransferList(transferProgram far *programs)
 /* counts the programs of the list after it has changed: transfersCount, and keysUsed */
 void countInstalledPrograms(void)
 {
+#ifdef BC30
+	transfersCount = countTransferList(PROGRAMS);
+#else
 	transfersCount = countTransferList(transferPrograms);
+#endif
 }
 
 /* room for one more record in the copy, before the program AT */
@@ -572,6 +603,7 @@ static int near takeMacro(macroName far *table)
 #define PROJECT_NAME	2
 #define MESSAGE_NAME	3
 #define OUTPUT_NAME	4		/* what is made from the edited file */
+#define CONFIG_NAME	M_CONFIG
 
 /* empty when there is none. A whole path, except for OUTPUT_NAME */
 static char *near nameFor(register char *to, register int which)
@@ -584,20 +616,32 @@ static char *near nameFor(register char *to, register int which)
 		else copyText(to, whichFile(EDITED_WINDOW));
 		break;
 	case PROGRAM_NAME:
+#ifdef BC30
+		programSource(to);		/* in 3.0 this is the program itself */
+#else
 		splitName(programSource(to));
 		if (outputDirectory[0] != 0) joinText(copyText(to, outputDirectory), &slash);
 		else *to = 0;
 		joinText(to, pathName);
 		joinText(to, outputKind & OUTPUT_DLL ? dllExtension : exeExtension);
+#endif
 		break;
 	case PROJECT_NAME:
 		copyText(to, projectName);
 		break;
 	case MESSAGE_NAME:
+#ifdef BC30
+		*to = 0;
+		if (currentLine <= countedLines) {
+			writeMessageAsText(currentLine);
+			if (CURRENT_FILE_NAME) STRING_COPY(to, ADDRESS(*CURRENT_FILE_POOL, (unsigned)CURRENT_FILE_NAME));
+		}
+#else
 		if (currentLine <= countedLines) {
 			writeMessageAsText(currentLine);
 			if (CURRENT_FILE_NAME) STRING_COPY(to, ADDRESS(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
 		} else *to = 0;
+#endif
 		break;
 	case OUTPUT_NAME:
 		if (forProjectItem) getCurrentFileName(source);
@@ -611,6 +655,12 @@ static char *near nameFor(register char *to, register int which)
 			}
 		} else *to = 0;
 		break;
+#ifdef BC30
+	case CONFIG_NAME:
+		STRING_COPY(to, "TCCONFIG.TC");
+		if (!fileExists(to)) STRING_APPEND(STRING_COPY(to, systemPath), "TCCONFIG.TC");
+		break;
+#endif
 	}
 	if (*to != 0) {
 		if (which != OUTPUT_NAME) fullPath(to, to);
@@ -653,7 +703,7 @@ static void near writeMessages(register char *name)
 }
 
 /* the argument behind a macro, up to the ), goes out of the line. Gives 0 when it does not fit */
-static int near takeArgument(char *to, int size)
+static int near takeArgument(char *to, unsigned size)
 {
 	register char *end;
 	register int fits = 1;
@@ -808,6 +858,15 @@ static void near doSave(void)
 	}
 }
 
+#ifdef BC30
+/* saves the options, and puts in the name of their file */
+static void near doConfig(void)
+{
+	saveConfig();
+	runMode |= CONFIG_SAVED;
+	insertName(CONFIG_NAME);
+}
+#else
 /* saves the options. The name of the file is found, and then not used */
 static void near doConfig(void)
 {
@@ -818,6 +877,7 @@ static void near doConfig(void)
 	if (!fileExists(name)) STRING_APPEND(STRING_COPY(name, systemPath), "TCCONFIG.TC");
 	runMode |= CONFIG_SAVED;
 }
+#endif
 
 static void near doDrive(void)
 {
@@ -870,18 +930,30 @@ static void near doCapture(void)
 static void near doRc(int last)
 {
 	windowHandle window;
+#ifdef BC30
+	char text[PATH_SIZE + 2];
+#else
 	char text[142];
+#endif
 
 	runMode |= NO_SWAP | TO_MESSAGES;
 	STRING_COPY(filterFile, "RC2MSG");
 	if (resourceWanted) {
 		insertText("-R ");
+#ifdef BC30
+		if (includeDirectories[0] != 0) {
+			insertText("-I");
+			insertText(includeDirectories);
+			insertText(" ");
+		}
+#else
 		STRING_COPY(text, INCLUDE_OPTION_TEXT_PTR);
 		if (text[0] != 0) {
 			insertText("-I");
 			joinText(text, " ");
 			insertText(text);
 		}
+#endif
 		if (resText[0] == 0) {
 			nameFor(text, EDITED_NAME);
 			makeRelative(text);
@@ -921,6 +993,21 @@ static void near doRc(int last)
 		resText[0] = 0;
 	}
 }
+
+#ifdef BC30
+/* for the librarian, which makes the program when it is a library: "library @_TC_.RSP". The file with the names is from makeExe() */
+static void near doTlib(void)
+{
+	char library[PATH_SIZE + 2];
+
+	runMode |= NO_SWAP | TO_MESSAGES;
+	STRING_COPY(filterFile, "IMPL2MSG");
+	nameFor(library, PROGRAM_NAME);
+	makeRelative(library);
+	insertText(library);
+	insertText(" @_TC_.RSP");
+}
+#endif
 
 static void near doInclude(void)
 {
@@ -1012,6 +1099,9 @@ int expandMacrosIn(char *line, int how, register int last)
 		case M_MEM: doMemory(); break;
 		case M_CAP: doCapture(); break;
 		case M_RC: doRc(last); continue;
+#ifdef BC30
+		case M_TLIB: doTlib(); break;
+#endif
 		case M_INC: doInclude(); break;
 		case M_LIB: doLibraries(); break;
 		case M_DEF: doDefines(); break;
@@ -1196,11 +1286,15 @@ int findATranslator(register char *title, int ask)
 		STRING_COPY(question, title);
 		removeTitleTilde(question);
 		STRING_APPEND(question, OVR_ENSURE_IMAGE_LOADED(notInstalledAsk));
+#ifdef BC30
+		if (showNoticeBox(NK_YES_OR_NO, (char far *)question, 0L) == ANSWER_NO) return NOT_THERE;
+#else
 		switch (showNoticeBox(NK_YES_NO, (char far *)question, 0L)) {
 		case ANSWER_CANCEL:
 		case ANSWER_NO:
 			return NOT_THERE;
 		}
+#endif
 	}
 	beginListEdit();
 	insertProgram(count);
@@ -1247,12 +1341,28 @@ static void NEAR_20 makeItThe(int which, int file)
 #define MESSAGE_FOLLOWS	1
 #define FILTER_KILOBYTES	64		/* the memory that a filter gets, as $MEM() gives it for a program */
 
+#ifdef BC30
+#define NO_ARGUMENTS	emptyText
+#else
+#define NO_ARGUMENTS	0
+#endif
+
 #define RUNNING_WINDOW	1		/* struct box, IDEWIN.H */
 #define CLOSE_RUNNING_WINDOW \
 	if (runMode & NO_SWAP && !(runMode & FROM_MAKE)) { \
 		dropOpenBox(RUNNING_WINDOW); \
 		usePage(page); \
 	}
+
+#ifdef BC30
+#define FORGET_MESSAGES()	forgetMessages(program + FIRST_PROGRAM, line)
+#define NAME_OF_FILE		path
+#define SEGMENT_OF_PATH		_SS
+#else
+#define FORGET_MESSAGES()	forgetMessages(program + FIRST_PROGRAM, keepOldMessages ? (char far *)line : 0L)
+#define NAME_OF_FILE		(unsigned)path
+#define SEGMENT_OF_PATH		_DS
+#endif
 
 #define NEXT_WORD()	((unsigned char)nextByte() + ((unsigned char)nextByte() << 8))
 
@@ -1398,7 +1508,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 				makeItThe(INPUT, pipe);
 				makeItThe(OUTPUT, pipeNumber);
 				seekFile(INPUT, 0L, 0);
-				if (runProgram(filterFile, 0, RUN_NOW | SAME_SCREEN, FILTER_KILOBYTES) >= 0) {
+				if (runProgram(filterFile, NO_ARGUMENTS, RUN_NOW | SAME_SCREEN, FILTER_KILOBYTES) >= 0) {
 					int first;
 
 					PUT_BACK(INPUT, input);
@@ -1406,9 +1516,9 @@ static int near runProgramOf(int program, char *arguments, int how)
 					PUT_BACK(ERRORS, errors);
 					CLOSE_FILE(pipe);
 					deleteFile(pipeName);
-					forgetMessages(program + FIRST_PROGRAM, keepOldMessages ? (char far *)line : 0L);
-					segment = _DS;
-					CURRENT_FILE_NAME = (unsigned)path;
+					FORGET_MESSAGES();
+					segment = SEGMENT_OF_PATH;
+					CURRENT_FILE_NAME = NAME_OF_FILE;
 					CURRENT_FILE_POOL = &segment;
 					gotMessages = 1;
 					first = addHeader(program + FIRST_PROGRAM, line) ? countedLines + 1 : 0;
@@ -1424,6 +1534,9 @@ static int near runProgramOf(int program, char *arguments, int how)
 							if (kind == FILE_NAME_FOLLOWS) {
 								readText(path, sizeof path);
 								capitals(path);
+#ifdef BC30
+								makeRelative(path);
+#endif
 							} else if (kind == MESSAGE_FOLLOWS) {
 								number = NEXT_WORD();
 								width = NEXT_WORD();
@@ -1432,7 +1545,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 								if (path[0] != 0)
 #endif
 								{
-									CURRENT_FILE_NAME = (unsigned)path;
+									CURRENT_FILE_NAME = NAME_OF_FILE;
 									CURRENT_FILE_POOL = &segment;
 								}
 								putMessage(parts, program + FIRST_PROGRAM, 0L, number, width);
@@ -1517,6 +1630,9 @@ int runCurrentProgram(void)
 #ifdef TC101
 	runProgramOf(chosenProgram, 0, 0, 0);
 #else
+#ifdef BC30
+	if (!keepOldMessages) startMessages(keepOldMessages);
+#endif
 	runMode = 0;
 	runProgramOf(chosenProgram, 0, CUT_MACROS | CUT_DEPENDENCIES);
 #endif
@@ -1540,7 +1656,7 @@ static int near runMenuItem(void)
 /* an item of the system menu below the line */
 int commandRunTransfer(void)
 {
-	chosenProgram = ((menu far *)farAddress(menuNow))->current - 1 - 3u;	/* match: the line, and the three others; unsigned, or both numbers become one */
+	chosenProgram = ((menu far *)farAddress(menuNow))->current - 1 - (OWN_ITEMS - 1u);	/* match: the line, and the others; unsigned, or both numbers become one */
 	return runMenuItem();
 }
 
@@ -1567,10 +1683,20 @@ static void near showFreeKeys(int taken)
 	register unsigned i;
 	register int bit;
 
+#ifdef BC30
+	count = alternateKeys ? ((radioGroup far *)farAddress(&alternateHotKeyGroup))->count
+		: ((radioGroup far *)farAddress(&hotKeyGroup))->count;
+#else
 	count = ((radioGroup far *)farAddress(&hotKeyGroup))->count;
+#endif
 	bit = 2;
 	for (i = 1; i < count; i++) {
+#ifdef BC30
+		key = alternateKeys ? &((choice far *)farAddress(((radioGroup far *)farAddress(&alternateHotKeyGroup))->choices))[i]
+			: &((choice far *)farAddress(((radioGroup far *)farAddress(&hotKeyGroup))->choices))[i];
+#else
 		key = &((choice far *)farAddress(((radioGroup far *)farAddress(&hotKeyGroup))->choices))[i];
+#endif
 		if (taken & bit) key->head.state = OFF;
 		else key->head.state = 1;	/* not known: why it is not 0 */
 		bit = bit << 1;
@@ -1605,6 +1731,24 @@ int pressedEditProgram(void)
 	((inputField far *)farAddress(&programPathField))->size = sizeof path;
 	((inputField far *)farAddress(&commandLineField))->text = line;
 	((inputField far *)farAddress(&commandLineField))->size = sizeof line;
+#ifdef BC30
+	((checkBox far *)farAddress(transferEditBoxes))->variable = &kind;
+	room = countTransferList(listEdited) < MAX_PROGRAMS;
+	if (alternateKeys) {
+		((radioGroup far *)farAddress(&alternateHotKeyGroup))->variable = &programHotKey;
+		((radioGroup far *)farAddress(&alternateHotKeyGroup))->size = sizeof programHotKey;
+		((button far *)farAddress(&alternateEditNew))->head.state = room ? 0 : OFF;
+		((dialog far *)farAddress(&alternateEditDialog))->standard = room ? &alternateEditNew : &alternateEditModify;
+	} else {
+		((radioGroup far *)farAddress(&hotKeyGroup))->variable = &programHotKey;
+		((radioGroup far *)farAddress(&hotKeyGroup))->size = sizeof programHotKey;
+		((button far *)farAddress(&transferEditNew))->head.state = room ? 0 : OFF;
+		((dialog far *)farAddress(&transferEditDialog))->standard = room ? &transferEditNew : &transferEditModify;
+	}
+	if (alternateKeys) answer = showDialog(&alternateEditDialog);
+	else answer = showDialog(&transferEditDialog);
+	if (answer != -1) {
+#else
 	((radioGroup far *)farAddress(&hotKeyGroup))->variable = &programHotKey;
 	((radioGroup far *)farAddress(&hotKeyGroup))->size = sizeof programHotKey;
 	((checkBox far *)farAddress(transferEditBoxes))->variable = &kind;
@@ -1612,6 +1756,7 @@ int pressedEditProgram(void)
 	((button far *)farAddress(&transferEditNew))->head.state = room ? 0 : OFF;
 	((dialog far *)farAddress(&transferEditDialog))->standard = room ? &transferEditNew : &transferEditModify;
 	if ((answer = showDialog(&transferEditDialog)) != -1) {
+#endif
 		switch (answer) {
 		case NEW_ANSWER:
 			if (room) insertProgram(chosenProgram);

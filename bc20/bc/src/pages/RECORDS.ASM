@@ -13,6 +13,7 @@
 ; void freeRecord(unsigned oldRecord)
 RECORDS_ASM	equ	1
 	include	PAGES.INC
+	include	HEAPNAME.INC
 	extrn	POOL_INIT:far, RESIZE_POOL_BLOCK:far, FREE_HANDLE_BLOCK:far
 	extrn	FIX_HEAP_NODE_LOW:far, unfixHeapNode:far
 

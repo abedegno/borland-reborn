@@ -25,15 +25,39 @@ extern struct keyEvent *lastKey;	/* the one that was taken last */
 extern int givenMeaning, givenCommand;	/* what KEY_MEANING and KEY_COMMAND stand for, or -1 */
 
 /* ---- KEYBOARD.ASM */
+#ifdef BC30
+/* in 3.0 these are cdecl and get a far pointer that they do not use */
+extern void cdecl installKeyboard(void far *unused);
+extern void cdecl restoreKeyboard(void far *unused);
+extern void cdecl switchInt9(void far *unused);
+extern void cdecl keysOff(void far *unused);
+extern void cdecl keysOn(void far *unused);
+#define installKeyboard()	installKeyboard(0L)
+#define restoreKeyboard()	restoreKeyboard(0L)
+#define switchInt9()		switchInt9(0L)
+#define keysOff()		keysOff(0L)
+#define keysOn()		keysOn(0L)
+#else
 extern void installKeyboard(void);	/* INT 11h and 12h, by which copies of the program find one another */
 extern void restoreKeyboard(void);
 extern void switchInt9(void);		/* the handler of the keyboard in; called again, out */
-extern void keysOn(void);		/* that handler makes codes of Shift+Ins and other keys without one; */
-extern void keysOff(void);		/* it does not */
-extern unsigned char far sessionNumber;	/* how many copies ran already */
+extern void keysOff(void);		/* that handler does not make codes of Shift+Ins and other keys without one; */
+extern void keysOn(void);		/* it does */
+#endif
+extern unsigned char far sessionNumber;	/* how many copies ran already. 3.0 has a function with this name there, and does not call it */
+#ifdef BC30
+extern unsigned shiftsOfKey(void);	/* the shift keys that were down when the next key was pressed */
+#endif
 extern void findSideKick(void);
+#ifdef BC30
+extern void cdecl popUpSideKick(void far *unused);
+extern unsigned cdecl sideKickSegment(void far *unused);
+#define popUpSideKick()		popUpSideKick(0L)
+#define sideKickSegment()	sideKickSegment(0L)
+#else
 extern void popUpSideKick(void);
 extern unsigned sideKickSegment(void);	/* 0 without SideKick */
+#endif
 
 /* ---- the queue: KEYQUEUE.ASM */
 extern long clockTicks(void);		/* the BIOS's */
@@ -48,9 +72,24 @@ struct keyMeaning {
 };
 #define NO_MEANING	(-1)		/* the key is a character */
 extern struct keyMeaning *keyMap;
+#ifdef BC30
+/* 3.0 has two sets of keys, each with a table here and one of the editor (ALTKEYS.ASM, CUAKEYS.ASM): those of Windows (CUA), and the
+   ones that the IDE always had, Alternate. Options|Environment|Preferences chooses */
+extern struct keyMeaning alternateMeanings[], cuaMeanings[];
+extern char far alternateEditorKeys[], far cuaEditorKeys[];
+extern char far *editorKeys;			/* the table that the editor uses, or 0 before it has one */
+extern void useEditorKeys(char far *table);
+extern int commandSet;				/* COMMANDS_ */
+#define COMMANDS_CUA		0
+#define COMMANDS_ALTERNATE	1
+#define COMMANDS_NATIVE		2		/* in the IDE for DOS the same as Alternate (inferred) */
+#endif
 extern char altLetters[];
 
 /* ---- KEYMAP.C */
+#ifdef BC30
+extern int editorKeyOf(int key, int shifts);	/* the key as the tables of the editor have it (KEYLISTS.INC), or 0 */
+#endif
 extern int keyOf(int key);		/* what the key means: a number of the menus, or one of the following */
 #define LINE_UP		0x13
 #define LINE_DOWN	0x14
@@ -92,17 +131,22 @@ extern int keyOf(int key);		/* what the key means: a number of the menus, or one
 #define SHIFT_KEY	0x31		/* the left one */
 #define CTRL_KEY	0x32
 #define ALT_KEY		0x33
-#define GIVEN_MEANING	0x40
-#define GIVEN_COMMAND	0x41
-#define MOUSE_MOVED	0x42
-#define MOUSE_DOWN	0x43
-#define MOUSE_UP	0x44
-#define MOUSE_TWICE	0x45
-#define RIGHT_UP	0x47		/* right button; rightButtonDoes says what its press means */
-#define ALT_M		0x4D
-#define DOWN_BAR_DRAGGED 0x49		/* lastKey->at has the part in ten thousandths */
-#define ACROSS_BAR_DRAGGED 0x4A
-#define PRESSED_OUTSIDE	(-81)		/* the command of a click that is not in the window */
+#ifdef BC30
+#define SEARCH_NEXT	0x40		/* F3 or Ctrl+L */
+#define UNDO_KEY	0x41		/* Alt+Backspace (inferred) */
+#define REDO_KEY	0x42		/* Shift+Alt+Backspace (inferred) */
+#endif
+#define GIVEN_MEANING	(0x40 + NEW_ORDERS)
+#define GIVEN_COMMAND	(0x41 + NEW_ORDERS)
+#define MOUSE_MOVED	(0x42 + NEW_ORDERS)
+#define MOUSE_DOWN	(0x43 + NEW_ORDERS)
+#define MOUSE_UP	(0x44 + NEW_ORDERS)
+#define MOUSE_TWICE	(0x45 + NEW_ORDERS)
+#define RIGHT_UP	(0x47 + NEW_ORDERS)		/* right button; rightButtonDoes says what its press means */
+#define ALT_M		(0x4D + NEW_ORDERS)
+#define DOWN_BAR_DRAGGED (0x49 + NEW_ORDERS)		/* lastKey->at has the part in ten thousandths */
+#define ACROSS_BAR_DRAGGED (0x4A + NEW_ORDERS)
+#define PRESSED_OUTSIDE	(-81 + NEW_ORDERS)		/* the command of a click that is not in the window */
 extern int altCharacter(unsigned key);	/* 0 is none */
 extern int ctrlCharacter(unsigned key);
 extern int rightButton(void);		/* what it means */

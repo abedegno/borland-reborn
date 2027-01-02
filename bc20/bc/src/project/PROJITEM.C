@@ -1,6 +1,7 @@
 /* target: ovr174 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 44 at 0000 */
+/* opts in 3.0: -y */
 /* PROJITEM.C: the files of the project, what they depend on, and the walk through them when the project is made.
 
    projectItems is the handle of an array of struct projectItem that ends with a record with the flag ITEM_LAST. A file is known by its number
@@ -22,6 +23,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include "VERSION.H"
+#include "NAMES30.H"
 #include "RTL.H"
 #include "HEAP.H"
 #include "OVL.H"
@@ -48,6 +50,11 @@
 #define FREE		0xFFFF
 #define FIRST_SIZE	1024		/* bytes of a new pool */
 #define MORE_ROOM	256
+#ifdef BC30
+#define IS_LISTED()	isListed()
+#else
+#define IS_LISTED()	(currentItem >= 0)
+#endif
 #define NO_OFFSET	0x7F00		/* above every offset */
 #define FILLER		0xFF
 #define AT(p, offset)		ADDRESS(FP_SEG(p), (unsigned)(offset))		/* the pool is locked at p */
@@ -62,11 +69,18 @@
 #define FILE_TIME_AT	1
 #define FILE_NAME_AT	5
 
-struct dependency { int file; long time; };	/* place of the file, -1: the last; and its time when it was read */
+/* places, numbers and sizes: 3.0 has them without a sign */
+#ifdef BC30
+typedef unsigned number;
+#else
+typedef int number;
+#endif
+
+struct dependency { number file; long time; };	/* place of the file, -1: the last; and its time when it was read */
 #define MORE_FILES	4
 struct dependencies {
 	int kind;			/* A_LIST */
-	int room;
+	number room;
 	struct dependency files[MORE_FILES];
 };
 #define LIST_SIZE(room)	(((room) - MORE_FILES) * sizeof(struct dependency) + sizeof(struct dependencies))
@@ -97,9 +111,18 @@ unsigned desktopWindows = 0;
 int currentItem = NO_CURRENT_ITEM;
 unsigned knownFiles;
 char mustSaveProject;
+#ifdef BC30
+unsigned newDependencies;
+#else
 int newDependencies;
+#endif
 unsigned projectItems;
+#ifdef BC30
+unsigned projectCount;			/* nothing uses it (the name is inferred) */
+int dependenciesLost;			/* there was no room for what the file depends on: none of it is kept */
+#endif
 
+#ifndef BC30		/* there they are in POOLS.C */
 /* ---- pools */
 
 /* adds a place at the end and returns the offset */
@@ -268,26 +291,28 @@ int offsetInPool(unsigned pool, int place)
 	return p[place];
 }
 
+#endif
+
 /* ---- the lists of files */
 
 /* takes files out of knownFiles that no list has */
 void forgetUnusedRecords(void)
 {
-	int i, n;
+	number i, n;
 	struct dependencies far *list;
-	int far *p;
+	number far *p;
 	char far *base;
 
 	if (knownFiles == 0) return;
-	p = (int far *)(base = handleAddress(knownFiles));
-	for (i = p[0] - 1; p = (int far *)(base = handleAddress(knownFiles)), p[i] != 0; i--)
+	p = (number far *)(base = handleAddress(knownFiles));
+	for (i = p[0] - 1; p = (number far *)(base = handleAddress(knownFiles)), p[i] != 0; i--)
 		if (p[i] != FREE && base[p[i]] == A_LIST) {
 			list = AT(p, p[i]);
 			for (n = 0; list->files[n].file != -1; n++)
 				*(char far *)AT(p, p[list->files[n].file]) = USED;
 		}
-	p = (int far *)(base = handleAddress(knownFiles));
-	for (i = p[0] - 1; p = (int far *)(base = handleAddress(knownFiles)), p[i] != 0; i--)
+	p = (number far *)(base = handleAddress(knownFiles));
+	for (i = p[0] - 1; p = (number far *)(base = handleAddress(knownFiles)), p[i] != 0; i--)
 		if (p[i] != FREE) {
 			if (base[p[i]] == A_FILE) releaseData(knownFiles, i);
 			else if (base[p[i]] == USED) base[p[i]] = A_FILE;
@@ -299,8 +324,8 @@ void forgetUnusedRecords(void)
 /* copies a text or another part of a file; size 0: a text, up to its end */
 void getTheTextOfItem(REGISTER_20 unsigned pool, int item, int which, char far *to, REGISTER_20 int size)
 {
-	REGISTER_101 int offset;
-	int place;
+	REGISTER_101 number offset;
+	number place;
 
 	if (pool == 0) ITEM(item).places[which] = 0;
 	if ((place = ITEM(item).places[which]) == 0) {
@@ -361,7 +386,7 @@ void fillItemRecord(struct projectFile far *from, register int item)
 /* the same for a new record, which has no places yet */
 void setNewEntry(struct projectFile far *from, int item)
 {
-	int i;
+	number i;
 
 	for (i = 0; i < ITEM_PLACES; i++) ITEM(item).places[i] = 0;
 	fillItemRecord(from, item);
@@ -373,13 +398,17 @@ void setNewEntry(struct projectFile far *from, int item)
 int searchFile(char *name)
 {
 	char wanted[PATH_SIZE];
-	int far *p;
+	number far *p;
 	char far *base;
-	int i;
+	number i;
+
+#ifdef BC30
+	if (knownFiles == 0) return -1;
+#endif
 
 	STRING_COPY(wanted, name);
 	makeRelative(wanted);
-	p = (int far *)(base = handleAddress(knownFiles));
+	p = (number far *)(base = handleAddress(knownFiles));
 	for (i = p[0] - 1; p[i] != 0; i--)
 		if (p[i] != FREE && base[p[i]] != A_LIST)
 			if (STRING_COMPARE(wanted, &base[p[i] + FILE_NAME_AT]) == 0) return i;
@@ -389,13 +418,13 @@ int searchFile(char *name)
 /* the times of all files are read again when they are needed */
 void dropTimesOfFiles(void)
 {
-	int far *p;
+	number far *p;
 	char far *base;
 	long far *time;
-	int i;
+	number i;
 
 	if (knownFiles == 0) return;
-	p = (int far *)(base = handleAddress(knownFiles));
+	p = (number far *)(base = handleAddress(knownFiles));
 	for (i = p[0] - 1; p[i] != 0; i--)
 		if (p[i] != FREE && base[p[i]] != A_LIST) {
 			time = (long far *)&base[p[i] + FILE_TIME_AT];
@@ -407,21 +436,21 @@ void dropTimesOfFiles(void)
 int isListChangedSince(int place, long made)
 {
 	struct dependencies far *list;
-	int far *p;
+	number far *p;
 	long far *time;
 	long now;
 	char name[PATH_SIZE];
-	register int n;
+	register number n;
 
 	if (knownFiles != 0) {
-		p = (int far *)handleAddress(knownFiles);
+		p = (number far *)handleAddress(knownFiles);
 		list = AT(p, p[place]);
 		for (n = 0; list->files[n].file != -1; n++) {
 			time = AT(p, p[list->files[n].file] + FILE_TIME_AT);
 			if ((now = *time) == UNKNOWN) {
 				STRING_COPY(name, AT(p, p[list->files[n].file] + FILE_NAME_AT));
 				now = FILE_TIME(name);
-				p = (int far *)handleAddress(knownFiles);
+				p = (number far *)handleAddress(knownFiles);
 				list = AT(p, p[place]);
 				time = AT(p, p[list->files[n].file] + FILE_TIME_AT);
 				*time = now;
@@ -432,7 +461,31 @@ int isListChangedSince(int place, long made)
 	return 0;
 }
 
-/* puts a file at the end of a list; a full list grows by MORE_FILES */
+/* puts a file at the end of a list; a full list grows by MORE_FILES. In 3.0 1: there is no room */
+#ifdef BC30
+int appendToFileList(unsigned place, unsigned file, long time)
+{
+	struct dependencies far *list;
+	unsigned far *p;
+	unsigned n;
+
+	p = (unsigned far *)handleAddress(knownFiles);
+	list = AT(p, p[place]);
+	for (n = 0; list->files[n].file != -1; n++) ;
+	list->files[n].file = file;
+	list->files[n].time = time;
+	if (list->room > n + 1) list->files[n + 1].file = -1;
+	else {
+		n = growInPool(knownFiles, place, list->room * sizeof(struct dependency) + sizeof(struct dependencies), LIST_SIZE(list->room));
+		if (n) return 1;
+		p = (unsigned far *)handleAddress(knownFiles);
+		list = AT(p, p[place]);
+		list->files[list->room].file = -1;
+		list->room += MORE_FILES;
+	}
+	return 0;
+}
+#else
 void appendToFileList(int place, int file, long time)
 {
 	struct dependencies far *list;
@@ -453,18 +506,19 @@ void appendToFileList(int place, int file, long time)
 		list->files[list->room - MORE_FILES].file = -1;
 	}
 }
+#endif
 
 /* the number of a file in a list, or -1 */
 int whereInList(int place, char *name)
 {
 	struct dependencies far *list;
-	int far *p;
+	number far *p;
 	char wanted[PATH_SIZE];
-	int n;
+	number n;
 
 	STRING_COPY(wanted, name);
 	makeRelative(wanted);
-	p = (int far *)handleAddress(knownFiles);
+	p = (number far *)handleAddress(knownFiles);
 	list = AT(p, p[place]);
 	for (n = 0; list->files[n].file != -1; n++)
 		if (STRING_COMPARE(wanted, AT(p, p[list->files[n].file] + FILE_NAME_AT)) == 0) return n;
@@ -475,12 +529,12 @@ int whereInList(int place, char *name)
 int countListFiles(int place)
 {
 	struct dependencies far *list;
-	int far *p;
-	int n;
+	number far *p;
+	number n;
 	int count = 0;
 
 	if (knownFiles != 0) {
-		p = (int far *)handleAddress(knownFiles);
+		p = (number far *)handleAddress(knownFiles);
 		list = AT(p, p[place]);
 		for (n = 0; list->files[n].file != -1; n++) count++;
 	}
@@ -488,6 +542,50 @@ int countListFiles(int place)
 }
 
 /* adds a file to a list, and makes the list when *place is 0. now: the time of the file on the disk; time: when it was read */
+#ifdef BC30
+int noteDependency(unsigned *place, char *name, long now, long time)
+{
+	char empty = FILLER;
+	struct dependencies far *list;
+	unsigned far *p;
+	unsigned file, offset;
+	char record[FILE_NAME_AT + 79];
+
+	if (*name == 0) return 0;
+	STRING_COPY(record + FILE_NAME_AT, name);
+	makeRelative(record + FILE_NAME_AT);
+	name = record;
+	*name++ = A_FILE;
+	*(long *)name = now;
+	name = record;
+	if (*place == 0) {
+		*place = putIntoData(&knownFiles, &empty, sizeof(struct dependencies));
+		if (*place == 0) {
+			dependenciesLost = 1;
+			return dependenciesLost;
+		}
+		p = (unsigned far *)handleAddress(knownFiles);
+		offset = p[*place];
+		list = AT(p, offset);
+		list->kind = A_LIST;
+		list->room = MORE_FILES;
+		list->files[0].file = -1;
+	}
+	if ((file = searchFile(name + FILE_NAME_AT)) == -1) {
+		file = putIntoData(&knownFiles, name, STRING_LENGTH(name + FILE_NAME_AT) + FILE_NAME_AT + 1);
+		if (file == 0) {
+			dependenciesLost = 1;
+			return dependenciesLost;
+		}
+	}
+	else if (whereInList(*place, name + FILE_NAME_AT) != -1) return 0;
+	if (appendToFileList(*place, file, time)) {
+		dependenciesLost = 1;
+		return dependenciesLost;
+	}
+	return 0;
+}
+#else
 void noteDependency(register int *place, register char *name, long now, long time)
 {
 	char empty = FILLER;
@@ -517,16 +615,17 @@ void noteDependency(register int *place, register char *name, long now, long tim
 	else if (whereInList(*place, name + FILE_NAME_AT) != -1) return;
 	appendToFileList(*place, file, time);
 }
+#endif
 
 /* file N of a list, from 0 on: its name goes to TO. 0 and an empty text when there is none */
-int nthFileOfList(int place, register int n, register char *to)
+int nthFileOfList(int place, register number n, register char *to)
 {
 	struct dependencies far *list;
-	int far *p;
+	number far *p;
 
 	*to = 0;
 	if (place == 0 || knownFiles == 0) return 0;
-	p = (int far *)handleAddress(knownFiles);
+	p = (number far *)handleAddress(knownFiles);
 	list = AT(p, p[place]);
 	if (list->room < n) return 0;
 	if (list->files[n].file != -1) {
@@ -564,7 +663,11 @@ int seekItem(char far *name)
 	return -1;
 }
 #else
+#ifdef BC30
+unsigned seekItem(char far *name, char far *output)
+#else
 int seekItem(char far *name, char far *output)
+#endif
 {
 	char wanted[PATH_SIZE];
 	struct projectFile file;
@@ -620,8 +723,17 @@ static int near findSameKind(char far *name)
 	return locateItemWithEnding(suffix, 0L, 0L);
 }
 
+#ifdef BC30
+#define FIND_RESOURCES	findResourceItem
+#else
+#define FIND_RESOURCES	findResources
+#endif
 /* a project has one file with resources, .RES or .RC */
+#ifdef BC30
+int findResourceItem(void)
+#else
 static int near findResources(void)
+#endif
 {
 	int i;
 
@@ -635,6 +747,19 @@ static int near findResources(void)
 #endif
 
 /* the next file that is not hidden, or -1 */
+#ifdef BC30
+int findNextItem(int *item)
+{
+	struct projectItem far *p;
+
+	if (projectItems != 0) {
+		p = (struct projectItem far *)handleAddress(projectItems);
+		for (++*item; p[*item].flags != ITEM_LAST; ++*item)
+			if (!(p[*item].flags & ITEM_HIDDEN)) return *item;
+	}
+	return -1;
+}
+#else
 int findNextItem(register int *item)
 {
 	if (projectItems != 0)
@@ -642,8 +767,24 @@ int findNextItem(register int *item)
 			if (!(ITEM(*item).flags & ITEM_HIDDEN)) return *item;
 	return -1;
 }
+#endif
 
 /* the files that are not hidden */
+#ifdef BC30
+int countOfFiles(void)
+{
+	struct projectItem far *p;
+	int i, count;
+
+	count = i = 0;
+	if (projectItems != 0) {
+		p = (struct projectItem far *)handleAddress(projectItems);
+		for (; p[i].flags != ITEM_LAST; i++)
+			if (!(p[i].flags & ITEM_HIDDEN)) count++;
+	}
+	return count;
+}
+#else
 int countOfFiles(void)
 {
 	int i, count;
@@ -654,6 +795,7 @@ int countOfFiles(void)
 			if (!(ITEM(i).flags & ITEM_HIDDEN)) count++;
 	return count;
 }
+#endif
 
 /* after the records are read from the project file, which does not have the pool of the windows: their places there mean nothing */
 void dropAllWindows(void)
@@ -707,7 +849,11 @@ int updateItem(struct projectFile far *file, int item, int what)
 	if (projectItems == 0) {
 		char owner = GET_DEFAULT_OWNER_TAG();
 		SET_DEFAULT_OWNER_TAG(ideOwner);
+#ifdef BC30
+		projectItems = allocHandle(2 * sizeof(struct projectItem));
+#else
 		projectItems = allocHandle(sizeof(struct projectItem) + sizeof(int));
+#endif
 		unlockHandle(projectItems);
 		SET_DEFAULT_OWNER_TAG(owner);
 		setNewEntry(file, 0);
@@ -728,7 +874,7 @@ int updateItem(struct projectFile far *file, int item, int what)
 				found = findSameKind(name);
 				sameKind = 1;
 				if (found == -1) {
-					found = findResources();
+					found = FIND_RESOURCES();
 					otherResource = 1;
 				}
 			}
@@ -828,6 +974,26 @@ int loadItemByNumber(struct projectFile far *to, REGISTER_20 int item)
 }
 
 /* reads the file on line n of the project window and returns its number, or -1 */
+#ifdef BC30
+int nthShownItem(struct projectFile far *to, unsigned n)
+{
+	struct projectItem far *p;
+	unsigned i, seen;
+
+	if (projectItems == 0 || countOfFiles() < n) return -1;
+	seen = i = 0;
+	p = (struct projectItem far *)handleAddress(projectItems);
+	for (; p[i].flags != ITEM_LAST; i++)
+		if (!(p[i].flags & ITEM_HIDDEN)) {
+			if (seen == n) {
+				readProjectFile(i, to);
+				return i;
+			}
+			seen++;
+		}
+	return -1;
+}
+#else
 int nthShownItem(struct projectFile far *to, int n)
 {
 	int i, seen;
@@ -843,6 +1009,7 @@ int nthShownItem(struct projectFile far *to, int n)
 		}
 	return -1;
 }
+#endif
 
 /* ---- windows */
 
@@ -909,7 +1076,15 @@ void applyToWindow(windowHandle window, struct windowState far *from)
 	if (from != 0) RTL_MEMMOVE(&state, farAddress(from), sizeof(struct windowState));
 	else newWindowState(&state);
 	takeState(&state);
-#ifdef TC101
+#ifdef BC30
+	if (editorState != 0) {
+		RTL_MEMMOVE(from, farAddress(editorState), sizeof(struct windowState));
+		editorState = 0;
+	}
+	window = farAddress(window);
+	WINDOW->cursor.column = state.cursor.column;
+	WINDOW->cursor.line = state.cursor.line;
+#elif defined(TC101)
 	window = farAddress(window);
 	WINDOW->cursor.line = state.cursor.line;
 	WINDOW->cursor.column = state.cursor.column;
@@ -970,9 +1145,17 @@ void beginItemList(void)
 }
 
 /* puts the name of the next file to make into NAME; 0 when there are no more */
+#ifdef BC30
+unsigned nextItemToMake(char *name)
+#else
 int nextItemToMake(register char *name)
+#endif
 {
+#ifdef BC30
+	newDependencies = dependenciesLost = 0;
+#else
 	newDependencies = 0;
+#endif
 	if (currentItem == NO_CURRENT_ITEM) return 0;
 	if (currentItem == EDITED_FILE) {
 		STRING_COPY(name, whichFile(findTopmost()));
@@ -990,10 +1173,17 @@ int nextItemToMake(register char *name)
 }
 
 #ifndef TC101
+#ifdef BC30
+#define LAST_NUMBER	0xFFF0		/* above it are NOT_BEGUN and so on */
+#endif
 /* is a file of the project being made? */
 int isListed(void)
 {
+#ifdef BC30
+	return currentItem < LAST_NUMBER ? 1 : 0;
+#else
 	return currentItem >= 0 ? 1 : 0;
+#endif
 }
 
 /* the walk is over: no file is being made */
@@ -1024,11 +1214,11 @@ void deleteListOfItem(REGISTER_20 int item)
 /* the file that is being made loses the list of what it depends on, and with sizesToo its sizes and lines */
 void dropResults(int sizesToo)
 {
-	if (currentItem >= 0 && ITEM(currentItem).dependencies != 0) {
+	if (IS_LISTED() && ITEM(currentItem).dependencies != 0) {
 		releaseData(knownFiles, ITEM(currentItem).dependencies);
 		ITEM(currentItem).dependencies = 0;
 	}
-	if (currentItem >= 0 && sizesToo) {
+	if (IS_LISTED() && sizesToo) {
 		ITEM(currentItem).codeSize = UNKNOWN;
 		ITEM(currentItem).dataSize = UNKNOWN;
 		ITEM(currentItem).lines = 0;
@@ -1038,9 +1228,13 @@ void dropResults(int sizesToo)
 /* ---- dependencies from an object file */
 
 /* the first part of a record of an object file, as much as there is room for, and its type; 0 when it cannot be read */
+#ifdef BC30
+static int near readRecord(int file, char *record)
+#else
 static int readRecord(int file, char *record)
+#endif
 {
-	int length;
+	number length;
 
 	if (readFile(file, record, RECORD_HEAD) != RECORD_HEAD) return 0;
 	length = *(int *)(record + 1);
@@ -1055,7 +1249,11 @@ static int readRecord(int file, char *record)
 
 /* adds the files that are noted in an object file to a list. An empty comment ends it; when that is the first one, it is
    left out with what follows up to the next (why is not known) */
+#ifdef BC30
+void readObjectFile(char *object, unsigned *list)
+#else
 void readObjectFile(char *object, int *list)
+#endif
 {
 	int first = 1;
 	long now;
@@ -1065,12 +1263,28 @@ void readObjectFile(char *object, int *list)
 	int type;
 
 	splitName(object);
+#ifdef BC30
+	if (STRING_COMPARE(libraryExtension, pathSuffix) == 0) {	/* it depends on itself */
+		now = FILE_TIME(object);
+		noteDependency(list, object, now, now);
+		return;
+	}
+#endif
 	if (STRING_COMPARE(objectExtension, pathSuffix) != 0) return;
 	file = OPEN_FILE(object, 0);
 	if (file < 0) return;
 	type = readRecord(file, (char *)&record);
+#ifdef BC30
+	if (type != THEADR) {
+		CLOSE_FILE(file);
+		return;
+	}
+	dependenciesLost = 0;
+	while ((type = readRecord(file, (char *)&record)) == COMENT && !dependenciesLost) {
+#else
 	if (type != THEADR) goto close;
 	while ((type = readRecord(file, (char *)&record)) == COMENT) {
+#endif
 		if (record.kind != DEPENDENCY) continue;
 		if (record.length == EMPTY_COMMENT) {
 			if (!first) break;
@@ -1083,25 +1297,38 @@ void readObjectFile(char *object, int *list)
 		now = FILE_TIME(name);
 		noteDependency(list, name, now, record.time);
 	}
+#ifndef BC30
 close:
+#endif
 	CLOSE_FILE(file);
+#ifdef BC30
+	if (dependenciesLost && *list != 0) {
+		releaseData(knownFiles, *list);
+		*list = 0;
+	}
+#endif
 }
 
 /* must an object file be made again? made: the time it has on the disk.
-   bug (read, not run): the test for currentItem > 0 leaves out the first file, 0, so its list is read from the object file each time and not kept */
+   bug, not in 3.0 (read, not run): the test for currentItem > 0 leaves out the first file, 0, so its list is read from the object file each time and not kept */
+#ifdef BC30
+#define HAS_LIST()	isListed()
+#else
+#define HAS_LIST()	(currentItem > 0)
+#endif
 int isItOutdated(char *object, long made)
 {
-	int list;
+	number list;
 	char name[PATH_SIZE];
 
-	if (currentItem > 0 && (list = ITEM(currentItem).dependencies) != 0 && ITEM(currentItem).made >= made)
+	if (HAS_LIST() && (list = ITEM(currentItem).dependencies) != 0 && ITEM(currentItem).made >= made)
 		return isListChangedSince(list, made);
 	STRING_COPY(name, object);
 	makeRelative(name);
 	list = 0;
 	readObjectFile(name, &list);
 	if (list == 0) return 0;
-	if (currentItem > 0) {
+	if (HAS_LIST()) {
 		int old;
 
 		mustSaveProject = 1;
@@ -1118,6 +1345,24 @@ int isItOutdated(char *object, long made)
 }
 
 /* the compiler calls this for each file that it reads */
+#ifdef BC30
+void ADD_PROJECT_DEPENDENCY(char far *path, long time)
+{
+	char name[PATH_SIZE];
+
+	if (!dependenciesLost && isListed()) {
+		STRING_COPY(name, path);
+		if (noteDependency(&newDependencies, name, time, time)) {
+			if (newDependencies) {
+				releaseData(knownFiles, newDependencies);
+				newDependencies = 0;
+			}
+			dropResults(0);
+			mustSaveProject = 1;
+		}
+	}
+}
+#else
 void ADD_PROJECT_DEPENDENCY(char far *path, long time)
 {
 	char name[PATH_SIZE];
@@ -1127,11 +1372,12 @@ void ADD_PROJECT_DEPENDENCY(char far *path, long time)
 		noteDependency(&newDependencies, name, time, time);
 	}
 }
+#endif
 
 /* after a file is made: keeps the time and what it depends on. A program from Tools leaves only its object or resource file, so that is read */
 void closeCompilation(int ok)
 {
-	int list;
+	number list;
 	long now;
 	char output[PATH_SIZE], translator[40];
 
@@ -1143,7 +1389,7 @@ void closeCompilation(int ok)
 		}
 	}
 	else {
-		if (currentItem >= 0) {
+		if (IS_LISTED()) {
 			now = timeNow();
 			ITEM(currentItem).made = now;
 			getTheTextOfItem(itemTexts, currentItem, ITEM_TRANSLATOR, translator, 0);
@@ -1169,16 +1415,28 @@ void closeCompilation(int ok)
 				ITEM(currentItem).dependencies = newDependencies;
 			}
 		}
+#ifdef BC30
+		newDependencies = dependenciesLost = 0;
+#else
 		newDependencies = 0;
+#endif
 	}
 }
 
 /* when one file is compiled alone: it is the one that is being made, if the project has it */
+#ifdef BC30
+void setCurrentItem(char *name)
+{
+	newDependencies = dependenciesLost = 0;
+	if ((currentItem = ITEM_NUMBER(name)) >= LAST_NUMBER) currentItem = NO_CURRENT_ITEM;
+}
+#else
 void setCurrentItem(char *name)
 {
 	newDependencies = 0;
 	if ((currentItem = ITEM_NUMBER(name)) < 0) currentItem = NO_CURRENT_ITEM;
 }
+#endif
 
 /* before the project is saved: hidden files go, and the pools lose what is free */
 void packWholeProject(void)
@@ -1208,26 +1466,26 @@ void packWholeProject(void)
 /* its flags; 0 when it is not of the project */
 int currentFlagsOfItem(void)
 {
-	if (currentItem >= 0) return ITEM(currentItem).flags;
+	if (IS_LISTED()) return ITEM(currentItem).flags;
 	else return 0;
 }
 
 /* its options, its output and its translator; empty when it is not of the project */
 void getLocalOptions(register char *to)
 {
-	if (currentItem >= 0) getTheTextOfItem(itemTexts, currentItem, ITEM_OPTIONS, to, 0);
+	if (IS_LISTED()) getTheTextOfItem(itemTexts, currentItem, ITEM_OPTIONS, to, 0);
 	else *to = 0;
 }
 
 void fetchCurrentOutput(register char *to)
 {
-	if (currentItem >= 0) getTheTextOfItem(itemTexts, currentItem, ITEM_OUTPUT, to, 0);
+	if (IS_LISTED()) getTheTextOfItem(itemTexts, currentItem, ITEM_OUTPUT, to, 0);
 	else *to = 0;
 }
 
 void translatorOfItem(register char *to)
 {
-	if (currentItem >= 0) getTheTextOfItem(itemTexts, currentItem, ITEM_TRANSLATOR, to, 0);
+	if (IS_LISTED()) getTheTextOfItem(itemTexts, currentItem, ITEM_TRANSLATOR, to, 0);
 	else *to = 0;
 }
 
@@ -1270,13 +1528,21 @@ void set_project_segment(unsigned far *segment, unsigned class, int number, long
 {
 	struct projectItem far *p;
 
+#ifdef BC30
+	if (currentItem < LAST_NUMBER) {
+#else
 	if (currentItem >= 0) {
+#endif
 		mustSaveProject = 1;
 		p = &ITEM(currentItem);
 		if (number == 0) {
 			if (p->codeSize == UNKNOWN) p->codeSize = size;
 			else p->codeSize += size;
+#ifdef BC30
+			p->lines += lines;
+#else
 			p->lines = p->lines + lines;
+#endif
 		}
 		else if (number == 1 || number == 2)
 			if (p->dataSize == UNKNOWN) p->dataSize = size;

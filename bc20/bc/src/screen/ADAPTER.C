@@ -250,7 +250,7 @@ void far setMode(videoState *from, videoState *to)
 	_AX = to->adapter;
 	if (_AX & VA_VIDEO7) {
 		setVideo7Mode(_CX);
-#ifdef TC101
+#if defined(TC101) || defined(BC30)
 		return;
 	} else if (_AX & VA_NEWER || to->computer & PC_JUNIOR) {
 		setBiosMode(_CX);
@@ -278,7 +278,9 @@ done:
 			_ES = _DS;
 		} else {
 			asm	les	bx, DGROUP:timings
+#ifndef BC30
 			asm	les	bx, es:[bx]		/* 40 columns */
+#endif
 			if (_AX >= GREY_MODE) {
 				_BX += 16;			/* 80 columns */
 				if (_AX >= 4) {

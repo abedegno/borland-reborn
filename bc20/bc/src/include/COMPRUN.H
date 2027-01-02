@@ -24,10 +24,23 @@ extern int mayLink;			/* 0 after an error or Ctrl-Break: the make does not go on
 #define FILE_WIDTH	26
 #define BLINKING	0x80
 
+#ifdef BC30
+/* the compiler keeps the name of its file as a far pointer now. CURRENT_FILE_POOL still leads to the word with the segment */
+#define CURRENT_FILE_NAME	MESSAGE_FILE
+#define CURRENT_FILE_POOL	MESSAGE_FILE_SEGMENT
+#define LINES_COMPILED		LINES_DONE
+extern char far *MESSAGE_FILE;
+extern unsigned far *MESSAGE_FILE_SEGMENT;
+extern unsigned LINES_DONE;
+#endif
+
 /* ---- COMPRUN.C */
 extern void showStatusWindow(void);
 extern void showRoom(void);
 extern void updateStatusWindow(int pass, int withMessages);
+#ifdef BC30
+extern void showToolProgress(char far *file);	/* FILE may be 0 */
+#endif
 extern void STOP_COMPILING(int pass);
 
 #endif

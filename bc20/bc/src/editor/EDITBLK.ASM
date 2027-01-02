@@ -16,13 +16,13 @@ BREAK_TEMP	equ	1		; blockBreaks: at tempColumn
 BREAK_BEGIN	equ	2		; the beginning of the block
 BREAK_END	equ	4
 
-heldText	equ	byte ptr [bp-0ah]
-bytesLeft	equ	word ptr [bp-0ch]	; of the list
-cycleStart	equ	word ptr [bp-0eh]
-lowPart		equ	word ptr [bp-10h]	; the first part begins here
-highPart	equ	word ptr [bp-12h]	; the second part, and later where the first one will be
-partsEnd	equ	word ptr [bp-14h]
-freePlace	equ	word ptr [bp-16h]
+heldText	equ	byte ptr [bp-size TEXT]
+bytesLeft	equ	word ptr [bp-size TEXT-2]	; of the list
+cycleStart	equ	word ptr [bp-size TEXT-4]
+lowPart		equ	word ptr [bp-size TEXT-6]	; the first part begins here
+highPart	equ	word ptr [bp-size TEXT-8]	; the second part, and later where the first one will be
+partsEnd	equ	word ptr [bp-size TEXT-0ah]
+freePlace	equ	word ptr [bp-size TEXT-0ch]
 ifdef	TC101
 copyLine	equ	word ptr [bp-2]	; the line that is copied
 skipped		equ	word ptr [bp-4]	; characters of the first line before the block
@@ -278,6 +278,9 @@ MCMD_DELETE_BLOCK	proc	far
 	call	EK_BACKSPACE_DELETE
 	call	EK_LOAD_EDIT
 @@draw:
+ifdef	BC30
+	call	EK_NOTE_PLACE
+endif
 	or	ds:win.redraw, DRAW_ALL or JOIN_TEXTS
 @@restore:
 	pop	ds:win.options
@@ -455,7 +458,7 @@ RoomForLines	endp
 
 ; command: moves the block to the cursor. Carry: failed, or the cursor is in the block
 MCMD_MOVE_BLOCK	proc	far
-	EDITPROC	16h
+	EDITPROC	<size TEXT+0ch>
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	jne	@@visible

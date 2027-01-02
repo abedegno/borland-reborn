@@ -22,13 +22,21 @@ extern void leaveScreen(int toUserScreen);
 extern void restoreSystem(void);
 extern void leaveIde(int toUserScreen);
 extern void showTextTroubles(int troubles);
+#ifdef BC30
+extern void initMemory(char far *program, unsigned kilobytes);	/* at most KILOBYTES of extended memory, or ANY_MEMORY */
+#define ANY_MEMORY	0xFFFF
+#else
 extern void initMemory(char far *program);
+#endif
 extern void endIde(int code);
 extern unsigned setProgramTop(unsigned top);
 extern void giveMemory(unsigned size, int flags);
 extern void takeMemory(void);
-extern int runProgram(char near *program, char near *arguments, int flags, int kilobytes);
+extern int runProgram(char *program, char *arguments, int flags, int kilobytes);
 
 extern void afterHeap(void);			/* does nothing */
+#ifdef BC30
+extern void disconnectProgram(void);		/* RUNDEBUG.ASM: no program can ask the IDE any more */
+#endif
 
 #endif

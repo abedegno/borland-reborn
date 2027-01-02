@@ -16,12 +16,17 @@
 
 #define KEY_CTRL_C	3
 
+#ifdef BC30
+int CTRL_C_PRESSED = 0;			/* the compiler looks at it; nothing in the IDE sets it */
+#endif
 int abortPending = 0;			/* 1: the user stopped a DOS call that failed; 2: DOSVIDEO.ASM goes back for it */
 int abortError = 0;			/* and its error */
 
 unsigned char dosBreak;			/* what GET_BREAK gave */
 int dosAtWork;				/* 1 during an INT 21h of DOSVIDEO.ASM */
+#ifndef BC30
 int stopSeen;				/* Ctrl-Break was pressed, and breakPressed() has not been asked since */
+#endif
 void interrupt (far *oldBreak)();
 void interrupt (far *oldCtrlC)();
 
@@ -39,6 +44,7 @@ void interrupt ctrlCTyped(void)
 	}
 }
 
+#ifndef BC30				/* there it is in BREAKINT.ASM */
 /* INT 1Bh */
 void interrupt breakTyped(void)
 {
@@ -51,6 +57,7 @@ void interrupt breakTyped(void)
 #endif
 	stopSeen = 1;
 }
+#endif
 
 /* takes INT 1Bh and INT 23h.  SWITCHDOS: DOS's own look for Ctrl-C at every call is noted and turned off, too */
 void catchBreak(int switchDos)
@@ -59,27 +66,40 @@ void catchBreak(int switchDos)
 		_AX = GET_BREAK;
 		geninterrupt(0x21);
 		dosBreak = _DL;
+#ifdef BC30
+		CTRL_C_PRESSED = 0;
+#else
 		stopSeen = 0;
+#endif
 		_AX = SET_BREAK;
 		_DL = 0;
 		geninterrupt(0x21);
 	}
+#ifdef BC30
+	catchBreakKey(0L);
+#else
 	oldBreak = RTL_GETVECT(BREAK_KEY);
 	RTL_SETVECT(BREAK_KEY, breakTyped);
 	oldCtrlC = RTL_GETVECT(CTRL_C);
 	RTL_SETVECT(CTRL_C, ctrlCTyped);
+#endif
 }
 
 /* gives the two interrupts back, and with SWITCHDOS sets DOS's look for Ctrl-C as it was */
 void releaseBreak(int switchDos)
 {
+#ifndef BC30
 	RTL_SETVECT(BREAK_KEY, oldBreak);
 	RTL_SETVECT(CTRL_C, oldCtrlC);
+#endif
 	if (switchDos) {
 		_AX = SET_BREAK;
 		_DL = dosBreak;
 		geninterrupt(0x21);
 	}
+#ifdef BC30
+	releaseBreakKey(0L);
+#endif
 }
 
 /* 1 when Ctrl-Break was pressed, or Ctrl-C is the next key; the key is taken away.  Sets the status line and the help

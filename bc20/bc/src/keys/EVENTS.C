@@ -13,6 +13,7 @@
 #include "KEYS.H"
 #include "MOUSE.H"
 #include "IDEWIN.H"
+#include "MENUS.H"
 #include "HELPFILE.H"
 #include "MESSAGE.H"
 #include "LOADPROG.H"
@@ -52,10 +53,10 @@ unsigned char windowsOpen = 0;
 static void near showText(char far *text)
 {
 	char *next;
-	int colour = statusColours[PLAIN_COLOUR];
-	char copy[2 * SCREEN_COLUMNS];
 	register char *code;
 	register char *from;
+	int colour = statusColours[PLAIN_COLOUR];
+	char copy[2 * SCREEN_COLUMNS];
 
 	from = copy;
 	STRING_COPY(copy, farAddress(text));
@@ -107,6 +108,16 @@ void far showStatusLine(statusItem far *items)
 		statusItem far *item;
 
 		if (!(item = ITEM(items) + i)->text) break;
+#ifdef BC30
+		if (item->when == ST_ALTERNATE && !alternateKeys) {
+			item->left = SCREEN_COLUMNS + 1;	/* the mouse cannot be there */
+			continue;
+		}
+		if (item->when == ST_CUA && alternateKeys) {
+			item->left = SCREEN_COLUMNS + 1;
+			continue;
+		}
+#endif
 		item->left = column;
 		column += itemWidth(item->text);
 		(item = ITEM(items) + i)->right = column;
@@ -235,7 +246,7 @@ int far nextEvent(void)
 }
 
 /* KEY, a button of the mouse, went down. On the status line: the item under the mouse is marked until the button is up, and the result is its key */
-int far followMouse(int key)
+int far followMouse(register int key)
 {
 	statusItem far *items;
 	statusItem far *chosen = 0;
@@ -244,11 +255,11 @@ int far followMouse(int key)
 	int begun = 0;
 	int itemKey = -1;
 	int meaning = MOUSE_MOVED;
+	register char *to;
 	char far *from;
 	statusItem far *item;
 	char text[SCREEN_COLUMNS];
 	register int i;
-	register char *to;
 
 	if ((unsigned char)(lastKey->at >> 8) == ideScreen.rows) {
 		watchMoves(1);

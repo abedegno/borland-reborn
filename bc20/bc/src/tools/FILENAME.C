@@ -1,6 +1,7 @@
 /* target: seg051 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 51 at 0000 */
+/* opts in 3.0: -y */
 /* FILENAME.C: names of files: taken apart, completed, compared and searched for; texts in the data segment, and the IDE's own sprintf() */
 #include <dos.h>
 #include "RTL.H"
@@ -45,7 +46,8 @@ void capitals(char *text)
 	capitalsFar(text);
 }
 
-unsigned textLength(char *text)
+#ifndef BC30
+int textLength(char *text)
 {
 	return STRING_LENGTH(text);
 }
@@ -74,6 +76,7 @@ char *findCharacter(char *text, char c)
 {
 	return (char *)RTL_STRCHR(text, c);
 }
+#endif
 
 /* COUNT characters at most, with the slash that DOS wants */
 static void copyPart(char *to, char *from, int count)
@@ -109,14 +112,13 @@ static int isDevice(char *name)
 /* any of the four may be 0. For a name that is not allowed: a message, and the result 0 */
 int splitPath(char far *path, char *drive, char *directory, char *name, char *extension)
 {
-	char *end, *second;
+	char *p, *end, *second;
 	int i, wrong;
 #ifdef TC101
 	char text[PATH_SIZE + 2];	/* a 0, then the path */
 #else
 	char text[160];		/* a 0, then the path */
 #endif
-	char *p;
 	int parts;
 
 	second = &text[2];
@@ -139,7 +141,10 @@ int splitPath(char far *path, char *drive, char *directory, char *name, char *ex
 	STRING_COPY(&text[1], path);
 	p = &text[1];
 	while (p = findCharacter(p, ':'))
-		if (p++ != second) goto bad;
+		if (p++ != second) {
+			wrong = 1;
+			goto done;
+		}
 
 	p = end = text + textLength(&text[1]);
 	for (;; p--) {			/* the extension */
@@ -177,7 +182,6 @@ findName:
 			if (*p == 0) goto done;
 			goto findDirectory;
 		case '.':
-		bad:
 			wrong = 1;
 			goto done;
 		case '*':
@@ -198,11 +202,15 @@ findDirectory:
 		}
 	}
 	copyPart(directory, &text[1], DOS_DIRECTORY - 1);
+#ifdef BC30
+	if (directory && *directory) parts |= HAS_DIRECTORY;
+#else
 	if (*directory) parts |= HAS_DIRECTORY;
+#endif
 done:
 	if (wrong || name && isDevice(name)) {
 		if (!acceptAnyName) {
-			STRING_APPEND((char *)STRING_APPEND(STRING_COPY(text, "\""), path), "\"");
+			STRING_APPEND((char near *)STRING_APPEND(STRING_COPY(text, "\""), path), "\"");
 			showFatal(illegalFileName, text);
 		}
 		parts = 0;
@@ -216,7 +224,7 @@ static char far *copyFar(char far *to, char *from)
 	while (*to = *from++) to++;
 	return to;
 }
-
+#ifndef BC30
 char isSlash(char c)
 {
 	return c == '\\' || c == '/';
@@ -233,6 +241,7 @@ char *addSlash(char *path)
 	}
 	return path;
 }
+#endif
 
 void joinInto(char far *path, char *drive, char *directory, char *name, char *extension)
 {
@@ -251,13 +260,32 @@ void joinInto(char far *path, char *drive, char *directory, char *name, char *ex
 	*end = 0;
 }
 
+#ifdef BC30				/* there they stand here */
+char isSlash(char c)
+{
+	return c == '\\' || c == '/';
+}
+
+/* not after a drive alone */
+char *addSlash(char *path)
+{
+	char *end = path;
+
+	if (end && *end && !IS_LAST(end + 1, ':')) {
+		end += textLength(end);
+		if (!isSlash(end[-1])) PUT_LAST(end, slash);
+	}
+	return path;
+}
+#endif
+
 /* makes the directory start at the root and takes "." and ".." out of it. CURRENT is the directory that it is relative to,
    with a drive; with 0 the one of DOS. An empty drive is filled in */
 void wholeDirectory(char *drive, char *directory, char *current)
 {
+	char *p, *end;
 	char c;
 	char text[132];
-	char *p, *end;
 
 	*(p = text) = 0;
 	if (drive && !*drive) {
@@ -396,47 +424,8 @@ done:
 	return parts;
 }
 
-void writeCharacter(char c)
-{
-	_AL = c;
-	_AH = 0x0E;
-	_BL = 7;
-	VIDEO_CALL();
-}
-
-void writeText(char *text)
-{
-	while (*text) {
-		if (*text == MARK) {
-			text++;
-			text++;
-			continue;
-		}
-		if (*text == '\n') writeCharacter('\r');
-		writeCharacter(*text++);
-	}
-}
-
-#ifndef TC101
-void printCharacter(char c)
-{
-	_AH = 6;
-	_DL = c;
-	DOS_CALL();
-}
-
-void printText(char far *text)
-{
-	while (*text) {
-		if (*text == MARK) {
-			text++;
-			text++;
-			continue;
-		}
-		if (*text == '\n') printCharacter('\r');
-		printCharacter(*text++);
-	}
-}
+#ifndef BC30
+#include "DOSTEXT.H"
 #endif
 
 /* splitPath() into pathDrive, pathDirectory, pathName and pathSuffix */
@@ -456,6 +445,10 @@ void fullPath(char *to, char *from)
 	wholeDirectory(pathDrive, pathDirectory, 0);
 	joinName(to);
 }
+
+#ifdef BC30
+#include "FINDPATH.H"
+#endif
 
 /* formats as printf()'s, given one by one to PUT:
 	%d %u %X %s %c %%	with -, 0, * and a width; l makes the numbers long; %s takes a far pointer
@@ -618,48 +611,8 @@ int cdecl formatInto(char far *to, char far *format, ...)
 	return lettersWritten;
 }
 
-#ifndef TC101		/* there they are in another file, and findOnPath() has its own list of directories */
-/* the next of the directories in PATH, which blanks and semicolons part. Returns the place after it, 0 at the end */
-static char * near nextDirectory(char *path, char *directory)
-{
-	char *end;
-	int length;
-
-	if (!path || !*path) return 0;
-	while (*path && findCharacter(" ;", *path)) path++;
-	end = path;
-	while (*end && !findCharacter(" ;", *end)) end++;
-	copyLetters(directory, path, length = end - path);
-	directory[length] = 0;
-	return path + length;
-}
-
-/* looks for the file in the directories of PATH, and in the current one first (1) or last (2). When it is there, NAME becomes the
-   whole name */
-int findOnPath(char *name, char *path, int currentToo)
-{
-	char *rest;
-	char directory[68], list[130], found[PATH_SIZE];
-
-	rest = list;
-	splitName(copyText(found, name));
-	if (currentToo == 1) copyText(list, ".;");
-	else list[0] = 0;
-	if (path) joinText(list, path);
-	if (currentToo == 2) joinText(list, ".;");
-	while (rest = nextDirectory(rest, directory)) {
-		if (directory[1] == ':') {
-			pathDrive[0] = directory[0];
-			PUT_LAST(pathDrive + 1, ':');
-			copyText(directory, directory + 2);
-		} else pathDrive[0] = 0;
-		copyText(pathDirectory, directory);
-		joinName(found);
-		if (fileExists(found)) {
-			copyText(name, found);
-			return 1;
-		}
-	}
-	return 0;
-}
+#ifdef BC30
+#include "DOSTEXT.H"
+#elif !defined(TC101)		/* there they are in another file, and findOnPath() has its own list of directories */
+#include "FINDPATH.H"
 #endif

@@ -2,6 +2,9 @@
 #ifndef LOADPROG_H
 #define LOADPROG_H
 
+#ifdef BC30
+#define DEBUG_PROGRAM_STATE	DEBUG_STATE	/* the compiler's name */
+#endif
 extern int DEBUG_PROGRAM_STATE;		/* what runs in the debugger */
 #define PROGRAM_LOADED	2
 #define PROGRAM_ENDED	3

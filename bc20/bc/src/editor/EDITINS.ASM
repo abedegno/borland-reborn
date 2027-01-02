@@ -192,6 +192,15 @@ SplitLine	endp
 ; inserts the character at ES:SI into the line at ES:DI, which has DX
 InsertInLine	proc	near
 	mov	ax, dx
+ifdef	BC30
+	cmp	ax, MAX_LINE
+	jb	@@notTooLong
+	mov	ax, LINE_TOO_LONG
+	or	ds:failures, al
+	mov	ds:result, ax
+	jmp	@@noRoom
+@@notTooLong:
+endif
 	add	ax, 10h
 	cmp	ax, ds:textSize
 	jae	@@noRoom
@@ -266,6 +275,9 @@ endif
 	mov	bx, si
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
+ifdef	BC30
+	LIMIT_COLUMN
+endif
 	mov	ds:win.column, ax
 	clc
 @@leave:
@@ -306,6 +318,9 @@ endif
 	mov	bx, si
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
+ifdef	BC30
+	LIMIT_COLUMN
+endif
 	mov	ds:win.column, ax
 	clc
 	jmp	@@leave
@@ -370,6 +385,14 @@ else
 ; WriteChar at the cursor. When it is behind the end of its line, blanks fill the gap: with undo one by one, else
 ; all at once
 endif
+; where its jump to the end stands: 2.0 has it further down
+ifdef	TC101
+LATE_LEAVE	equ	0
+elseifdef	BC30
+LATE_LEAVE	equ	0
+else
+LATE_LEAVE	equ	1
+endif
 InsertHere	proc	near
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
@@ -415,7 +438,7 @@ endif
 	mov	byte ptr ds:key, al
 @@write:
 	call	WriteChar
-ifdef	TC101
+ife	LATE_LEAVE
 @@jumpLeave:
 	jmp	@@leave
 else
@@ -426,12 +449,24 @@ endif
 	mov	ax, cx
 	add	ax, es:[di].lineLength
 	jb	@@jumpLeave
+ifdef	BC30
+	cmp	ax, MAX_LINE
+	jbe	@@notTooLong
+	mov	ax, LINE_TOO_LONG
+	or	ds:failures, al
+	mov	ds:result, ax
+	jmp	@@tooLong
+@@notTooLong:
+endif
 	add	ax, 10h
 	jb	@@jumpLeave
 	cmp	ax, ds:textSize
 	jb	@@room
+ifdef	BC30
+@@tooLong:
+endif
 	stc
-ifdef	TC101
+ife	LATE_LEAVE
 	jmp	@@jumpLeave
 else
 @@jumpLeave:
@@ -463,7 +498,11 @@ ifdef	TC101
 else
 	jae	@@nextText
 @@jumpFailed:
+ifdef	BC30
+	jmp	@@leave
+else
 	jmp	@@jumpLeave
+endif
 endif
 @@nextText:
 	call	EK_FIND_CURSOR_LINE
@@ -479,14 +518,12 @@ endif
 	call	EK_LOAD_EDIT
 	dec	ds:win.line
 	jae	@@splitText
-ifdef	TC101
 	call	EK_ADD_SEGMENT
 	call	EK_LOAD_EDIT
-	jb	@@jumpFailed
-else
-	call	EK_ADD_SEGMENT
-	call	EK_LOAD_EDIT
+if	LATE_LEAVE
 	jb	@@jumpLeave
+else
+	jb	@@jumpFailed
 endif
 	inc	ds:win.line
 	call	EK_SPLIT_SEGMENT
@@ -501,8 +538,14 @@ else
 	jmp	@@jumpFailed
 endif
 @@splitText:
+ifdef	BC30
+	call	EK_ADD_SEGMENT
+	jb	@@jumpFailed
+	call	EK_SPLIT_SEGMENT
+else
 	call	EK_DIVIDE_SEGMENT
 	call	EK_LOAD_EDIT
+endif
 	jb	@@jumpFailed
 @@again:
 	call	EK_FIND_CURSOR
@@ -579,6 +622,9 @@ endif
 	mov	bx, si
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
+ifdef	BC30
+	LIMIT_COLUMN
+endif
 	mov	ds:win.column, ax
 	clc
 @@leave:
@@ -597,9 +643,7 @@ EK_USE_PREVIOUS_SEGMENT	proc	far
 	les	bx, [bx-size TEXT].textBlock
 	mov	word ptr oldText, bx
 	mov	word ptr oldText+2, es
-	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[bx]>, @@loaded
 	push	es
 	push	bx
 	push	es
@@ -610,9 +654,7 @@ EK_USE_PREVIOUS_SEGMENT	proc	far
 	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
-	mov	ax, es:[bx]
-	cmp	ax, SWAPPED_OUT
-	ja	@@loaded
+	JUMP_PRESENT	<word ptr es:[bx]>, @@loaded
 	jmp	EK_ERROR
 @@loaded:
 	mov	bx, ds:current
@@ -670,9 +712,23 @@ ifndef	TC101
 ReplaceBlock	proc	near
 	test	ds:win.options, REPLACE_BLOCK
 	je	@@leave
+ifdef	BC30
+	test	ds:win.options, EXTENDING
+	jne	@@leave
+endif
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@leave
+ifdef	BC30
+	test	ds:win.options, OVERWRITE_BLOCK
+	jne	@@replace
+	call	MCMD_HIDE_BLOCK
+	call	MCMD_SET_BLOCK_BEG
+	call	MCMD_SET_BLOCK_END
+	call	EK_LOAD_EDIT
+	jmp	@@leave
+@@replace:
+endif
 	push	ds:win.options
 	and	ds:win.options, not REPLACE_BLOCK
 	mov	al, byte ptr ds:key
@@ -711,8 +767,16 @@ endif
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
 	jb	@@begin
+ifdef	BC30
+	cmp	ds:win.column, MAX_LINE
+	jge	@@tooLong
+	cmp	es:[bx].lineLength, MAX_LINE
+	jl	@@begin
+@@tooLong:
+else
 	cmp	es:[bx].lineLength, MAX_LINE
 	jle	@@begin
+endif
 	mov	ax, LINE_TOO_LONG
 	or	ds:failures, al
 	mov	ds:result, ax
@@ -969,6 +1033,9 @@ else
 	extrn	EK_LOAD_SEGMENT:far, EK_NOTE_INSERT:far, EK_NOTE_PLACE:far, EK_NOTE_REPLACE:far
 	extrn	EK_PACK_SEGMENTS:far, EK_RIGHT_OF_LINE:far, EK_SPLIT_SEGMENT:far, EK_SPREAD_NUMBERS:far
 	extrn	HEAP_MODE_SET_BIT13:far, MCMD_DELETE_BLOCK:far, MCMD_MARK_BUF_MODIFIED:far
+endif
+ifdef	BC30
+	extrn	MCMD_HIDE_BLOCK:far, MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far
 endif
 
 	end

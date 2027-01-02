@@ -8,6 +8,8 @@
 ; keyboard's INT 9 is watched for Ctrl-Break.  INT 10h, 13h and 21h are counted while they work (inSystem): Ctrl-Break must not
 ; stop the program inside DOS or the BIOS, so it waits until they come back.
 ;
+; In 3.0 this is a part of the code for real mode, in the source of 2.0's loader: bc20/xloader/src/loader/HANDLERS.INC and VECTORS.INC.
+;
 ; In a program without debugging information the first Ctrl-Break stays without effect here; the second stops it.
 
 DOS_EXEC	EQU	4Bh

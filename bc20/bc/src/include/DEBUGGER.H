@@ -4,12 +4,13 @@
 #include "DEBUGTAB.H"
 #include "DIALOG.H"
 #include "EDITOR.H"
+#include "STATLINE.H"
 
 /* the orders to go on */
-#define GO_RUN		(-107)
-#define GO_TRACE	(-106)
-#define GO_STEP		(-105)
-#define GO_TO_CURSOR	(-104)
+#define GO_RUN		(-107 + NEW_ORDERS)
+#define GO_TRACE	(-106 + NEW_ORDERS)
+#define GO_STEP		(-105 + NEW_ORDERS)
+#define GO_TO_CURSOR	(-104 + NEW_ORDERS)
 
 /* ---- DEBUGCMD.C */
 #define NOT_ENDED	0xFFFF
@@ -32,7 +33,7 @@ extern void leaveProgram(void);			/* the IDE's screen again, when the program's 
 extern sourceLine runToStop(int how);
 
 /* ---- DEBUGRUN.C. Those that go on give the answer of a command of the menu; -1: it was not possible */
-extern void reportStart(int result, char near *program);
+extern void reportStart(int result, char *program);
 extern int startOnly(int how);
 extern int runFromStart(int how);
 extern int continueProgram(int how);

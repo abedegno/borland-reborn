@@ -37,6 +37,9 @@ struct trap {
 	char oldByte;
 	char state;			/* TS_: see RUNDEBUG.ASM */
 };
+#ifdef BC30
+#define MAX_TRAPS	(125 * ADDRESSES)	/* 125 breakpoints, with all their addresses. collectTraps() does not check it */
+#endif
 
 #define NO_TRAPS	0xBAD0		/* the user does not want to go on, after a message about a breakpoint */
 

@@ -11,5 +11,19 @@ SERVE_ATTACH	EQU	1102h		; the loaded program is to be debugged
 SERVE_START	EQU	1103h		; the loaded program runs to its end; AX is its exit code
 SERVE_END	EQU	1104h		; ends the program
 
+ifdef	BC30
+; 3.0 has no loader. That code is in BC.EXE, in segments that the DOS extender runs in real mode, and a far call gets there.
+; serveDebugger has SERVE_RUN and SERVE_HOOK, serveProgram the others
+CALL_SERVER	MACRO	function
+	push	noStack			; SS and SP for real mode: 0, so the extender gives a stack (inferred)
+	push	noStack
+	mov	ownSS, ss
+	mov	ownSP, sp
+	mov	ownBP, bp
+	call	FAR PTR function
+	add	sp, 4
+	ENDM
+endif
+
 ; BX for SERVE_RUN when it goes on after a request
 REQUEST_DONE	EQU	0FFFFh

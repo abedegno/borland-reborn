@@ -1,6 +1,7 @@
 /* target: ovr155 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 28 at 0000 */
+/* opts in 3.0: -y */
 /* SAVEFILE.C: the files of the editor as the user sees them: opening one, in the window at hand or in a new one, the questions
    before a changed text is lost, and saving */
 #include <dos.h>
@@ -38,8 +39,14 @@ extern int barActive;
 
 #ifdef TC101
 char dottedExtension[5] = ".C";
+#elif defined(BC30)
+extern char dottedExtension[];		/* with the other options */
 #else
 char dottedExtension[] = ".CPP";
+#endif
+
+#ifdef BC30
+static char far openDirectory[PATH_SIZE];	/* File|Open goes on where the last file came from */
 #endif
 
 static char *inDirectory(REGISTER_20 char *name, char *directory)
@@ -124,10 +131,15 @@ int offerSave(windowHandle window)
 }
 
 /* the last line of the screen says "Loading" or "Saving" and the name; TEXT has room for that */
+#ifdef BC30
+#define END_OF(text)	(char far *)((char _ss *)text + STRING_LENGTH(text))
+#else
+#define END_OF(text)	text + STRING_LENGTH(text)
+#endif
 #define SHOW_FILE_STATUS(text, title, name) \
 	((statusItem far *)farAddress(fileStatus))->text = text; \
 	STRING_COPY(text, OVR_ENSURE_IMAGE_LOADED(title)); \
-	shortPath(name, text + STRING_LENGTH(text), STATUS_WIDTH - STRING_LENGTH(text)); \
+	shortPath(name, END_OF(text), STATUS_WIDTH - STRING_LENGTH(text)); \
 	statusText = fileStatus; \
 	refreshStatus(-1)
 
@@ -352,6 +364,9 @@ int openEditor(char *name, register int newWindow)
 int askOpening(void)
 {
 	int result = DONE;
+#ifdef BC30
+	int hasPlace;
+#endif
 	char path[PATH_SIZE];
 	register int count = -1;
 	register int answer;
@@ -364,8 +379,21 @@ int askOpening(void)
 		}
 	}
 	if (count < 0) formatInto(path, "*%s", (char far *)dottedExtension);
-	if ((answer = runFileDialog(path, path, dottedExtension, &openFileDialog)) != -1) {
+#ifdef BC30
+	hasPlace = splitName(path) & (HAS_DIRECTORY | HAS_DRIVE) ? 1 : 0;
+	splitName(openDirectory);
+	if (hasPlace) pathDrive[0] = pathDirectory[0] = 0;
+	joinInto(openDirectory, pathDrive, pathDirectory, "*", dottedExtension);
+#else
+#define openDirectory	dottedExtension
+#endif
+	if ((answer = runFileDialog(path, path, openDirectory, &openFileDialog)) != -1) {
 		capitals(path);
+#ifdef BC30
+		splitName(path);
+		pathName[0] = pathSuffix[0] = 0;
+		joinName(openDirectory);
+#endif
 		if (EDITED_WINDOW == 0) answer = FILE_OPEN_NEW;
 		return openEditor(path, answer == FILE_OPEN_NEW);
 	}

@@ -1,6 +1,7 @@
 /* target: ovr159 */
 /* opts: -mm -p -Y -O -Z -d -B */
 /* in 3.0: 30 at 14ED */
+/* opts in 3.0: -B */
 /* HELPREAD.C: the help file, TCHELP.TCH.
 
    It begins with a text (signature), 0, a stamp, and VERSION.  Then come records, each with a byte for its kind and a word
@@ -25,8 +26,15 @@
 
 #ifdef TC101
 #define VERSION		5
+#elif defined BC30
+#define VERSION		'4'
 #else
 #define VERSION		'3'
+#endif
+#ifdef BC30
+#define HELP_FILE	helpFileNames[activeHelpFile]
+#else
+#define HELP_FILE	helpFileName
 #endif
 #define SIGNATURE_SIZE	40
 #define PLACE_SIZE	3		/* a place in the file, in the table of the topics */
@@ -82,7 +90,7 @@ struct {
 struct helpPage near *filling;			/* the page */
 char near *lineEnd;					/* of the line that is being unpacked */
 unsigned packedBlock;
-char *unpacked;					/* the line */
+char near *unpacked;					/* the line */
 
 /* a message that itself has no help */
 static void helpTrouble(const char far *text, char *name, int keepMenus)
@@ -315,10 +323,11 @@ end:
 }
 
 /* reads all topics of the page on which page->at.topic is */
-int loadHelpText(struct helpPage near *page, int *line)
+int loadHelpText(struct helpPage near *page, int near *line)
 {
+	int good;
 	unsigned number;
-	int good, before;
+	int before;
 	struct topic kept[TOPICS_KEPT];
 
 	good = 1;
@@ -373,9 +382,12 @@ int openHelpFile(REGISTER_20 int keepMenus)
 	register unsigned left;
 #endif
 
-	copyText(name, helpFileName);
+#ifdef BC30
+	if (activeHelpFile > HELP_FILES - 1) activeHelpFile = 0;
+#endif
+	copyText(name, HELP_FILE);
 	findDefaultPath(emptyText, name, name);
-	if (name[0] == 0) copyText(name, helpFileName);
+	if (name[0] == 0) copyText(name, HELP_FILE);
 	if ((file = OPEN_FILE(name, READ_ONLY)) <= 0) {
 		helpTrouble(cannotFindFile, name, keepMenus);
 		return 0;

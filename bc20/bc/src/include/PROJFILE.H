@@ -17,6 +17,9 @@ struct section { int id; unsigned size; void far *data; };
 #define EDITOR_KEYS	9		/* this one, the next two and PROJECT_DATE are in overlays */
 #define TRANSFER_ITEMS	10
 #define COLOUR_TABLES	11
+#ifdef BC30
+#define ALTERNATE_KEYS	12		/* as EDITOR_KEYS, for the command set Alternate */
+#endif
 #define PROJECT_OPTIONS	50		/* struct option[] */
 #define PROJECT_DATE	51
 #define PROJECT_NOTES	52		/* the text of an editor window */
@@ -31,6 +34,11 @@ struct section { int id; unsigned size; void far *data; };
 #define WATCH_TEXTS	503
 #define WATCH_LIST	504
 #define BREAKPOINT_LIST	505
+#ifdef BC30
+/* an option of IDE_OPTIONS and a section of the desktop whose data is a block, for its handle. Nothing else in the IDE uses them */
+#define SPARE_BLOCK	3008
+#define SPARE_SECTION	507
+#endif
 
 extern struct section sections[];		/* for the configuration, and behind their ends for the project and for the desktop */
 #define DESKTOP_LIST	2			/* see listOfFile() */
@@ -39,6 +47,10 @@ extern struct section sections[];		/* for the configuration, and behind their en
 extern char pchFileName[PATH_SIZE];			/* precompiled headers: the project's name with .SYM */
 extern char defaultProject;			/* none is open; projectName is then the file TCDEF.DPR */
 extern char anyProjectLoaded;			/* a project file has been read */
+#ifdef BC30
+extern char desktopRead;			/* the desktop file, too */
+extern int noNameChosen;
+#endif
 extern int screenSmallLetters;			/* more than 25 lines */
 
 /* match: in the order of the overlay's stub */
@@ -58,7 +70,11 @@ extern void applyNewValues(void);
 extern int readConfigurationFromFile(void);
 extern int loadProjectByName(char *name);
 extern int projectChangesToSave(void);
+#ifdef BC30
+extern int readDesktopOf(char *name);
+#else
 extern void readDesktopOf(char *name);
+#endif
 extern int listUnequal(struct section *list, int sum);
 extern int saveConfig(void);
 extern int saveProject(void);

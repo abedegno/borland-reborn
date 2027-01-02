@@ -36,7 +36,7 @@
 
 
 #define WHOLE		10000		/* the lower or right end of a scroll bar */
-#define RECORD_SIZE	27		/* sizeof(struct window) */
+#define RECORD_SIZE	sizeof(struct window)
 #define LAST_COLUMN	79
 #define LEAST_WIDTH	26
 #define EDITOR_INDENT	16		/* the scroll bar leaves room for line and column */
@@ -58,9 +58,9 @@ extern void drawRegisters(struct window near *w);	/* REGISTER.C */
 #endif
 
 struct box boxes[BOXES] = {
-	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT SHADOW(0) },
-	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, WRITE_CUT SHADOW(1) },
-	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, WRITE_CUT SHADOW(1) }
+	{ statusColours, 0, -1, { 0, 24, 79, 24 }, 0, WRITE_CUT SHADOW(0) },
+	{ listBoxColours, 0, -1, { 59, 24, 0, 0 }, 1, WRITE_CUT SHADOW(1) },
+	{ listBoxColours, compilingTitle, -1, { 19, 7, 59, 19 }, 5, WRITE_CUT SHADOW(1) }
 };
 struct windowKind windowKinds[] = {
 	{ editorColours, 0, PART_EDITOR, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, openEditorWindow },
@@ -73,8 +73,8 @@ struct windowKind windowKinds[] = {
 	{ inspectorColours, 0, PART_INSPECTOR, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, paintWholeInspector },
 	{ projectColours, projectTitle, PART_PROJECT, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, showItemsList }
 };
-#ifdef TC101
-char unusedByte = 0;			/* no code uses it */
+#if defined TC101 || defined BC30
+char staggerAlike = 0;			/* staggerAll() gives all windows the same size; nothing sets it, and 1.01 has only the variable */
 #endif
 int stripOrder[] = { 0, 3, 2, 1 };	/* uncoverSides() takes the strips away in this order: top, right, left, bottom */
 char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a box in the frame */
@@ -96,13 +96,13 @@ void checkDisplay(void)
 /* opens one of the three small windows of boxes[]; returns its page */
 int openSimpleWindow(int number)
 {
+	register struct box *box;
 	char far *colours;
-	register struct box near *box;
 
 	box = &boxes[number];
 	colours = box->colours;
 	checkDisplay();
-	box->page = openPage(box->left + 1, box->top + 1, box->right + 1, box->bottom + 1, box->border,
+	box->page = openPage(box->place.left + 1, box->place.top + 1, box->place.right + 1, box->place.bottom + 1, box->border,
 		colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
 #ifndef TC101
 	if (box->shadow) castAShadow(8);
@@ -116,7 +116,7 @@ int openSimpleWindow(int number)
 
 /* The frame of a window is drawn behind four strips, one for each side of WHICH (bit 0 the top, 1 the bottom,
    2 the left, 3 the right side), that show what was there; so the user sees one change and no flicker */
-void hideSides(struct window near *w, unsigned which, unsigned near *strips)
+void hideSides(struct window near *w, unsigned which, unsigned *strips)
 {
 	unsigned old;
 	struct place at;
@@ -157,7 +157,7 @@ void hideSides(struct window near *w, unsigned which, unsigned near *strips)
 }
 
 /* takes the strips of hideSides() away, so that the new frame shows */
-void uncoverSides(unsigned near *strips)
+void uncoverSides(unsigned *strips)
 {
 	unsigned old, page;
 	register unsigned i;
@@ -175,9 +175,9 @@ void uncoverSides(unsigned near *strips)
 /* draws the frame of the active window; QUIET leaves the window's border and its place on the screen */
 static void near activate(int quiet)
 {
+	register struct windowKind *kind;
 	char far *colours;
 	unsigned strips[4];
-	register struct windowKind *kind;
 
 	kind = OF(activeWindow, kind);
 	checkDisplay();
@@ -188,6 +188,9 @@ static void near activate(int quiet)
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
 #endif
 	if (!OF(activeWindow, inspector)) {
+#ifdef BC30
+		takeMouseAway();
+#endif
 		hideSides(activeWindow, ALL_SIDES, strips);
 		if (!quiet) setBorder(kind->activeBorder, colours[ACTIVE_BORDER]);
 		if (OF(activeWindow, editor)) {
@@ -196,6 +199,9 @@ static void near activate(int quiet)
 		} else if (kind->title) setTitle(kind->title, colours[ACTIVE_TITLE]);
 		drawFrameIcons();
 		uncoverSides(strips);
+#ifdef BC30
+		bringMouseBack();
+#endif
 	}
 	if (!quiet) raisePage(1);
 	showPage(1);
@@ -217,8 +223,8 @@ void showActive(void)
 /* another window becomes active: draws W's frame in the colours of the others */
 void makeInactive(register struct window near *w)
 {
-	char far *colours;
 	register struct windowKind *kind;
+	char far *colours;
 
 	checkDisplay();
 	if (w == NO_WINDOW) return;
@@ -229,6 +235,9 @@ void makeInactive(register struct window near *w)
 		paintInspectorFrame(w, 0);
 		return;
 	}
+#ifdef BC30
+	takeMouseAway();
+#endif
 	if (OF(w, editor)) {
 		endTracking(OF(w, editor));
 		writeEditorTitle(OF(w, editor), colours[TITLE_COLOUR]);
@@ -237,6 +246,9 @@ void makeInactive(register struct window near *w)
 	if (OF(w, editor)) showPosition(OF(w, editor), 0);
 	writeNumber(w);
 	checkDisplay();
+#ifdef BC30
+	bringMouseBack();
+#endif
 }
 
 /* sets activeWindow to the last record, or to NO_WINDOW when no window is open, and returns it */
@@ -360,8 +372,8 @@ struct window near *addWindow(int number)
 /* opens the page of W and draws the window with its contents; returns the page */
 unsigned putOnScreen(register struct window near *w)
 {
-	char far *colours;
 	register struct windowKind *kind;
+	char far *colours;
 
 	kind = OF(w, kind);
 	colours = kind->colours;
@@ -392,7 +404,7 @@ unsigned makeNewWindow(int kind)
 /* closes the small window NUMBER of boxes[], when it is open */
 void dropOpenBox(int number)
 {
-	register struct box near *box;
+	register struct box *box;
 
 	box = &boxes[number];
 	checkDisplay();
@@ -577,6 +589,9 @@ void redrawLines(int kind, int count, int current, int active, register int *fir
 	if (count == 0) {
 		setColour(windowKinds[kind].colours[TEXT_COLOUR], 0);
 		clearPage();
+#ifdef BC30
+		setCursor(cursorShape(CURSOR_HIDDEN));
+#endif
 		return;
 	}
 	if (current > count) current = count;
@@ -610,7 +625,11 @@ void paintEntryLine(REGISTER_20 char *text, int row, int colour, REGISTER_101 in
 	setColour(_CL, 0);
 	writeAt(1, row, colour ? "\x07" : " ");
 	typeText(text);
+#ifdef BC30
+	if (textLength(text) <= width) clearTail();
+#else
 	if ((int)textLength(text) <= width) clearTail();
+#endif
 }
 
 /* the word at the cursor of the active window, for a dialog's first input */
@@ -1021,8 +1040,8 @@ static int near countOthers(void)
 /* gives W a new place, unzoomed, and draws it there as a window that is not the active one */
 static void near placeWindow(register struct window near *w, int left, int right, int top, int bottom)
 {
-	char far *colours;
 	register struct windowKind *kind;
+	char far *colours;
 
 	kind = OF(w, kind);
 	colours = kind->colours;
@@ -1154,6 +1173,28 @@ int staggerAll(void)
 #endif
 	left = 0;
 	top = 1;
+#ifdef BC30
+	if (staggerAlike) {
+		right = windowCount < 40 ? LAST_COLUMN - windowCount + 1 : LAST_COLUMN;
+		bottom = EDITOR_ROWS / 2 > windowCount ? EDITOR_ROWS + 1 - windowCount : EDITOR_ROWS + 1;
+	} else {
+		right = LAST_COLUMN;
+		bottom = EDITOR_ROWS + 1;
+	}
+	for (w = 0, i = windowCount; i; ++w, --i) {
+		if (OF(w, editor)) {
+			placeWindow(w, left, right, top, bottom);
+			if (right - left > LEAST_WIDTH) {
+				++left;
+				if (staggerAlike && right < LAST_COLUMN) ++right;
+			}
+			if (bottom - top > 2) {
+				++top;
+				if (staggerAlike && EDITOR_ROWS + 1 > bottom) ++bottom;
+			}
+		}
+	}
+#else
 	right = LAST_COLUMN;
 	bottom = EDITOR_ROWS + 1;
 	for (w = 0, i = windowCount; i; ++w, --i) {
@@ -1163,6 +1204,7 @@ int staggerAll(void)
 			if (bottom - top > 2) ++top;
 		}
 	}
+#endif
 	left = 0;
 	top = EDITOR_ROWS + 2;
 	right = LAST_COLUMN;
@@ -1217,9 +1259,9 @@ void sendWindowAbove(register struct window near *w, REGISTER_20 struct window n
 /* opens a box for a list of HEIGHT lines at LEFT and TOP, or where it fits; returns the page that was current */
 unsigned fitListWindow(int number, int left, int top, int *width, int height, char far *title)
 {
+	register struct box *box;
 	int right, bottom;
 	unsigned old;
-	register struct box near *box;
 	register int n;
 
 	box = &boxes[number];
@@ -1240,10 +1282,10 @@ unsigned fitListWindow(int number, int left, int top, int *width, int height, ch
 		top -= n;
 		bottom -= n;
 	}
-	box->left = left;
-	box->top = top;
-	box->right = right;
-	box->bottom = bottom;
+	box->place.left = (unsigned char)left;
+	box->place.top = (unsigned char)top;
+	box->place.right = (unsigned char)right;
+	box->place.bottom = (unsigned char)bottom;
 	old = currentPage();
 	openSimpleWindow(number);
 	moveCursor(2, 1);

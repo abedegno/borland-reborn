@@ -21,8 +21,13 @@ struct flagBits {
 
 void drawRegisters(register struct window near *w)
 {
+#ifdef BC30
+	struct flagBits far *flags;
+	char text[80];
+#else
 	char text[80];
 	register struct flagBits near *flags;
+#endif
 
 	if (w != NO_WINDOW) {
 		usePage(PAGE_OF(w));
@@ -66,8 +71,12 @@ void drawRegisters(register struct window near *w)
 		hexText(programRegisters->bp, text);
 		writeInColour(2, 7, "BP ", LABEL_COLOUR);
 		typeText(text);
+#ifdef BC30
+		flags = (struct flagBits far *)&programRegisters->flags;
+#else
 		/* the segment is lost, but the registers are in DGROUP */
 		flags = (struct flagBits near *)&programRegisters->flags;
+#endif
 		numberText(flags->c, text);
 		writeInColour(2, 8, "c=", LABEL_COLOUR);
 		typeText(text);

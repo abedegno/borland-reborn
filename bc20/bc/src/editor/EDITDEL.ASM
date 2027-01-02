@@ -1,7 +1,7 @@
 ; /* target: ovr382 */
 ; /* place: EDIT2_TEXT ovr382:0777 */
 ; /* opts: /ml /m3 */
-; /* in 3.0: 67 at 083B */
+; /* in 3.0: 67 at 07B5 */
 ; EDITDEL.ASM: deletes characters and lines
 
 	locals
@@ -46,6 +46,10 @@ ifndef	TC101
 IsSelection	proc	near
 	test	ds:win.options, REPLACE_BLOCK
 	je	@@no
+ifdef	BC30
+	test	ds:win.options, EXTENDING
+	jne	@@no
+endif
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@no
@@ -70,18 +74,31 @@ HideSelection	proc	near
 HideSelection	endp
 
 ; deletes it. Carry: there was one
+ifdef	BC30
+; Without OVERWRITE_BLOCK it is only given up
+endif
 DeleteSelection	proc	near
+ifdef	BC30
+	test	ds:win.options, OVERWRITE_BLOCK
+	jne	@@delete
+	call	HideSelection
+	jmp	@@none
+@@delete:
+endif
 	call	IsSelection
 	jae	@@leave
 	push	ds:win.options
 	and	ds:win.options, not REPLACE_BLOCK
 	call	MCMD_DELETE_BLOCK
+ifdef	BC30
+	call	EK_FIX_SCREEN_POS
+endif
 	call	EK_LOAD_EDIT
 	pop	ds:win.options
 	stc
 	jmp	@@leave
-@@notUsed:
-	clc				; not reached
+@@none:
+	clc				; 2.0 does not get here
 @@leave:
 	ret
 DeleteSelection	endp
@@ -118,7 +135,11 @@ endif
 	call	EK_FIRST_CHAR
 	call	EK_LOAD_EDIT
 	pop	ds:win.column
+ifdef	BC30
+	jb	@@emptyLine
+else
 	jb	@@jumpOne
+endif
 	jcxz	@@emptyLine
 	inc	dx
 	cmp	dx, ds:win.column
@@ -136,8 +157,14 @@ endif
 	push	ds:win.line
 ; the nearest line above that begins further to the left
 @@previous:
+ifdef	BC30
+	mov	dx, 1			; when there is none
+	sub	ds:win.line, 1
+	jbe	@@found
+else
 	sub	ds:win.line, 1
 	jbe	@@noneFound
+endif
 	call	EK_FIRST_CHAR
 	call	EK_LOAD_EDIT
 	jb	@@previous
@@ -145,6 +172,7 @@ endif
 	inc	dx
 	cmp	dx, newColumn
 	jae	@@previous
+@@found:
 	pop	ds:win.line
 	mov	ax, newColumn
 	mov	ds:win.column, ax
@@ -166,10 +194,12 @@ endif
 	call	EK_LOAD_EDIT
 	jae	@@insert
 	jmp	@@leave
+ifndef	BC30
 @@noneFound:
 	mov	ax, newColumn
 	mov	ds:win.column, ax
 	pop	ds:win.line
+endif
 @@one:
 	call	EK_BACKSPACE_DELETE
 	jmp	@@leave
@@ -224,6 +254,9 @@ DeleteHere	proc	near
 endif
 @@next:
 	call	EK_FIND_CURSOR
+ifdef	BC30
+	call	EK_LOAD_SEGMENT
+endif
 	test	di, di
 	je	@@jumpNothing
 	cmp	di, bx
@@ -231,6 +264,7 @@ endif
 @@jumpNothing:
 	jmp	@@nothing
 @@haveLine:
+ifndef	BC30
 	push	ax
 ifdef	TC101
 	call	EK_KEEP_LINE
@@ -238,6 +272,7 @@ endif
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
 	pop	ax
+endif
 	test	ax, ax			; behind the end of the line, or inside a tab
 	je	@@found
 	mov	cx, es:[di].lineLength
@@ -465,7 +500,12 @@ DeleteRest	proc	near
 endif
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
+ifdef	BC30
+	jb	@@leave
+	cmp	di, bx
+else
 	test	di, di
+endif
 ifdef	TC101
 	je	@@check
 else
@@ -688,6 +728,9 @@ else
 	push	ds:win.options
 	push	bx
 	or	ds:win.options, OVERWRITE_MODE
+ifdef	BC30
+	and	ds:win.options, not REPLACE_BLOCK
+endif
 	mov	ds:win.column, 1
 	push	dx
 	jcxz	@@blanks
@@ -761,16 +804,30 @@ ifdef	TC101
 	mov	ds, ax
 	call	CloseGap
 else
+ifdef	BC30
+	cmp	ds:win.column, 1
+	je	@@firstColumn
+	call	EK_FIND_CURSOR
+	jb	@@leave
+	cmp	di, bx
+	je	@@leave
+else
 	call	HideSelection
 	call	EK_FIND_CURSOR
 	jb	@@leave
+endif
 	call	EK_NOTE_PLACE
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
 	mov	bx, ds:current
 	call	EK_SPREAD_NUMBERS
 	mov	ds:win.column, 1
+ifdef	BC30
+@@firstColumn:
+	call	DeleteRest
+else
 	call	EK_DELETE_TO_END_OF_LINE
+endif
 	call	EK_CHECK_LAST_LINE
 	jb	@@leave
 	call	EK_DELETE_CHARACTER

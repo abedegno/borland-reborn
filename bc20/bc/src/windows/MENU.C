@@ -27,9 +27,12 @@
 #define GO_BACK		-1		/* close this menu */
 
 static int menuDepth = -1;		/* number of the last one in menuStack */
+#ifdef BC30
+struct menuLook menuLine = { 0, 1, 1 };	/* 2.0 has it in OPTVALUE.C */
+#endif
 #ifdef TC101
 int shortMenus = 1;
-#else
+#elif !defined(BC30)
 int shortMenus = 0;
 #endif
 static int leavingKey = 0;
@@ -158,7 +161,7 @@ int itemRow(int item)
 }
 
 /* the number of the help for an item, and its hint; 0 is none */
-static int near helpOfItem(menu far *m, int item, char far * near *hint)
+static int near helpOfItem(menu far *m, int item, char far **hint)
 {
 	int help;
 
@@ -386,6 +389,9 @@ static void near drawStack(int withHint)
 	int changed;
 	register int i, page;
 
+#ifdef BC30
+	takeMouseAway();
+#endif
 	changed = pageOfCursor() != pageNow;
 	for (i = 0; i <= menuDepth; i++) {
 		if ((menuNow = menuStack[i]) == 0) continue;
@@ -408,6 +414,9 @@ static void near drawStack(int withHint)
 		else unmark();
 	}
 	if (menuNow) usePage(pageNow = THE(menuNow)->page);
+#ifdef BC30
+	bringMouseBack();
+#endif
 }
 
 /* runs the command of the marked item. Gives its key, or -1 to stay in the menu */
@@ -458,6 +467,9 @@ static int near itemOfLetter(int letter)
 /* where a place on the screen is: INSIDE, ON_FRAME, or 0 */
 static int near whereInMenu(menu far *m, int row, int column)
 {
+#ifdef BC30
+	if (!m) return 0;
+#endif
 	if (THE(m)->top == row && THE(m)->kind == ME_BAR) return INSIDE;
 	if (THE(m)->left < column && THE(m)->right > column && THE(m)->top < row && THE(m)->bottom > row) return INSIDE;
 	if (THE(m)->left <= column && THE(m)->right >= column && THE(m)->top <= row && THE(m)->bottom >= row) return ON_FRAME;
@@ -686,11 +698,17 @@ int doMenu(void)
 					break;
 				case TO_LEFT:
 				case TO_RIGHT:
+#ifdef BC30
+					takeMouseAway();
+#endif
 					closeMenuNow();
 					pushMenu(ITEMS(menuNow)[moveBar(itemNow, item + 3)].argument);	/* a step of -1 for TO_LEFT, 1 for TO_RIGHT */
 					placeSubmenu();
 					openWithHint();
 					drawMenuItems(1);
+#ifdef BC30
+					bringMouseBack();
+#endif
 					break;
 				case KEY_GIVEN:
 					done = 1;

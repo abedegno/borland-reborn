@@ -15,9 +15,11 @@
 #define MSG_NO_TEMPORARIES 289          /* Cannot evaluate; requires a temporary variable */
 #endif
 #ifdef IDE
+#if !defined(BC30) || !defined(IDEMAIN_H)       /* there it is a word */
 extern unsigned char COMPILER_USE;      /* what the compiler is running for: 1 a compile,
                                            2 probably a link or make, 3 one expression, probably
                                            for the debugger's Evaluate and Watch (inferred) */
+#endif
 #define COMPILING (COMPILER_USE!=3)
 /* an error in an expression of the debugger, not in a compile */
 #define REPORT_IN_EXPRESSION(message) (!COMPILING ? _REPORT_ERROR(message) : (void)0)
@@ -73,13 +75,15 @@ extern int far pascal IDE_READ(int,unsigned int far *,unsigned int,unsigned int)
 extern long far pascal IDE_LSEEK(int,long,int);                                     /* 12B5:01BE */
 extern void far pascal IDE_CLOSE(unsigned int);                                     /* 12B5:017B */
 /* handles from 901 up are editor texts there; IDE_CLOSE and IDE_LSEEK pass the others to DOS */
-#ifdef IDE
+#if defined(IDE) && !defined(BC30)
 #define RTL_CLOSE IDE_CLOSE
 #endif
 extern unsigned int ERROR_TOTAL;        /* a second count of the errors, for the message window */
 extern unsigned char COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
+#ifndef BC30    /* there DEBUGTAB.H must be the first to declare it */
 #define DEBUG_LANGUAGE cppProgram       /* this spelling gives its place in _BSS */
 extern unsigned char DEBUG_LANGUAGE;    /* 1 when the debugged program is C++ (inferred) */
+#endif
 extern signed char DEBUG_INT_SIZE;      /* bytes in an int, for the debugger's types and character
                                            constants (inferred) */
 #else

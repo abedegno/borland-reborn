@@ -1,5 +1,6 @@
 /* target: seg052 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 51 at 1187 */
 /* FILLWORD.C: fills memory with words */
 #pragma inline
 

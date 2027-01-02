@@ -2,7 +2,7 @@
 ; /* place: CODE_40 seg056:0002 */
 ; /* place: _DATA DS:29F4 */
 ; /* opts: /mu */
-; /* in 3.0: 55 at 0122 */
+; /* in 3.0: 55 at 006E */
 ; NUMTEXT.ASM: numbers as text, for the status line and the boxes.  The functions of the compiler's own file bcc/src/rtl/RLTOA.ASM,
 ; which are linked behind these, do the same work.
 ;

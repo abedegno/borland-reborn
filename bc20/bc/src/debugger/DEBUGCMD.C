@@ -56,7 +56,11 @@ unsigned exitCode = NOT_ENDED;
 struct evalField {
 	const char far *title;
 	int cursor, shift;
+#ifdef BC30
+	int unused[4];
+#else
 	int unused[3];
+#endif
 	int errorAt;			/* the column */
 	int unused2;
 };
@@ -474,9 +478,15 @@ void leaveProgram(void)
 }
 
 /* HOW is GO_RUN, GO_STEP or GO_TRACE */
+#ifdef BC30
+static struct trap far traps[MAX_TRAPS];
+
+#endif
 sourceLine runToStop(int how)
 {
+#ifndef BC30
 	struct trap traps[101];
+#endif
 	sourceLine result;
 	int trapNumber;			/* the user's trap that stopped it, from 1, or 0 */
 	int mode;

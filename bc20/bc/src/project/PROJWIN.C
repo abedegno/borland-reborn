@@ -1,6 +1,7 @@
 /* target: ovr170 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* in 3.0: 41 at 0000 */
+/* opts in 3.0: -y */
 /* PROJWIN.C: the project window: the list of the project's files, the keys in it, and the commands of the Project menu for these files with
    their dialogs, which are in PROJDLG.C and FILEDLG.C.
 
@@ -50,9 +51,16 @@
 #include "MAINLOOP.H"
 
 #define MOST_FILES	130
+#ifdef BC30
+#define TEXT_WIDTH	78
+#else
 #define TEXT_WIDTH	77		/* of the longest line, projectHeading */
+#endif
 #define SLIDER_RANGE	0x100		/* of the lower scroll bar */
 #define BIT(n)		(1L << (n))
+#ifdef BC30
+#define COMMANDS_FOR_ITEM	(BIT(CB_DELETE_ITEM) | BIT(CB_INCLUDES) | BIT(CB_COMPILE))
+#endif
 
 #define NAME_IN_TITLE	(projectTitleStart + 9)
 extern control far *theControl;			/* the one that gets the keys, in the dialog that runs */
@@ -76,6 +84,9 @@ int usualOutput;				/* the output path in the dialog is the one that the IDE wou
 int projectLeftColumn;				/* the characters scrolled out on the left */
 int projectCurrentLine;				/* the line with the bar */
 int chosenInclude;				/* line in the dialog Include files, or -1 */
+#ifdef BC30
+static char far addPattern[PATH_SIZE];		/* the pattern of the dialog Add item, with its directory */
+#endif
 
 /* the title of the window: its fixed start and the name of the project */
 static void near makeTitle(void)
@@ -90,6 +101,12 @@ static void near makeTitle(void)
 	}
 	else *projectTitle = 0;
 }
+
+#ifdef BC30
+#define WIDTH_UNKNOWN	"%-4s"			/* of the last column */
+#else
+#define WIDTH_UNKNOWN	"%-8s"
+#endif
 
 /* LINE is a line of the window, from 0 on */
 static void near drawItem(REGISTER_20 int line, int colour, REGISTER_20 int *leftColumn)
@@ -126,7 +143,7 @@ static void near drawItem(REGISTER_20 int line, int colour, REGISTER_20 int *lef
 		else *(int *)directory = '.';
 		if (file.codeSize != UNKNOWN)
 			formatInto(text, " %-13s %-35s%8u%8lu%8lu", (char far *)name, (char far *)directory, file.lines, file.codeSize, file.dataSize);
-		else formatInto(text, " %-13s %-39s%-8s%-8s%-8s", (char far *)name, (char far *)directory,
+		else formatInto(text, " %-13s %-39s%-8s%-8s" WIDTH_UNKNOWN, (char far *)name, (char far *)directory,
 			(char far *)notKnown, (char far *)notKnown, (char far *)notKnown);
 #endif
 	}
@@ -136,7 +153,25 @@ static void near drawItem(REGISTER_20 int line, int colour, REGISTER_20 int *lef
 }
 
 #define LINES_IN(from, to)	((int)(OF(to, place.bottom) - OF(from, place.top)) - 2)
+#ifdef BC30
+#define COLUMNS_IN(from, to)	((int)(OF(to, place.right) - OF(from, place.left)) - 1)
+
+/* moves the lines of the files by one; the heading stays */
+static void scrollItems(int down)
+{
+	unsigned page;
+	int lines;
+	register struct window near *window;
+
+	window = topOfKind(PROJECT_WINDOW);
+	page = usePage(PAGE_OF(window));
+	lines = OF(window, place.bottom) - OF(window, place.top) - 1;
+	rollPart(2, lines, down);
+	usePage(page);
+}
+#else
 #define COLUMNS_IN(from, to)	((int)(OF(to, place.right) - OF(from, place.left)) - 2)
+#endif
 
 /* draws the window, and brings the line with the bar into it */
 void showItemsList(REGISTER_20 struct window near *window)
@@ -150,15 +185,26 @@ void showItemsList(REGISTER_20 struct window near *window)
 	makeTitle();
 	page = usePage(PAGE_OF(window));
 	hideSides(window, 15, strips);
+#ifdef BC30
+	if (!frameMoving) {
+#else
 	if (windowHasKeys) {
+#endif
 		setTitle(OF(window, kind)->title, window == activeWindow ? projectColours[ACTIVE_TITLE] : projectColours[TITLE_COLOUR]);
 		if (window == activeWindow) drawFrameIcons();
 	}
+#ifdef BC30
+	lines = LINES_IN(window, window);
+	projectWidth = COLUMNS_IN(window, window);
+	count = countOfFiles() + 1;
+#endif
 	windowColours = windowKinds[PROJECT_WINDOW].colours;
 	column = projectLeftColumn;
 	paintEntryLine(projectHeading, 1, PLAIN, projectWidth, &column);
+#ifndef BC30
 	lines = LINES_IN(window, window);
 	count = countOfFiles() + 1;
+#endif
 	if (projectCurrentLine > count) projectCurrentLine = count;
 	if (projectCurrentLine < 1) projectCurrentLine = 1;
 	if (projectCurrentLine < firstShown) firstShown = projectCurrentLine;
@@ -187,10 +233,14 @@ void showProjectAgain(void)
 
 /* ---- Project|Project notes */
 
-/* gives the notes an editor window when they have none */
+/* gives the notes an editor window when they have none. In 3.0 the editor goes on when they have one */
 int commandNotes(void)
 {
 	unsigned page;
+#ifdef BC30
+	int i;
+	register struct window near *window;
+#endif
 
 	EDITED_WINDOW = projectNotes;
 	if (EDITOR_RECORD(projectNotes)->page == HAS_NO_WINDOW) {
@@ -204,6 +254,11 @@ int commandNotes(void)
 		OF(activeWindow, editor) = EDITED_WINDOW;
 		redrawUppermost(projectNotes);
 	}
+#ifdef BC30
+	else
+		for (i = 0, window = 0; i < windowCount; i++, window++)
+			if (OF(window, editor) == projectNotes) return OF(window, kind)->part;
+#endif
 	return DONE;
 }
 
@@ -274,11 +329,19 @@ int commandOptionsOfItem(void)
 int commandOptionsOfItem(void)
 {
 	inputField far *field;
+#ifdef BC30
+	unsigned count;
+#endif
 	struct projectFile file;
 	char usual[200];
 	register int notMade, number;
 
+#ifdef BC30
+	if ((count = countOfFiles()) == 0 || projectCurrentLine > count) return DONE;
+	{
+#else
 	if (countOfFiles() - 1 >= projectCurrentLine - 1) {
+#endif
 		loadItemByNumber(&file, projectCurrentLine - 1);
 		splitName(file.name);
 		if (!compareTexts(pathSuffix, definitionExtension) || !compareTexts(pathSuffix, objectExtension)
@@ -460,7 +523,17 @@ int checkOutput(void far *field, register int key, int event)
 
 /* ---- Project|Add item */
 
-/* puts a file into the project, before the line with the bar; NAME then has the name of what is made of it. 0: the project is full */
+/* puts a file into the project, before the line with the bar; NAME then has the name of what is made of it. 0: the project is full.
+   3.0 leaves NAME as it is and gives 1 always */
+#ifdef BC30
+static int near addFile(char *from)
+{
+	long now;
+	struct projectFile file;
+	char name[PATH_SIZE];
+
+	STRING_COPY(name, from);
+#else
 static int near addFile(REGISTER_20 char *name)
 {
 	long now;
@@ -474,6 +547,7 @@ static int near addFile(REGISTER_20 char *name)
 #endif
 		return 0;
 	}
+#endif
 	RTL_MEMSET(&file, 0, sizeof(file));
 	file.codeSize = UNKNOWN;
 	file.dataSize = UNKNOWN;
@@ -564,13 +638,29 @@ int commandProjectItems(void)
 
 /* ---- the dialog Add item */
 
-/* what the dialog begins with: the name or pattern that was typed last, or all files with the usual extension */
+/* what the dialog begins with: the name or pattern that was typed last, or all files with the usual extension. In 3.0 gives 1 when the typed
+   one has a drive or a directory */
+#ifdef BC30
+static int near firstPattern(char *to)
+{
+	if (FAR(inputField, addItemNameField)->historyTexts) {
+		fetchHistoryItem(to, &addItemNameField, blockSize(FAR(inputField, addItemNameField)->historyStarts) / sizeof(int) - 1);
+		if (splitName(to) & (HAS_DRIVE | HAS_DIRECTORY)) return 1;
+	}
+	else {
+		formatInto(to, "*%s", (char far *)dottedExtension);
+		return _AX = 0;		/* match: a plain 0 is joined with the one below */
+	}
+	return 0;
+}
+#else
 static void near firstPattern(REGISTER_20 char *to)
 {
 	if (FAR(inputField, addItemNameField)->historyTexts)
 		fetchHistoryItem(to, &addItemNameField, blockSize(FAR(inputField, addItemNameField)->historyStarts) / sizeof(int) - 1);
 	else formatInto(to, "*%s", (char far *)dottedExtension);
 }
+#endif
 
 /* the dialog has a control that draws nothing: with this function it takes back what pressedAddButton() has kept */
 void startAddDialog(void far *control, int event)
@@ -629,6 +719,42 @@ int leaveAddItem(register int answer)
 }
 
 /* the dialog opens again after each file that it has given, until the user leaves it or the project is full */
+#ifdef BC30
+int commandAddItem(void)
+{
+	register struct window near *window;
+	int lines, ownDirectory, before, after;
+	register int answer;
+	char name[PATH_SIZE];
+
+	answer = ANSWER_OK;
+	STRING_COPY(name, addPattern);
+	do {
+		STRING_COPY(addPattern, name);
+		ownDirectory = firstPattern(name);
+		splitName(addPattern);
+		if (ownDirectory) pathDrive[0] = pathDirectory[0] = 0;
+		joinInto(addPattern, pathDrive, pathDirectory, "*", dottedExtension);
+		if (answer == ANSWER_OK) {
+			if ((answer = runFileDialog(name, name, addPattern, &addItemDialog)) == ANSWER_OK) {
+				before = countOfFiles();
+				if (!addFile(name)) break;
+				after = countOfFiles();
+				if (before != after) {
+					projectCurrentLine++;
+					window = topOfKind(PROJECT_WINDOW);
+					lines = LINES_IN(window, window);
+					projectWidth = COLUMNS_IN(window, window);
+					if (firstShown + lines <= projectCurrentLine) firstShown = projectCurrentLine - lines + 1;
+					showItemsList(topOfKind(PROJECT_WINDOW));
+					changeSliderDown(activeWindow, partAt(1, after, projectCurrentLine));
+				}
+			}
+		}
+	} while (answer == ANSWER_OK);
+	return DONE;
+}
+#else
 int commandAddItem(void)
 {
 	REGISTER_20 struct window near *window;
@@ -652,6 +778,7 @@ int commandAddItem(void)
 	}
 	return DONE;
 }
+#endif
 
 /* ---- Project|Delete item: the file with the bar */
 int commandDeleteItem(void)
@@ -672,9 +799,24 @@ static int near showIncludesOf(REGISTER_20 int item)
 
 #ifdef TC101
 	if (item == -1) showFatal("No include file information available", 0L);
+#elif defined(BC30)
+	if (item == -1 || nthShownItem(&file, item) == -1 || (includesList = file.dependencies) == 0) showFatal(noIncludeInformation, 0L);
+	else if ((count = countListFiles(includesList) - 1) == 0) showFatal(noIncludeFiles, 0L);
+	else {
+		FAR(listBox, includeFilesList)->pane.count = count;
+		FAR(caption, sourceNameTitle)->text = file.name;
+		FAR(caption, sourceNameTitle)->width = STRING_LENGTH(file.name) + 1;
+		if (showDialog(&includesDialog) == ANSWER_OK) {
+			nthFileOfList(includesList, chosenInclude, name);
+			return openEditor(name, 1);
+		}
+	}
+	return DONE;
+}
 #else
 	if (item == -1) showFatal(noIncludeInformation, 0L);
 #endif
+#ifndef BC30
 	else if (nthShownItem(&file, item) != -1) {
 		includesList = file.dependencies;
 		if (includesList) {
@@ -703,6 +845,7 @@ static int near showIncludesOf(REGISTER_20 int item)
 	}
 	return DONE;
 }
+#endif
 
 /* for the file in the current editor window, or for the one with the bar */
 int commandShowIncludes(void)
@@ -710,15 +853,32 @@ int commandShowIncludes(void)
 	return showIncludesOf(OF(activeWindow, editor) ? ITEM_NUMBER(whichFile(OF(activeWindow, editor))) : projectCurrentLine - 1);
 }
 
+#ifdef BC30
+/* for the command Compile: the name of the file with the bar, or "" */
+char *fileWithBar(void)
+{
+	struct projectFile file;
+
+	if (projectCurrentLine && nthShownItem(&file, projectCurrentLine - 1) != -1) STRING_COPY(itemFile, file.name);
+	else itemFile[0] = 0;
+	return itemFile;
+}
+#endif
+
 /* ---- the window has the keyboard until the user leaves it. Gives the key that did it, or PART_EDITOR: a file was opened in an editor window */
 #define DRAW_BAR(colour)	drawItem(projectCurrentLine - firstShown, colour, &projectLeftColumn)
 
 int visitProject(void)
 {
 	register int key;
+#ifdef BC30
+	int first, lines, count, moved;
+	register int oldLine;
+#else
 	REGISTER_20 int first;
 	int lines, count;
 	REGISTER_101 int oldLine;
+#endif
 	int oldFirst, oldLeft;
 	struct projectFile file;
 	char name[PATH_SIZE];
@@ -735,9 +895,15 @@ again:
 		oldLeft = projectLeftColumn;
 		statusText = projectStatus;
 		refreshStatus(-1);
+#ifdef BC30
+		count = countOfFiles();
+		enableCommands(COMMANDS_FOR_ITEM, projectCurrentLine > count ? 1 : 0);
+		helpNumber = HC_PROJECT_WINDOW;
+#else
 		enableCommands(BIT(CB_DELETE_ITEM) | BIT(CB_INCLUDES), countOfFiles() < projectCurrentLine ? 1 : 0);
 		helpNumber = HC_PROJECT_WINDOW;
 		count = countOfFiles();
+#endif
 		if ((key = listKey(count + 1, lines, projectWidth, &projectLeftColumn, &projectCurrentLine, &firstShown, SLIDER_RANGE, 1, 1, first)) >= SK_NONE) {
 			first = 0;
 			if (key == SK_INS) {
@@ -770,6 +936,14 @@ again:
 			first = 0;			/* match: a second time */
 			if (oldFirst != firstShown || oldLeft != projectLeftColumn) {
 				if ((unsigned)(projectWidth + projectLeftColumn) >= TEXT_WIDTH) projectLeftColumn = TEXT_WIDTH - projectWidth;
+#ifdef BC30
+				moved = oldFirst - firstShown;
+				if (moved == 1 || moved == -1) {
+					scrollItems(oldFirst > firstShown ? 1 : 0);
+					drawItem(oldLine - firstShown, PLAIN, &projectLeftColumn);
+				}
+				else
+#endif
 				showItemsList(topOfKind(PROJECT_WINDOW));
 				DRAW_BAR(SELECTED_ACTIVE);
 				changeAcrossSlider(activeWindow, partAt(0, SLIDER_RANGE, projectLeftColumn));

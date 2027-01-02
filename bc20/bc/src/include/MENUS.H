@@ -26,6 +26,12 @@ typedef struct {
 /* the two bits hide an item. Turbo C++ 1.01 has such items. In 2.0 they are a remainder: no record has them, and nothing sets shortMenus */
 #define MK_SHORT_ONLY	0x20		/* there while shortMenus is not 0 */
 #define MK_FULL_ONLY	0x40		/* there while it is 0 */
+#ifdef BC30
+/* 3.0 uses the two bits for items with the keys of one command set. Options|Environment|Preferences has the sets, CUA or Borland's own, which
+   is called Alternate */
+extern int alternateKeys;		/* the keys are Alternate's */
+#define shortMenus	alternateKeys
+#endif
 #define SEPARATOR	{ emptyText, 0, doSeparatorCommand, CB_ALWAYS, MK_LINE, 0, 0, 0 }
 
 /* a text beside an item, as the name of a file */
@@ -103,7 +109,12 @@ struct menuLook {
 #define CB_UNDO		20
 #define CB_PRINT	21
 #define CB_REDO		22
+#ifdef BC30
+#define CB_COMPILE	23		/* there is a file to compile: in an editor window, or with the bar in the project window */
+#define CB_ALWAYS	24
+#else
 #define CB_ALWAYS	23		/* nothing sets it */
+#endif
 #endif
 
 
@@ -132,14 +143,16 @@ extern menu far *menuNow;
 extern int itemNow;			/* the marked item, or -1 */
 extern int openMenus;			/* how many in this chain */
 extern int menuBarStarts[20];		/* columns of the items of the bar */
+#ifndef BC30
 extern int shortMenus;			/* see MK_SHORT_ONLY */
+#endif
 
 /* ---- MENUDRAW.C */
 extern void drawMenuItem(int item);
 extern void drawMenuItems(int all);		/* ALL: with the frame */
 extern void drawFrameOfMenu(void);
 extern int whichFrame(void);
-extern void drawItemAt(int item, int near *rows);	/* counts ROWS, unless it is 0 */
+extern void drawItemAt(int item, int *rows);	/* counts ROWS, unless it is 0 */
 extern void openMenuWindow(void);
 
 #define THE(m)		((menu far *)farAddress(m))

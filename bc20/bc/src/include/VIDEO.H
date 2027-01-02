@@ -115,7 +115,13 @@ extern unsigned char egaPlanes;		/* PS_ */
 extern unsigned savedPlane;		/* handle of 8 KB */
 
 /* ---- addresses in the BIOS's data, and of interrupt 1Dh */
+#ifdef BC30
+extern char far *timings;			/* the BIOS's tables of the 6845's registers */
+extern unsigned biosSegment;			/* for 0040:0000 in protected mode (inferred: the extender sets it) */
+extern void findBiosAddresses(void);		/* sets the variables here; the IDE calls it at its start */
+#else
 extern char far * far *timings;			/* 0000:0074: the BIOS's tables of the 6845's registers */
+#endif
 extern unsigned char far *biosData;		/* 0040:0000 */
 extern unsigned char far *biosEquipment;	/* 0040:0010 */
 extern unsigned char far *biosModeControl;	/* 0040:0065 */

@@ -37,6 +37,9 @@ extern const char far cannotRunWindows[];
 extern const char far pathNotFound[];
 extern const char far sourceModifiedAsk[];
 extern const char far symbolNotFound[];
+#ifdef BC30
+extern const char far nothingToCompile[];
+#endif
 extern const char far watchTitle[];
 extern const char far messageTitle[];
 extern const char far outputTitle[];
@@ -62,6 +65,9 @@ extern const char far overwriteAsk[];
 extern const char far changedOverwriteAsk[];
 extern const char far configSaveError[];
 extern const char far notSavedAsk[];
+#ifdef BC30
+extern const char far notesNotSavedAsk[];
+#endif
 extern const char far changedReloadAsk[];
 extern const char far compilerTitle[];
 extern const char far illegalFileName[];
@@ -86,6 +92,12 @@ extern const char far dllStartupObject[];
 extern const char far windowsLibrary[];
 extern const char far importLibrary[];
 extern const char far overlayLibrary[];
+#ifdef BC30
+extern const char far windowsMathLibrary[], far runTimeDll[];
+extern const char far classLibrary[], far classDll[];
+extern const char far turboVisionLibrary[];
+extern const char far objectWindowsLibrary[], far objectWindowsDll[];
+#endif
 extern const char far transferOutputTitle[];
 extern const char far projectNotesTitle[];
 extern const char far clipboardTitle[];

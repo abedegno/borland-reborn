@@ -2,7 +2,7 @@
 ; /* place: RUNDEBUG_TEXT ovr141:0000 */
 ; /* place: _DATA DS:16E0 */
 ; /* opts: /mu */
-; /* in 3.0: 8 at 09B4 */
+; /* in 3.0: 62 at 0000, with tables in the code */
 ; RUNDEBUG.ASM: runs the program that is being debugged, until a breakpoint, the next source line, its end or Ctrl-Break.
 ;
 ; runUntilStop() gets the user's breakpoints as a list of traps.  For a step it finds the source line where the
@@ -23,6 +23,251 @@
 
 ; In BCX.OVY, the protected-mode IDE, BCX.EXE has the same code for real mode, and runUntilStop() only hands the work over.  Meanwhile
 ; the loader asks for what only the IDE knows; the functions at the end of this file answer.
+;
+; 3.0 always works like that: the code for real mode is in a segment of its own in BC.EXE, and its source is the loader's,
+; bc20/xloader/src/loader/DEBUGGER.ASM.  So this file is two for 3.0: first its own short one, then the one of 2.0.
+
+ifdef	BC30
+	INCLUDE	BCXSERV.INC
+
+REGISTER_BYTES	EQU	1Ch
+TRAP_SIZE	EQU	6
+REAL_IP		EQU	2Ah		; in the registers that the extender gives to a function called from real mode
+REAL_CS		EQU	2Ch
+REAL_SP		EQU	2Eh
+REAL_AX		EQU	1Ch
+REAL_BX		EQU	10h
+REAL_CX		EQU	18h
+REAL_DX		EQU	14h
+REAL_SI		EQU	4
+REAL_DI		EQU	0
+ANSWER_STACK	EQU	80h		; so far below the stack of runUntilStop a question is answered
+
+EXTENDER	EQU	31h		; the interrupt of the extender, and its functions (DPMI)
+NEW_CALLBACK	EQU	303h
+FREE_CALLBACK	EQU	304h
+
+DEBUG_SERVER	SEGMENT	WORD PUBLIC 'FAR_DATA'	; DEBUGGER.ASM: the data of the code for real mode
+	EXTRN	stopped:BYTE, trapList:BYTE, askRegisters:BYTE, askedAt:DWORD, taskIsProtected:BYTE
+DEBUG_SERVER	ENDS
+	EXTRN	serveDebugger:FAR	; DEBUGGER.ASM
+
+DGROUP	GROUP	_DATA
+
+_DATA	SEGMENT	WORD PUBLIC 'DATA'
+	EXTRN	EXTENDER_MODE:BYTE	; 0: the IDE runs in real mode
+	EXTRN	ownOverlaidNow:WORD	; the program has overlays
+	EXTRN	moduleOverlay:DWORD	; the program's own function that says where one is
+	EXTRN	ownInServerVar:WORD	; 1 while a question is answered
+
+	PUBLIC	ourRegisters, PROGRAM_REGISTERS, ownBP, ownSP, ownSS
+ourRegisters	DB	REGISTER_BYTES DUP (0)	; a copy of `stopped`
+PROGRAM_REGISTERS DD	ourRegisters
+		DB	0
+askedStart	DW	0, 0			; the line that is asked for
+askedSize	DW	0
+ownBP		DW	0			; of the last call of the server
+ownSP		DW	0
+ownSS		DW	0
+answers		DW	lineForServer, showForServer, hasLinesForServer, breakForServer, endForServer	; by the request, from 1
+askerAt		DW	0, 0			; the extender's registers, segment first
+trapNumber	DW	0
+noStack		DW	0
+otherStack	DB	0			; 1: the question has come on a stack of the extender's
+askerSS		DW	0
+askerSP		DW	0
+askerBP		DW	0
+		DW	2 DUP (0)		; not used
+_DATA	ENDS
+
+	EXTRN	LOOKUPLINE:FAR, HASLINES:FAR	; the symbols
+	EXTRN	MUSTBREAKHERE:FAR	; BREAKTAB.C: pass count and condition of a breakpoint
+	EXTRN	STARTSTEPPING:FAR	; DEBUGCMD.C: shows the program's screen
+	EXTRN	FORGETPROGRAM:FAR	; COPYPROG.C
+
+RUNDEBUG_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
+	ASSUME	CS:RUNDEBUG_TEXT, DS:DGROUP
+
+	PUBLIC	connectProgram, disconnectProgram, fetchRegisters, runUntilStop
+
+; connectProgram(void): gets an address in real mode at which the debugger's code can call answerServer
+connectProgram	PROC	FAR
+	push	si
+	push	di
+	mov	ax, DEBUG_SERVER
+	mov	es, ax
+	ASSUME	ES:DEBUG_SERVER
+	mov	al, EXTENDER_MODE
+	mov	taskIsProtected, al
+	cmp	EXTENDER_MODE, 0
+	je	connected
+	push	ds
+	push	cs
+	pop	ds
+	mov	si, OFFSET answerServer
+	mov	ax, DEBUG_SERVER
+	mov	es, ax
+	mov	di, OFFSET askRegisters
+	mov	ax, NEW_CALLBACK
+	int	EXTENDER
+	jb	noCallback
+	mov	ax, DEBUG_SERVER
+	mov	ds, ax
+	mov	si, OFFSET askedAt
+	mov	[si], dx
+	mov	[si+2], cx
+noCallback:
+	pop	ds
+connected:
+	pop	di
+	pop	si
+	ret
+connectProgram	ENDP
+
+; disconnectProgram(void): gives the address back
+disconnectProgram	PROC	FAR
+	push	si
+	push	di
+	cmp	EXTENDER_MODE, 0
+	je	disconnected
+	mov	ax, DEBUG_SERVER
+	mov	es, ax
+	mov	di, OFFSET askedAt
+	mov	dx, es:[di]
+	mov	cx, es:[di+2]
+	mov	ax, FREE_CALLBACK
+	int	EXTENDER
+disconnected:
+	pop	di
+	pop	si
+	ret
+disconnectProgram	ENDP
+	ASSUME	ES:NOTHING
+
+; The extender calls this when the debugger's code has called askedAt.  DS:SI is the stack of real mode, ES:DI the registers, and
+; what they are afterwards the caller gets.  BX is the question
+answerServer:
+	lodsw
+	mov	es:[di].REAL_IP, ax
+	lodsw
+	mov	es:[di].REAL_CS, ax
+	mov	ax, DGROUP
+	mov	ds, ax
+	mov	otherStack, 0
+	mov	ax, ss
+	mov	bx, ds
+	cmp	ax, bx
+	je	onOwnStack
+	mov	otherStack, 1
+	mov	askerSS, ss
+	mov	askerSP, sp
+	mov	askerBP, bp
+	cli
+	mov	ss, ownSS
+	mov	sp, ownSP
+	sub	sp, ANSWER_STACK
+	mov	bp, ownBP
+	sti
+onOwnStack:
+	mov	askerAt, es
+	mov	askerAt+2, di
+	mov	ax, es:[di].REAL_AX
+	mov	bx, es:[di].REAL_BX
+	mov	cx, es:[di].REAL_CX
+	mov	dx, es:[di].REAL_DX
+	mov	si, es:[di].REAL_SI
+	mov	di, es:[di].REAL_DI
+	shl	bx, 1
+	call	answers[bx-2]
+	push	di
+	mov	es, askerAt
+	mov	di, askerAt+2
+	pop	WORD PTR es:[di].REAL_DI
+	mov	es:[di].REAL_AX, ax
+	mov	es:[di].REAL_BX, bx
+	mov	es:[di].REAL_CX, cx
+	mov	es:[di].REAL_DX, dx
+	mov	es:[di].REAL_SI, si
+	add	WORD PTR es:[di].REAL_SP, 4	; the return address
+	cmp	otherStack, 0
+	je	answered
+	cli
+	mov	ss, askerSS
+	mov	sp, askerSP
+	mov	bp, askerBP
+	sti
+answered:
+	iret
+
+; fetchRegisters(void): the registers of the program, for the IDE
+fetchRegisters	PROC	FAR
+	push	ds
+	les	di, PROGRAM_REGISTERS
+	mov	ax, DEBUG_SERVER
+	mov	ds, ax
+	mov	si, OFFSET stopped
+	mov	cx, REGISTER_BYTES
+	rep	movsb
+	pop	ds
+	ret
+fetchRegisters	ENDP
+
+; sourceLine runUntilStop(int count, struct trap far *traps, int how, int far *which): pascal.  What it gives is described below, at
+; the function of 2.0
+runUntilStop	PROC	FAR
+	push	bp
+	mov	bp, sp
+	push	si
+	push	di
+	push	si
+	push	di
+	mov	ax, WORD PTR moduleOverlay
+	mov	dx, WORD PTR moduleOverlay+2
+	mov	cx, ownOverlaidNow
+	mov	bx, SERVE_HOOK
+	CALL_SERVER	serveDebugger
+	push	ds
+	mov	ax, TRAP_SIZE
+	mov	cx, [bp+10h]
+	mul	cx
+	mov	cx, ax
+	mov	ax, DEBUG_SERVER
+	mov	es, ax
+	mov	di, OFFSET trapList
+	lds	si, [bp+0Ch]
+	rep	movsb
+	pop	ds
+	mov	cx, [bp+10h]
+	mov	ax, [bp+0Ah]
+	mov	bx, SERVE_RUN
+	CALL_SERVER	serveDebugger
+	mov	trapNumber, cx
+	push	ax
+	push	dx
+	push	cs
+	call	NEAR PTR fetchRegisters
+	pop	dx
+	pop	ax
+	and	ax, ax			; file 0: the program has ended
+	jne	stillThere
+	push	ax
+	push	dx
+	call	FORGETPROGRAM
+	pop	dx
+	pop	ax
+stillThere:
+	pop	di
+	pop	si
+	mov	cx, trapNumber
+	les	di, [bp+6]
+	mov	es:[di], cx
+	pop	di
+	pop	si
+	pop	bp
+	ret	0Ch
+runUntilStop	ENDP
+
+else
 
 ifdef	BCX
 	INCLUDE	BCXSERV.INC
@@ -2240,6 +2485,14 @@ traceUnhooked:
 unhookTrace	ENDP
 
 ifdef	BCX
+ANSWER_REQUESTS	=	1
+endif
+endif				; BC30
+
+ifdef	BC30
+ANSWER_REQUESTS	=	1
+endif
+ifdef	ANSWER_REQUESTS
 ; the loader's requests. Each works with the frame of runUntilStop
 ; a line of the source for DX:AX: AX and DX are the file and the line, DI:SI its start and CX its size
 lineForServer	PROC	NEAR
