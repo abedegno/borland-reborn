@@ -1,4 +1,7 @@
 /* opts: -mc -p -zCDEMANGLER_TEXT (Borland C++ 2.0's BCC, not 3.0's) */
+/* in 3.0: 184 at 0000 */
+/* cc in 3.0: BC30 */
+/* opts in 3.0: -ml -2 -p -Y -O -Z -d -G -K -b- */
 /* UNMANGLE.C: turns a Borland C++ 2.0 mangled name ("@class@member$qi") back
    into C++ ("class::member(int)").
 
@@ -21,6 +24,13 @@
    TLINK 4.0 has the source without 3.0's additions (../../../bc20/tlink/src/UNMANGLE.C).
    A malformed name jumps back to unmangle() with LONGJMP(), which ends the
    text with "...". */
+
+#ifdef IDE	/* the IDE has these under other names */
+#define LOWER_CASE	TOLOWER
+#define SETJMP	SET_JUMP
+#define LONGJMP	LONG_JUMP
+#define STRING_COMPARE_N	COMPARELETTERS
+#endif
 
 /* the run-time library's string and memory routines (far pascal) */
 extern int far pascal STRING_COMPARE(char far *a, char far *b);
@@ -97,13 +107,13 @@ static struct {
 	{ 0, 0 }
 };
 
-static unsigned arena_room;		/* free bytes in the argument arena */
-static char _ss *arena_next;		/* its next free byte (UNMANGLE's stack) */
-/* the names of the three statics give the order that the original has */
+/* In TLINK the names of these give their order, in the IDE the last one comes first. */
 static JUMP_BUFFER failed;		/* where a malformed name jumps to */
-static int templseen;		/* copy_name() has reached a template's arguments */
+static char _ss *arena_next;		/* the next free byte of the argument arena (UNMANGLE's stack) */
+static unsigned arena_room;		/* free bytes in it */
 static int member_of;		/* decode_type()'s `name' is the class of a pointer
 				   to a member function */
+static int templseen;		/* copy_name() has reached a template's arguments */
 
 static void near decode_type(char **source, char **destination,
 	unsigned *room, char *name);
@@ -455,7 +465,11 @@ compound:
 		} while (*s == 'a');
 		dimensions[n] = 0;
 		decode_type(&s, &d, room, 0);
+#ifdef IDE	/* match: written the other way round in the IDE's */
+		if (n + 2 <= *room) {
+#else
 		if (*room >= n + 2) {
+#endif
 			STRING_COPY(d, dimensions);
 			d += n;
 			*room -= n;
@@ -666,10 +680,12 @@ static char * near last_name(char *name)
    member function or data, 2 a constructor, 3 a destructor, 4 an operator,
    5 a conversion operator, 6 a member without arguments, 7 (3.0) a thunk that
    calls a virtual function. */
-int far pascal UNMANGLE(char *name, char *buffer, int size,
+enum name_kind { NK_PLAIN, NK_MEMBER, NK_CONSTRUCTOR, NK_DESTRUCTOR, NK_OPERATOR,
+	NK_CONVERSION, NK_NO_ARGUMENTS, NK_THUNK };
+
+enum name_kind far pascal UNMANGLE(char *name, char *buffer, int size,
 	char *classname, char *member, int arguments)
 {
-	int kind;
 	char *p;
 	char *out;
 	char *member_name;
@@ -678,15 +694,16 @@ int far pascal UNMANGLE(char *name, char *buffer, int size,
 	unsigned length;
 	int room;
 	char is_const, is_volatile;
+	enum name_kind kind;
 	char arena_space[128];
 	char copy[64];
 	int thunk_kind;
 
 	if (name == 0)
-		return 0;
+		return NK_PLAIN;
 	if (*name != '@') {
 		STRING_COPY(buffer, name);
-		return 0;
+		return NK_PLAIN;
 	}
 	if (buffer) {
 		char *q;
@@ -728,14 +745,14 @@ cased:
 					copy_name(buffer, name + 1, size);
 				if (member)
 					copy_name(member, name + 1, size);
-				return 0;
+				return NK_PLAIN;
 			}
 			if (templseen) {
 				if (buffer)
 					STRING_APPEND(buffer, "...>");
 				if (member)
 					STRING_APPEND(member, "...>");
-				return 0;
+				return NK_PLAIN;
 			}
 		}
 plain:
@@ -743,7 +760,7 @@ plain:
 			STRING_COPY(buffer, name);
 		if (member)
 			STRING_COPY(member, name);
-		return 0;
+		return NK_PLAIN;
 	}
 	if (*p == '@') {
 		char *q;
@@ -765,7 +782,7 @@ plain:
 		while (*p && *p != '$')
 			p++;
 		if (*p == 0) {
-			kind = 6;
+			kind = NK_NO_ARGUMENTS;
 			goto named;
 		}
 	} else {
@@ -775,7 +792,7 @@ plain:
 			if (STRING_COMPARE_N(p, "$vc1$", 5) != 0)
 				goto plain;
 			p += 5;
-			kind = 7;
+			kind = NK_THUNK;
 			thunk_kind = 1;
 			goto named;
 		}
@@ -785,15 +802,15 @@ plain:
 		member_name += 2;
 		if (member_name[-1] == 'b') {
 			if (STRING_COMPARE(member_name, "ctr") == 0)
-				kind = 2;
+				kind = NK_CONSTRUCTOR;
 			else if (STRING_COMPARE(member_name, "dtr") == 0)
-				kind = 3;
+				kind = NK_DESTRUCTOR;
 			else
-				kind = 4;
+				kind = NK_OPERATOR;
 		} else
-			kind = 5;
+			kind = NK_CONVERSION;
 	} else
-		kind = 1;
+		kind = NK_MEMBER;
 named:
 	class_out = 0;
 	if (classname)
@@ -831,10 +848,10 @@ overflow:
 	}
 spell:
 	switch (kind) {
-	case 3:
+	case NK_DESTRUCTOR:
 		*out++ = '~';
 		/* falls through: the class name */
-	case 2:
+	case NK_CONSTRUCTOR:
 		if (class_out) {	/* the class's own name, without those around it */
 			char *colon;
 
@@ -848,23 +865,23 @@ spell:
 		} else
 			out += copy_name(out, class_name, room);
 		break;
-	case 4:
+	case NK_OPERATOR:
 		STRING_COPY(out, "operator ");
 		out += 9;
 		STRING_COPY(out, operator_name(member_name));
 		break;
-	case 5:
+	case NK_CONVERSION:
 		STRING_COPY(out, "operator ");
 		out += 9;
 		room -= 9;
 		decode_type(&member_name, &out, &room, 0);
-		kind = 5;
+		kind = NK_CONVERSION;
 		break;
-	case 1:
-	case 6:
+	case NK_MEMBER:
+	case NK_NO_ARGUMENTS:
 		STRING_COPY(out, member_name);
 		break;
-	case 7:
+	case NK_THUNK:
 		spell_thunk(out, p, thunk_kind);
 		break;
 	}

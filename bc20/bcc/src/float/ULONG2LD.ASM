@@ -1,5 +1,6 @@
 ; /* target: CODE_12_R12FROMU */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 1D51 */
 ;
 ; CODE_12:019D..01CB, Borland run-time library (hand-written assembly).
 ; pascal (unsigned long v, long double far *dst): zero-extends and converts

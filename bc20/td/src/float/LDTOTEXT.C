@@ -10,8 +10,20 @@
 /* tdw bc30: seg055_18F2 */
 /* tprofw bc30: seg042_008B */
 /* td bc30: seg057 */
+/* in 3.0: 64 at 1661 */
+/* cc in 3.0: TC201 */
+/* opts in 3.0: -mm -p */
 /* LDTOTEXT.C: a long double to its decimal digits */
 #include "LONGDBL.H"
+
+#ifdef IDE				/* the names of these in the compiler's library */
+#define scaleByPowerOf10	RTL_LDOUBLE_SCALE_POW10
+#define int64ToExtended		RTL_INT64_TO_LDOUBLE
+#define multiplyExtended	RTL_LDOUBLE_MUL
+extern void far pascal scaleByPowerOf10(int power, extended far *x);
+extern void far pascal int64ToExtended(int64 far *from, extended far *to);
+extern void far pascal multiplyExtended(extended far *to, extended far *from);
+#endif
 
 #define NO_LIMIT	8000h
 #define MOST_DIGITS	18
@@ -26,10 +38,17 @@ static long double tenTo8 = 1e8L;
    number. */
 int far pascal extendedToDigits(extended far *from, int digits, int far *sign, char far *to)
 {
+#ifndef IDE
 	int point, limit;		/* LIMIT: no digit where POINT would be this or less */
 	unsigned keepSP;
 	char far *next;
 	extended x;
+#else					/* the IDE of 3.0 has them in the other order */
+	extended x;
+	char far *next;
+	unsigned keepSP;
+	int limit, point;
+#endif
 
 	asm mov	ax, NO_LIMIT
 	asm cmp	word ptr digits, 0
@@ -83,6 +102,9 @@ noDigits:
 	asm sub	al, al
 	asm stosb
 	asm mov	ax, dx
+#ifdef IDE
+done:
+#endif
 	return;
 regular:
 	asm sub	ax, EXPONENT_BIAS
@@ -128,7 +150,15 @@ lastStep:
 #else
 	scaleByPowerOf10(_AX, &x);
 lastStep:				/* now 8 are, and x fits into 32 bits */
+#ifdef IDE
+	asm push	si
+	asm push	ss
+	asm lea	ax, x
+	asm push	ax
+	asm call	far ptr scaleByPowerOf10
+#else
 	scaleByPowerOf10(_SI, &x);
+#endif
 #endif
 scaled:
 	asm mov	keepSP, sp
@@ -291,5 +321,9 @@ roundUp:
 end:
 	asm mov	byte ptr es:[di+1], 0
 	asm mov	ax, bx
+#ifdef IDE
+	asm jmp	done
+#else
 	return;
+#endif
 }

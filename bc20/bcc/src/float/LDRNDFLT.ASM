@@ -1,5 +1,6 @@
 ; /* target: CODE_11_R11NORM */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 18B1 */
 ;
 ; CODE_11:0006..0060, Borland run-time library (hand-written assembly).
 ; pascal: round the temp real at a far pointer to float precision (nearest

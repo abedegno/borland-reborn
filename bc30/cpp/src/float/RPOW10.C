@@ -2,6 +2,9 @@
 /* in BCC: 2 at 37AD */
 /* cc: TC201 */
 /* opts: -mm -G -O- -Z -r- -p */
+/* in 3.0: 64 at 1D80 */
+/* cc in 3.0: TC201 */
+/* opts in 3.0: -mm -p */
 /* RPOW10.C: a long double times a power of ten */
 #pragma inline
 

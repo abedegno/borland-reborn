@@ -1,5 +1,6 @@
 ; /* target: CODE_12_R12FROMI */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 1D23 */
 ;
 ; CODE_12:016F..019D, Borland run-time library (hand-written assembly).
 ; pascal (long v, long double far *dst): sign-extends to int64, calls I642LD.

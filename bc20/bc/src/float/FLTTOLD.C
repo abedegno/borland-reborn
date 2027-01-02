@@ -1,4 +1,7 @@
 /* target: seg097 */
+/* in 3.0: 64 at 1A81 */
+/* cc in 3.0: TC201 */
+/* opts in 3.0: -mm -p */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* FLTTOLD.C: float and double to long double */

@@ -1,6 +1,7 @@
 ; segment: 17 at 17FD
 ; in BCC: 2 at 36EA
 ; opts: /ml
+; in the IDE: 64 at 1CBD
 ; LD2LONG.ASM: long far pascal f(long double far *x); a number that does not fit gives 80000000h.
 
 DGROUP		group	_DATA,_BSS

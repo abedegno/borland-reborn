@@ -2,6 +2,9 @@
 /* in BCC: 2 at 3836 */
 /* cc: TC201 */
 /* opts: -mm -G -O- -Z -r- -p */
+/* in 3.0: 64 at 14D6 */
+/* cc in 3.0: TC201 */
+/* opts in 3.0: -mm -p */
 /* RSTRTOD.C: a decimal number to a long double */
 #pragma inline
 

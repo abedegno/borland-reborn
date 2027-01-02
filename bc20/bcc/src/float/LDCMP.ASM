@@ -1,5 +1,6 @@
 ; /* target: CODE_10_R10CMP */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 183F */
 ;
 ; CODE_10:0004..0075, Borland run-time library (hand-written assembly).
 ; int pascal ldcmp(long double far *a, long double far *b): -1/0/1 in AX,

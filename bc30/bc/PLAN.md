@@ -31,13 +31,15 @@ segments 8 (5 KB, next to 2.0's `RUNDEBUG`), 69 (9.7 KB), 48 (2.8 KB) and parts 
 | The IDE | 2.0's BCC, `-ml -p -Y -O -Z -d`, for the 8086 | every file was tried with both compilers and several sets of switches; nearly all have the most equal functions with these. `-Z` changes nothing in the seven files tried without it |
 | The debugger's evaluator, the call stack and the messages (177 to 183, 185) | 3.0's BCC with the compiler's switches, `-ml -2 -Y -O -Z -G -p` | `SHOWCHAR` is equal as a whole; `MESSAGE` has 12 equal functions instead of 2 |
 | The IDE's assembler files | TASM 2.51, `/ml /m3` as in 2.0 | 33 files are equal |
-| The linker | TASM | as in `TLINK.EXE` |
+| The linker (186) | TASM 3.0, `/ml /m5` and `IDE` defined, its modules byte-aligned | all 13 modules are equal |
+| The linker's demangler (184) | 3.0's BCC, `-ml -2 -p -Y -O -Z -G -K -b-`. In `TLINK.EXE` it is from 2.0's | equal, with its data |
+| The arithmetic for `long double` (64) | TASM for most of it; the C files Turbo C 2.01, `-mm -p` | equal |
 
 So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
 
 ## State
 
-**The code of the compiler part is done.** `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it: all 1,514 functions in 106
+**The code of the compiler part is done.** `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it: all 1,544 functions in 112
 files are equal, C and assembler, and together they are the whole 465,708 bytes of segments 72, 73 and 124 to 176. Nearly all are the sources that build
 `BCC.EXE` and `CPP.EXE`; only three small files are the IDE's own, in `src`. `symbols.tsv` has the names found so far. Nothing of `BC.EXE` has been linked
 yet, and data is only checked for a file as a whole.
@@ -69,16 +71,16 @@ They are the sources of 2.0 in [`../../bc20/bc/src`](../../bc20/bc/src/), which 
 `#ifdef BC30`. `cd ../bcc; ../../.venv/bin/python ../cpp/tools/match.py --own --all` compares them with `BC.EXE` 3.0; `--own --dis FUNCTION FILE` shows a
 difference. A source has its place in a line `in 3.0: segment at offset`, and `cc in 3.0: BC30` or `opts in 3.0:` where they are not the usual ones.
 
-**2,085 of 2,086 functions are equal, and 174 of 178 files as a whole.** (Before, 1,063 of 2,225: the count fell because functions of 2.0 that 3.0 does not
-have are left out now.) What is open there:
+**2,229 of 2,230 functions are equal, and 191 of 194 files as a whole**, with the heap library's client, the arithmetic and the demangler below. What is
+open there:
 
 - `HARDERR`: two functions have the same bytes, and the comparison cannot tell which is which.
-- `CRITERR`, `PICKCOLR`, `VIDEO`: the code is equal, and their variables lie in another order or segment. That belongs to the data step.
+- `PICKCOLR`, `VIDEO`: the code is equal, and their variables lie in another order or segment. That belongs to the data step.
 
-With the compiler part, 91% of the code of `BC.EXE` has a source (`match.py` compared it, nothing is linked yet; it does not see 163:052E-112B, 3 KB,
-the second code segment of `TOKSTRM.C`). Without one are still:
+With the compiler part and the linker, 98.8% of the code of `BC.EXE` has a source. Each file was compared by itself; nothing is linked yet. Without one
+are still:
 
-- the linker: segments 184 and 186 and most of 64 (66 KB), and segment 68 (4 KB, `TLIB`'s command line);
+- segment 68 (4 KB, `TLIB`'s command line);
 - about 6 KB of run-time functions in segment 1;
 - small pieces: 5, 12, 16:029F, 35:0854, 46, 62:020B, 74, 75.
 
@@ -98,10 +100,23 @@ What is different in 3.0 and was found so far:
 
 `bc20/bc` has to stay equal: `tools/idetest.py` there (2 minutes), and `make trial-tc101` for Turbo C++ 1.01.
 
+## The linker
+
+It is `TLINK.EXE` 5.0's, from the same sources in [`../tlink/src`](../tlink/src/). What is different stands under `ifdef IDE`:
+
+- `src/core` is segment 186, with the messages in 105 and the built-in names in 188. `.venv/bin/python bc30/bc/tools/linkercheck.py`, from the top of the
+  repository, assembles it and compares every byte; the names of the rest of the IDE that it uses have to be at their places in `symbols.tsv`.
+- `core/IDEHOST.ASM` is only in the IDE: it starts the linker with the parameters of the dialogs and the project, and reports to the message window.
+- The linker shares the memory with the IDE, so its tables are blocks of the heap library that can be swapped out, and a block is brought back before it is used.
+- `UNMANGLE.C` is segment 184. What it returns is an enum there, one byte.
+- Segment 64 has `YOMCLNT.ASM`, the client of the heap library, as in `TLINK`, `CPP` and `BCC`. Behind it stands `BOSSDATA.ASM`, which only the IDE has: it
+  gives a segment that the DOS extender holds to the heap library.
+- The rest of 64 is the arithmetic for `long double`: the files of `CPP.EXE` and, for decimal digits, the debugger's `LDTOTEXT.C`.
+
 ## Steps
 
 1. The compiler part: done. `BCC.EXE` and `CPP.EXE` stay identical.
-2. The IDE's own files: done, but for the four files above.
-3. The linker inside it, and the rest of the librarian.
+2. The IDE's own files: done, but for the three files above.
+3. The linker inside it: done. The librarian's command line (segment 68) is open.
 4. The segments without a source, the data, the menus and dialogs, and the library.
 5. The link, a first run, and a pass over names and comments.

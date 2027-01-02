@@ -1,5 +1,6 @@
 ; /* target: CODE_12_R12TRUNC */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 1C34 */
 ;
 ; CODE_12:0084..010D, Borland run-time library (hand-written assembly).
 ; pascal (long double far *src, int64 far *dst): truncates toward zero;

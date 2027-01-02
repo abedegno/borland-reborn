@@ -1,6 +1,7 @@
 ; segment: 17 at 0B9C
 ; in BCC: 2 at 2D49
 ; opts: /ml
+; in the IDE: 64 at 0E7E
 ; LDARITH.ASM: arithmetic with long doubles without a coprocessor, for constants in the program. Each function is
 ;	void far pascal f(long double far *a, long double far *b);	*a = *a op *b
 ; and works on unpacked copies of the numbers on the stack: struct UNPACKED, made by RTL_LDOUBLE_UNPACK.

@@ -63,7 +63,11 @@ OWN, CC = False, None
 def the_ide_itself():
     """from now on everything here is about the IDE's own files: 2.0's sources, compiled for 3.0 with 2.0's compiler"""
     global OWN, DEFINE, FOLDERS, SEGMENT, OPTIONS
-    the_ide(); OWN, DEFINE, FOLDERS = True, 'IDE %sDBC30', [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'rtl'), os.path.join(ROOT, 'bc20', 'xloader', 'src', 'loader'), os.environ.get('IDE_SOURCES') or os.path.join(ROOT, 'bc20', 'bc', 'src'), os.path.join(ROOT, 'bc30', 'bc', 'src')]       # the debugger's code for real mode was in 2.0's loader BCX.EXE; IDE_SOURCES: a copy, to try a change
+    the_ide(); OWN, DEFINE = True, 'IDE %sDBC30'
+    FOLDERS = [os.path.join(ROOT, *f.split('/')) for f in ('bc30/tlink/src',                   # the demangler, the heap library's client
+               'bc20/bcc/src/float', 'bc30/cpp/src/float', 'bc20/td/src/float', 'bc20/bcc/src/rtl',                   # the library
+               'bc20/xloader/src/loader')]                                                     # the debugger's code for real mode was in 2.0's loader BCX.EXE
+    FOLDERS += [os.environ.get('IDE_SOURCES') or os.path.join(ROOT, 'bc20', 'bc', 'src'), os.path.join(ROOT, 'bc30', 'bc', 'src')]      # IDE_SOURCES: a copy, to try a change
     SEGMENT, OPTIONS = r'^(?:; )?/\* in 3\.0: (\d+) at ([0-9A-Fa-f]+)', '-ml -2 -Y -O -Z -G -p'
     OLDER['BC20'] = ('BCC', '-ml -p -Y -O -Z -d -y')
 
@@ -199,21 +203,24 @@ def align(ours, theirs, a, b):
 
 
 class Check:
-    def __init__(self, path, program, options):
-        self.path, self.P = path, program; self.name = os.path.splitext(os.path.basename(path))[0]
+    def __init__(self, path, program, options, earlier=None):
+        self.path, self.P, self.earlier = path, program, earlier; self.name = os.path.splitext(os.path.basename(path))[0]
         text = open(path, encoding='latin1').read()
         m = re.search(SEGMENT, text, re.M)
         if not m: sys.exit(path + ': no line "segment: N at OFFSET", "in BCC: ..." or "in the IDE: ..."')
         self.seg, self.at = int(m[1]), int(m[2], 16); more = re.search(r'^(?:/\*|;) opts: (.*?) *(?:\*/|$)', text, re.M); assembler = path.upper().endswith('.ASM'); self.assembler = assembler and (not OWN or 'with tables in the code */' in text)      # the IDE's assembler files have changed since 2.0: compared as C is, but not those with tables
         if OWN: more = re.search(r'/\* opts in 3\.0: (.*?) *\*/', text) or (re.search(r'/\* opts: (.*?) *\*/', text) if assembler else None)
         elif PROGRAM.endswith('IDE' + os.sep + 'BC'): own = re.search(r'^(?:/\*|;) opts in the IDE: (.*?) *(?:\*/|$)', text, re.M); more = own or more
-        self.object, self.log = compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
+        if earlier: self.seg, self.at = int(earlier.next[1]), int(earlier.next[2], 16)            # the file's next code segment: /* next segment in the IDE: 163 at 052E */
+        self.next = None if earlier else re.search(SEGMENT.replace(') in', ') next segment in'), text, re.M) if ') in' in SEGMENT else None
+        self.object, self.log = (earlier.object, '') if earlier else compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
         self.names, self.problems, self.places = {}, [], {}
         if self.object: self.compare()
 
     def compare(self):
         o, P = fixups(self.object), self.P; self.o = o
-        cs = next((i for i, s in enumerate(o['segs']) if s and s[1].endswith('CODE')), None) or next(i for i, s in enumerate(o['segs']) if s and o['data'][i]); code = o['data'][cs]; self.code, self.cs = code, cs
+        codes = [i for i, s in enumerate(o['segs']) if s and s[1].endswith('CODE') and (not self.earlier or s[2])]
+        cs = (codes[1] if self.earlier else codes[0] if codes else None) or next(i for i, s in enumerate(o['segs']) if s and o['data'][i]); code = o['data'][cs]; self.code, self.cs = code, cs
         fx = {f['off']: f for f in o['fixups'] if f['seg'] == cs}; self.fx = fx; self.partner = {}
         plain = bytearray(code)                     # a near call of a name in another file has no address yet: not the beginning of a function
         for off in fx:
@@ -240,12 +247,15 @@ class Check:
             pairs.append((a, B[best] if best is not None else None)); j = best + 1 if best is not None else j
         self.functions, exact, self.end = [], True, self.at
         self.partner = {x[0]: y[0] for x, y in pairs if y}
+        if OWN: self.places['segment of SEGMENT ' + o['segs'][cs][0]] = str(self.seg)        # a word in the code of another file
         self.segments_in_data(cs)
         if self.seg == DGROUP and not len(code):       # only variables: the first segment that is not empty is the one in the line "segment:"
             pairs, i = [], next(i for i, s in enumerate(o['segs']) if s and s[2])
             self.learn('SEGMENT ' + o['segs'][i][0], place(self.seg, self.at)); self.end = self.at + o['segs'][i][2]
             for n, (s, x) in o['pubs'].items():
                 if s == i: self.learn(n, place(self.seg, self.at + x))
+        for off, f in fx.items() if self.assembler else []:             # the segments first: a function may use a variable whose segment only a later one loads
+            if f['loc'] == 2 and f['target'][0] == 0 and self.at + off in P.points[self.seg]: self.learn('segment of SEGMENT ' + o['segs'][f['target'][1]][0], str(P.points[self.seg][self.at + off][1][0]))
         for (a, b), t in pairs:
             n = label.get(a, 'static_%04X' % a)
             if t is None: self.functions.append((n, a, b, None, None, False)); exact = False; continue
@@ -424,13 +434,17 @@ def main():
     have = {}
     for d, _, fs in [x for folder in FOLDERS for x in os.walk(folder)]:
         for f in fs:
-            if f.upper().endswith(('.C', '.ASM')): have[os.path.splitext(f)[0].upper()] = os.path.join(d, f)
+            n, path = os.path.splitext(f)[0].upper(), os.path.join(d, f)
+            if f.upper().endswith(('.C', '.ASM')) and (n not in have or not OWN or re.search(SEGMENT, open(path, encoding='latin1').read(), re.M)): have[n] = path       # two programs can have a file of one name: the one with a place in the IDE
     if a.all: have = {n: f for n, f in have.items() if re.search(SEGMENT, open(f, encoding='latin1').read(), re.M)}       # not the files that only order the link
     names = sorted(have) if a.all else [os.path.splitext(os.path.basename(f))[0].upper() for f in a.files]
     for n in names:
         if n not in have: sys.exit('no source ' + n)
     P, bad, known = Program(), 0, symbols()
-    for c in ThreadPoolExecutor(a.j).map(lambda n: Check(have[n], P, a.opts), names):
+    def checks(n):
+        c = Check(have[n], P, a.opts)
+        return [c, Check(have[n], P, a.opts, c)] if c.next and c.object else [c]
+    for c in (c for l in ThreadPoolExecutor(a.j).map(checks, names) for c in l):
         if not c.object: print('%-9s does not compile\n%s' % (c.name, c.log)); bad += 1; continue
         if 'Warning' in c.log: print('\n'.join(l for l in c.log.split('\n') if 'Warning' in l))
         places = {n: w for n, w in c.places.items() if not re.match('segment of|SEGMENT|GROUP', n)}

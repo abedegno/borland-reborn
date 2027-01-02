@@ -13,6 +13,9 @@ extender: a small DOS program at the front loads it into protected mode.
 | Names and comments | Every routine and every variable has a name, and nearly every routine a comment. No name is made from an address |
 | Changes of size | **Possible.** Copies with bytes added in 26 places still work like Borland's (see [Changing the source](#changing-the-source)) |
 
+The same sources, with `IDE` defined, are the linker inside the IDE `BC.EXE` ([../bc/PLAN.md](../bc/PLAN.md)); only that one has `core/IDEHOST.ASM`
+and `asm/BOSSDATA.ASM`.
+
 Borland's own names are lost, so all names are ours, except those of the heap library's entries, which are in `DPMIMEM.DLL`.
 
 ## Building

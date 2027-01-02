@@ -1,5 +1,6 @@
 ; /* target: CODE_12_R12EXT */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 1BB6 */
 ;
 ; CODE_12:0006..0084, Borland run-time library (hand-written assembly).
 ; pascal (int64 far *src, long double far *dst): normalize, exponent 403Eh.

@@ -1,5 +1,6 @@
 ; /* target: CODE_11_R11P64 */
 ; /* opts: /ml */
+; /* in 3.0: 64 at 19D6 */
 ;
 ; CODE_11:012B..01D5, Borland run-time library (hand-written assembly).
 ; pascal (long double far *src, double far *dst): calls LDRNDDBL, rebias

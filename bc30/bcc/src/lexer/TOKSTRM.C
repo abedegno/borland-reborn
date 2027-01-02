@@ -1,5 +1,6 @@
 /* in BCC: 35 at 0139 */
 /* in the IDE: 163 at 037C */
+/* next segment in the IDE: 163 at 052E */
 /* opts: -B -zCPEEK_TEXT */
 /* TOKSTRM.C: tokens that are kept to be read again: the bodies of templates and of functions inside a class.
    A stream is a list of blocks. Each token is a byte with its kind and, for some kinds, what belongs to it:
