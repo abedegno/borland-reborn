@@ -212,7 +212,7 @@ class Check:
         if OWN: more = re.search(r'/\* opts in 3\.0: (.*?) *\*/', text) or (re.search(r'/\* opts: (.*?) *\*/', text) if assembler else None)
         elif PROGRAM.endswith('IDE' + os.sep + 'BC'): own = re.search(r'^(?:/\*|;) opts in the IDE: (.*?) *(?:\*/|$)', text, re.M); more = own or more
         if earlier: self.seg, self.at = int(earlier.next[1]), int(earlier.next[2], 16)            # the file's next code segment: /* next segment in the IDE: 163 at 052E */
-        self.next = None if earlier else re.search(SEGMENT.replace(') in', ') next segment in'), text, re.M) if ') in' in SEGMENT else None
+        self.next = None if earlier else re.search(SEGMENT.replace(r'/\* in 3', r'/\* next segment in 3').replace(') in', ') next segment in'), text, re.M) if OWN or ') in' in SEGMENT else None
         self.object, self.log = (earlier.object, '') if earlier else compile(path, options or ('' if assembler else OLDER[compiler(path)][1] if compiler(path) else OPTIONS) + (' ' + more[1] if more else ''))
         self.names, self.problems, self.places = {}, [], {}
         if self.object: self.compare()

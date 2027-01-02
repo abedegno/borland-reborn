@@ -85,6 +85,9 @@ extern int commandSet;				/* COMMANDS_ */
 #define COMMANDS_NATIVE		2		/* in the IDE for DOS the same as Alternate (inferred) */
 #endif
 extern char altLetters[];
+#ifdef BC30
+extern char ideKeys[], windowsKeys[];		/* for editorKeyOf() */
+#endif
 
 /* ---- KEYMAP.C */
 #ifdef BC30

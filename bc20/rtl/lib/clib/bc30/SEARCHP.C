@@ -67,7 +67,9 @@ static int pascal near TryPath(char *path, char *drive, char *dir, char *name, c
 	register char *p;
 	unsigned curdrive;
 	struct find_t ff;
+#ifndef IDE
 	int length;
+#endif
 
 	p = path;
 	if (*drive == 0)
@@ -80,11 +82,16 @@ static int pascal near TryPath(char *path, char *drive, char *dir, char *name, c
 		*p++ = '\\';
 		if (CurrentDir(curdrive, p) != 0)
 			return PATHNOTFOUND;
+#ifdef IDE		/* BC.EXE has the file before this was corrected: two \ in the root directory */
+		p += strlen(p);
+		*p++ = '\\';
+#else
 		length = strlen(p);
 		if (length != 0) {
 			p += length;
 			*p++ = '\\';
 		}
+#endif
 	}
 	p = CopyUpper(p, dir);
 	if (p[-1] != '\\' && p[-1] != '/')

@@ -1031,6 +1031,36 @@ seekFile	proc	far
 	ret	8
 seekFile	endp
 
+ifdef	BC30
+; void setFileTime(int file, unsigned date, unsigned time). Nothing calls this and the next one (names inferred)
+	public	setFileTime, getFileTime
+setFileTime	proc	far
+	push	bp
+	mov	bp, sp
+	push	cx
+	mov	cx, [bp+6]
+	mov	dx, [bp+8]
+	mov	bx, [bp+0ah]
+	mov	ax, 5701h
+	call	far ptr DOS_CALL
+	pop	cx
+	pop	bp
+	ret	6
+setFileTime	endp
+
+; unsigned getFileTime(int file): the time, without the date
+getFileTime	proc	far
+	push	bp
+	mov	bp, sp
+	mov	bx, [bp+6]
+	mov	ax, 5700h
+	call	far ptr DOS_CALL
+	mov	ax, cx
+	pop	bp
+	ret	2
+getFileTime	endp
+endif
+
 DOSFILE_TEXT	ends
 ; Behind the code: TASM then writes the fixups of the calls after the others, and the .EXE has its relocations in that order
 	extrn	DOS_CALL:far			; DOSVIDEO.ASM: INT 21h

@@ -93,3 +93,9 @@ int readConfiguration(void)
 	useStartupOptions();
 	return 1;
 }
+
+/* The overlay manager's question for the stub of the caller's segment. 0: the caller is resident. 3.0 has no overlays of that kind. */
+int far OVR_SEGMENT_TO_STUB(void)
+{
+	return 0;
+}

@@ -92,3 +92,56 @@ void far setRightButton(int meaning)
 		if (p->key == RIGHT_DOWN || p->key == RIGHT_TWICE) p->meaning = meaning;
 	while ((++p)->key);
 }
+
+#ifdef BC30
+/* ---- keys for the editor of 3.0: a key of Windows with bits for Shift, Ctrl and Alt */
+#define EDITOR_KEY	0x36B0
+#define WITH_SHIFT	0x80
+#define WITH_CTRL	0x100
+#define WITH_ALT	0x200
+/* the shifts, as the BIOS has them */
+#define SHIFT_KEYS	3
+#define CTRL_KEY	4
+#define ALT_KEY		8
+
+#define IDE_KEY		0xFF	/* the character of a key that MOUSEINT.ASM made: the other byte is a number from 1 */
+#define GREY_KEY	0xE0	/* the character of the arrows and so on of a big keyboard */
+
+/* what stands for KEY in the editor's tables (KEYLISTS.INC), or 0; SHIFTS is the state of the shift keys */
+int far editorKeyOf(int key, int shifts)
+{
+	int code = 0;
+	int scan = (unsigned char)((unsigned)key >> 8);
+	int character = (unsigned char)key;
+	int shift = SHIFT_KEYS & shifts;
+	int ctrl = CTRL_KEY & shifts;
+	int alt = ALT_KEY & shifts;
+
+	if (character == IDE_KEY) {
+		scan = ideKeys[scan - 1];
+		code = windowsKeys[scan];
+	} else if (!character || alt || shift && ctrl)
+		code = windowsKeys[scan];
+	else switch (scan) {
+		case 0x0E:		/* Backspace, Tab and the grey *, - and + */
+		case 0x0F:
+		case 0x37:
+		case 0x4A:
+		case 0x4E:
+			code = windowsKeys[scan];
+			break;
+		case 0x47: case 0x48: case 0x49:	/* the number keys */
+		case 0x4B: case 0x4C: case 0x4D:
+		case 0x4F: case 0x50: case 0x51:
+		case 0x52: case 0x53:
+			if (!(SHIFT_KEYS & shifts) && character && character != GREY_KEY) return character;
+			code = windowsKeys[scan];
+			break;
+		default:
+			return character;
+	}
+	if (code)
+		return code + (SHIFT_KEYS & shifts ? WITH_SHIFT : 0) + (CTRL_KEY & shifts ? WITH_CTRL : 0) + (ALT_KEY & shifts ? WITH_ALT : 0) + EDITOR_KEY;
+	return 0;
+}
+#endif

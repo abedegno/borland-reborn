@@ -2,9 +2,9 @@
 /* HARD.C: harderr(), hardresume() and hardretn(), the older names of _harderr() and so on */
 #include <dos.h>
 
-void __harderr(int (*handler)());
+void __harderr(int (_cdecl *handler)());
 
-void harderr(int (*handler)())
+void harderr(int (_cdecl *handler)())
 {
     __harderr(handler);
 }

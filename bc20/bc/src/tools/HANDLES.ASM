@@ -3,7 +3,7 @@
 ; /* place: _BSS DS:9FF8 */
 ; /* place: _OVRDATA_ seg112:0000 */
 ; /* opts: /mu */
-; /* in 3.0: 62 at 021C */
+; /* in 3.0: 62 at 020C */
 ; HANDLES.ASM: memory by handle. A handle is a number from FIRST_HANDLE up. It stands for a word in the handle table,
 ; and that word is what the heap (bcc/src/heap) wants for a block: the segment while the block is in
 ; memory, a small number while it is swapped out. Handle = FIRST_HANDLE + offset of the word / 2.
@@ -102,6 +102,23 @@ PUSH_WORD	macro
 	push	handleTable
 	push	ax
 	endm
+
+ifdef	BC30
+; int isPresent(unsigned selector): not 0 when the segment is in memory: the bit of its descriptor for that
+PRESENT_BIT	equ	8000h
+	public	isPresent
+	.286p
+isPresent	proc	far
+	push	bp
+	mov	bp, sp
+	xor	ax, ax
+	lar	ax, [bp+6]
+	and	ax, PRESENT_BIT
+	pop	bp
+	ret	2
+isPresent	endp
+	.8086
+endif
 
 ; void initHandles(void (far *outOfHandles)(void)): makes the table and the chain
 initHandles	proc	far

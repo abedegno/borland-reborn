@@ -19,7 +19,7 @@ each function with the sources that this repository has.
 source is right: constants, addresses and data are not compared. Exactly the same instructions come from the
 compiler's source as it is for 156,447 bytes, and from 2.0's IDE as it is for 82,037.
 
-The survey compared C sources only. Segments 65, 66, 67, 70 and 74, which it lists without a source, are 2.0's assembler: the editor's engine, the
+This was the state before the work. The survey compared C sources only. Segments 65, 66, 67, 70 and 74, which it lists without a source, are 2.0's assembler: the editor's engine, the
 screen library and the memory handles. Of 37,275 bytes in them, 28,910 are in functions that are at least 0.75 like 2.0's. Still without a source are
 segments 8 (5 KB, next to 2.0's `RUNDEBUG`), 69 (9.7 KB), 48 (2.8 KB) and parts of 1 and 34.
 
@@ -71,18 +71,11 @@ They are the sources of 2.0 in [`../../bc20/bc/src`](../../bc20/bc/src/), which 
 `#ifdef BC30`. `cd ../bcc; ../../.venv/bin/python ../cpp/tools/match.py --own --all` compares them with `BC.EXE` 3.0; `--own --dis FUNCTION FILE` shows a
 difference. A source has its place in a line `in 3.0: segment at offset`, and `cc in 3.0: BC30` or `opts in 3.0:` where they are not the usual ones.
 
-**2,229 of 2,230 functions are equal, and 191 of 194 files as a whole**, with the heap library's client, the arithmetic and the demangler below. What is
-open there:
+**All 2,281 functions are equal, and 201 of 203 files as a whole**, with the heap library's client, the arithmetic and the demangler below. In
+`PICKCOLR` and `VIDEO` the code is equal, and their variables lie in another order or segment. That belongs to the data step.
 
-- `HARDERR`: two functions have the same bytes, and the comparison cannot tell which is which.
-- `PICKCOLR`, `VIDEO`: the code is equal, and their variables lie in another order or segment. That belongs to the data step.
-
-With the compiler part and the linker, 98.8% of the code of `BC.EXE` has a source. Each file was compared by itself; nothing is linked yet. Without one
-are still:
-
-- segment 68 (4 KB, `TLIB`'s command line);
-- about 6 KB of run-time functions in segment 1;
-- small pieces: 5, 12, 16:029F, 35:0854, 46, 62:020B, 74, 75.
+With the compiler part, the linker and the run-time library, **all of the code of `BC.EXE` has a source**: 884,903 of 884,980 bytes, and the other 77 are
+zeros between files. `tools/coverage.py` counts this from the output of `match.py`. Each file was compared by itself; nothing is linked yet.
 
 What is different in 3.0 and was found so far:
 
@@ -96,7 +89,9 @@ What is different in 3.0 and was found so far:
 - The debugger's half that runs in real mode is 2.0's loader `BCX.EXE` (`bc20/xloader/src/loader`), now in segments 8 and 63. It asks the IDE through an
   address that DPMI function 303h gives (`RUNDEBUG.ASM`).
 - The evaluator knows variables in registers of optimized code, nested types and members of virtual bases.
-- The librarian (`TLIB`) is inside the IDE: [`src/library`](src/library/).
+- The librarian (`TLIB`) is inside the IDE: [`src/library`](src/library/). `LIBCMD.C` still reads a command line, which the project manager writes for
+  it. Its memory manager (`LIBMEM.C`) is new.
+- There is no overlay manager any more. `OVRHEAP.ASM` has its functions, and they ask the DOS extender's heap.
 
 `bc20/bc` has to stay equal: `tools/idetest.py` there (2 minutes), and `make trial-tc101` for Turbo C++ 1.01.
 
@@ -113,10 +108,18 @@ It is `TLINK.EXE` 5.0's, from the same sources in [`../tlink/src`](../tlink/src/
   gives a segment that the DOS extender holds to the heap library.
 - The rest of 64 is the arithmetic for `long double`: the files of `CPP.EXE` and, for decimal digits, the debugger's `LDTOTEXT.C`.
 
+## The run-time library
+
+Segment 1 begins with the start-up code (`src/main/C0.ASM`) and DOS's file functions (`DOSFILE.ASM`). Behind them, from 0863 to 1D56, stand 48 modules of
+3.0's C library, from the sources in [`../../bc20/rtl/lib`](../../bc20/rtl/lib/). Borland compiled them again with pascal functions; only those with `...`
+and a few others are cdecl. `.venv/bin/python bc30/bc/tools/librarycheck.py`, from the top of the repository, does the same with changed copies of the
+headers, and compares every byte of code and data. All modules are equal. `SEARCHP.C` is a version before the one in the library: in the root directory it
+makes a path with two backslashes (`ifdef IDE`).
+
 ## Steps
 
 1. The compiler part: done. `BCC.EXE` and `CPP.EXE` stay identical.
-2. The IDE's own files: done, but for the three files above.
-3. The linker inside it: done. The librarian's command line (segment 68) is open.
-4. The segments without a source, the data, the menus and dialogs, and the library.
+2. The IDE's own files: done.
+3. The linker, the librarian and the run-time library inside it: done.
+4. The data, the menus and dialogs, and the order of the variables.
 5. The link, a first run, and a pass over names and comments.

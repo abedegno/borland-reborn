@@ -1,5 +1,6 @@
 ; /* in 3.0: 64 at 01A9, with tables in the code */
 ; /* opts in 3.0: /ml */
+; /* next segment in 3.0: 64 at 0E02 */
 ; YOMCLNT.ASM: the program's side of YOM, Borland's heap library. The heap itself is in DPMIMEM.DLL (DOSMEM.DLL in
 ; real mode); a program calls it through the entries below, which YOM_LOAD_LIBRARY points at the library's functions.
 ; BCC, CPP and the IDE have the same module. The services of BOSS, the DOS extender, are INT 2Fh, AX = 0FB42h, BX = the

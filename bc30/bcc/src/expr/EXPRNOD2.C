@@ -164,12 +164,13 @@ int far pascal IS_NEVER_NULL(EXPR pointer)
 
 int far pascal IS_NULL_POINTER(EXPR node)
 {
-again:
-    if (node->op == EOP_CONST)
-        return node->left.number == 0;
-    if (node->op == EOP_CAST && (KIND_FLAGS[node->kind] & KF_POINTER)) {
-        node = node->left.expr;
-        goto again;
+    while (1) {
+        if (node->op == EOP_CONST)
+            return node->left.number == 0;
+        if (node->op == EOP_CAST && (KIND_FLAGS[node->kind] & KF_POINTER)) {
+            node = node->left.expr;
+            continue;
+        }
+        return 0;
     }
-    return 0;
 }

@@ -1,4 +1,7 @@
 /* target: CODE_5_R5ALLOC */
+/* in 3.0: 35 at 0854 */
+/* cc in 3.0: BC20 */
+/* opts in 3.0: -mm -p -O -Z */
 /* opts: -mm -G -O -Z -p -B */
 /* opts101ide: -mm -p -Y -O -Z -y -d */
 /* Role: run-time library: MALLOC allocates a word-rounded block from the malloc pool and
@@ -12,6 +15,10 @@
    There is no matching free here. */
 #include <dos.h>
 #ifdef IDE
+#ifdef BC30
+#define MALLOC			allocFixed		/* the compiler's MALLOC is another one now, and nothing calls this (name inferred) */
+#define HEAP_SPACE_BELOW_LIMIT	HEAPAVAIL
+#endif
 /* The IDE has no malloc pool.  Each block is one of the memory manager's handles, 0F000h and
    up, and MALLOC gives a pointer to it; the handle itself is lost, so nothing frees the block.
    ROOM_IN_WORD and ROOM_LEFT are only in the IDE's version. */

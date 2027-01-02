@@ -108,29 +108,41 @@ struct ext {				/* one module's part of the extended dictionary */
 	byte ismain;			/* the module has the program's start address */
 };
 
-/* ---- the command line and the memory: segment 68 of BC.EXE, whose source is not written yet (names inferred) */
-extern word pagesize;			/* the library's page size (/P, or the input library's) */
-extern int pageshift;			/* log2 of pagesize */
-extern byte edict;			/* /E: 1 build the extended dictionary, 2 also seen debug records; 0 when not possible */
+/* ---- LIBVARS.C */
+extern char echoon;
+extern char makeListing;
+extern byte new_library;		/* there is no library yet */
+extern char casesens;			/* /C */
 extern int in_file;			/* the library being read, 0 for a new one */
 extern int outfile;			/* the library being written, 0 when nothing changes */
 extern farText listname;		/* the listing file, or NULL */
 extern char zeroflag;			/* /0: strip debugging records */
+extern byte edict;			/* /E: 1 build the extended dictionary, 2 also seen debug records; 0 when not possible */
 extern int pageset;			/* /P was given */
 extern struct cmd far *commandlist;
 extern struct table far *publics_table;	/* every public and module name in the library */
+extern char failed[20];			/* for SET_JUMP: where libraryMessage() goes after an error */
 
+extern word pagesize;			/* the library's page size (/P, or the input library's) */
+extern int pageshift;			/* log2 of pagesize */
+
+/* ---- LIBIO.C */
 extern byte readByte(int file);
 extern word readWord(int file);
 extern void writeString(farText text, int file);
 extern void writeByte(char c, int file);
 extern void writeWord(word w, int file);
+extern void addext(farText name, farText extension);
+extern farText basename(farText name, farText extension);
 extern farText sameText(farText text);	/* does nothing */
 extern void cdecl libraryMessage(int level, int number, ...);		/* the texts are in BC.EXE's messages (numbers below) */
 #define WARNING		0
 #define ERROR		1		/* stops the librarian */
 #define DOS_ERROR	2		/* so, too */
 
+/* ---- LIBMEM.C: the memory */
+extern void startMemory(void);
+extern void endMemory(void);		/* gives all of it back */
 extern void far *getMemory(unsigned size, char kind);
 #define AS_IT_IS	0
 #define ZEROED		1
@@ -139,7 +151,13 @@ extern void far *growMemory(void far *block, unsigned size);
 extern void freeMemory(void far *block);
 
 /* the messages, in the words of TLIB */
+#define LM_PATH_TOO_LONG	0
 #define LM_NO_MEMORY		1
+#define LM_ADD_AND_EXTRACT	2	/* '+*' and '*+' are not allowed */
+#define LM_UNEXPECTED_CHAR	3
+#define LM_NOT_OPENED		4
+#define LM_NO_OUTPUT		6	/* could not open the new library */
+#define LM_NOT_RENAMED		7
 #define LM_COULD_NOT_WRITE	8
 #define LM_DEVICE_FULL		9
 #define LM_BAD_RECORD_TYPE	0x0A
@@ -157,6 +175,7 @@ extern void freeMemory(void far *block);
 #define LM_ALREADY_THERE	0x17
 #define LM_NOT_THERE		0x18
 #define LM_USE_E		0x19	/* use /e with TLINK */
+#define LM_RESULTS_ARE_IN	0x1A	/* the temporary file, when the old library could not be renamed */
 #define LM_NO_EXTENDED		0x1B	/* extended dictionary not created */
 #define LM_NOT_CREATED		0x1C	/* the .OBJ file */
 #define LM_BAD_BEGINNING	0x1D	/* added file does not begin correctly */
@@ -196,6 +215,9 @@ extern farText STRING_APPEND(farText to, farText from);
 extern int STRING_COMPARE(farText a, farText b);
 extern int STRING_COMPARE_NOCASE(farText a, farText b);
 extern int COMPARELETTERS(farText a, farText b, int n);
+extern farText STRING_APPEND_N(farText to, farText from, unsigned most);
+extern farText FINDCHARACTER(farText text, int c);
+extern int RTL_TOUPPER(int c);
 extern void RTL_STRNCPY(farText to, farText from, unsigned count);
 extern farText RTL_STRRCHR(farText text, char c);
 extern void upperCaseFar(farText text);
@@ -212,6 +234,16 @@ extern int RTL_ERRNO;
 extern int SET_JUMP(void far *frame);
 extern void LONG_JUMP(void far *frame, int value);
 extern int DELETE_FILE(farText name);
+extern int RTL_RENAME(farText from, farText to);		/* not 0: it failed */
+extern int renameFile(farText to, farText from);		/* so, too */
+extern int FNSPLIT(farText path, farText drive, farText dir, farText name, farText extension);
+#define NO_HANDLE	0xFFFF
+extern unsigned allocHandle(unsigned size);
+extern void freeHandle(unsigned handle);
+extern void far *handleAddress(unsigned handle);
+extern void far *fixHandle(unsigned handle);	/* the address stays until unfixHandle() */
+extern void unfixHandle(unsigned handle);
+extern void far putMessage(farText arguments, unsigned number, farText function, unsigned line, unsigned column);
 extern int IDE_OPEN(unsigned far *segment, unsigned offset, int mode);
 extern int IDE_READ(int handle, unsigned far *segment, unsigned offset, unsigned count);
 extern int IDE_WRITE(int handle, unsigned far *segment, unsigned offset, unsigned count);

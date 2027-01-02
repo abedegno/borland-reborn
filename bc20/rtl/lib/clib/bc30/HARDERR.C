@@ -3,11 +3,11 @@
 #include <dos.h>
 #include <_intr.h>
 
-void __harderr(int (*handler)());
+void __harderr(int (_cdecl *handler)());
 
 static unsigned savedSp;        /* where int24 has pushed the registers */
-static int (*nearHandler)(int errval, int ax, int bp, int si);  /* harderr()'s kind */
-static void (far *farHandler)(unsigned deverr, unsigned errval, unsigned far *devhdr);  /* _harderr()'s */
+static int (_cdecl *nearHandler)(int errval, int ax, int bp, int si);  /* harderr()'s kind */
+static void (far _cdecl *farHandler)(unsigned deverr, unsigned errval, unsigned far *devhdr);  /* _harderr()'s */
 static int useFar;              /* which of the two is set */
 
 /* The interrupt: calls the C handler. The result of harderr()'s kind goes back to DOS in AX.
@@ -21,7 +21,7 @@ static void interrupt int24(unsigned bp, unsigned di, unsigned si, unsigned ds, 
 }
 
 /* installs a handler for harderr() */
-void __harderr(int (*handler)())
+void __harderr(int (_cdecl *handler)())
 {
     nearHandler = handler;
     useFar = 0;
@@ -29,7 +29,7 @@ void __harderr(int (*handler)())
 }
 
 /* installs handler */
-void _harderr(void (far *handler)(unsigned deverr, unsigned errval, unsigned far *devhdr))
+void _harderr(void (far _cdecl *handler)(unsigned deverr, unsigned errval, unsigned far *devhdr))
 {
     farHandler = handler;
     useFar = 1;

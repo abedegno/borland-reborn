@@ -1,32 +1,10 @@
 /* target: seg076 */
 /* compiler: TC201 */
 /* opts: -mm -p -O -Z */
-/* in 3.0: 1 at 1C05 */
 /* HARDERR.C: the critical errors of DOS, interrupt 24h, for a handler in C.  The run-time library's harderr(), hardresume() and
-   hardretn() (rtl/lib/clib/HARDERR.C) as pascal functions. */
+   hardretn() (rtl/lib/clib/HARDERR.C) as pascal functions.  The IDE of 3.0 has the library's own functions. */
 #include "VECTORS.H"
 
-#ifdef BC30
-/* the library's own functions do it, and need not be changed */
-extern void far cdecl harderr(errorHandler newHandler);
-extern void far cdecl hardresume(int action);
-extern void far cdecl hardretn(int error);
-
-void setErrorHandler(errorHandler newHandler)
-{
-	harderr(newHandler);
-}
-
-void answerDos(int action)
-{
-	hardresume(action);
-}
-
-void failDosCall(int unused)
-{
-	hardretn(unused);
-}
-#else
 #define GET_VERIFY	0x54			/* a DOS function */
 extern int DOS_CALL_AH(int function, unsigned dx, unsigned al);
 
@@ -92,4 +70,3 @@ void failDosCall(int unused)
 	asm pop	es
 	asm iret
 }
-#endif

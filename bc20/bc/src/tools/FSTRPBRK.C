@@ -1,8 +1,7 @@
 /* target: seg085 */
 /* compiler: TC201 */
 /* opts: -mm -p -O -Z */
-/* in 3.0: 1 at 1AD2 */
-/* FSTRPBRK.C: the run-time library's _fstrpbrk() as a pascal function */
+/* FSTRPBRK.C: the run-time library's _fstrpbrk() as a pascal function; the IDE of 3.0 has the library's strpbrk() */
 #include "FILENAME.H"
 
 /* the first character of TEXT that is one of CHARACTERS; 0 if there is none */
