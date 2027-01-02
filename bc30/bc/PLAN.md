@@ -42,7 +42,7 @@ So the IDE was still compiled by the compiler before, as [`MAKE`](../make/) was.
 **The code of the compiler part is done.** `cd ../cpp; ../../.venv/bin/python tools/match.py --ide --all` compares it: all 1,544 functions in 112
 files are equal, C and assembler, and together they are the whole 465,708 bytes of segments 72, 73 and 124 to 176. Nearly all are the sources that build
 `BCC.EXE` and `CPP.EXE`; only three small files are the IDE's own, in `src`. `symbols.tsv` has the names found so far. Nothing of `BC.EXE` has been linked
-yet, and data is only checked for a file as a whole.
+yet.
 
 What the comparison showed:
 
@@ -71,8 +71,8 @@ They are the sources of 2.0 in [`../../bc20/bc/src`](../../bc20/bc/src/), which 
 `#ifdef BC30`. `cd ../bcc; ../../.venv/bin/python ../cpp/tools/match.py --own --all` compares them with `BC.EXE` 3.0; `--own --dis FUNCTION FILE` shows a
 difference. A source has its place in a line `in 3.0: segment at offset`, and `cc in 3.0: BC30` or `opts in 3.0:` where they are not the usual ones.
 
-**All 2,281 functions are equal, and 201 of 203 files as a whole**, with the heap library's client, the arithmetic and the demangler below. In
-`PICKCOLR` and `VIDEO` the code is equal, and their variables lie in another order or segment. That belongs to the data step.
+**All 2,281 functions are equal, and so are all 202 files with code**, with the heap library's client, the arithmetic and the demangler below. In
+`PICKCOLR` and `VIDEO` the order of the variables gave the names `tempColours` and `vectors`: 2.0's compiler sorts by a hash of the name.
 
 With the compiler part, the linker and the run-time library, **all of the code of `BC.EXE` has a source**: 884,903 of 884,980 bytes, and the other 77 are
 zeros between files. `tools/coverage.py` counts this from the output of `match.py`. Each file was compared by itself; nothing is linked yet.
@@ -115,6 +115,21 @@ Segment 1 begins with the start-up code (`src/main/C0.ASM`) and DOS's file funct
 and a few others are cdecl. `.venv/bin/python bc30/bc/tools/librarycheck.py`, from the top of the repository, does the same with changed copies of the
 headers, and compares every byte of code and data. All modules are equal. `SEARCHP.C` is a version before the one in the library: in the root directory it
 makes a path with two backslashes (`ifdef IDE`).
+
+## The data
+
+`tools/datacheck.py` compiles each file that has nothing but data and compares it with its segment: every byte, every pointer and where it leads, and
+the address of every name. `-u` adds the new names to `symbols.tsv`. 51 files are equal, 111,865 bytes.
+
+- Dialogs, menus and texts have a far segment each (79 to 100, 107, 116). Those that 2.0 has, too, are one source with `#ifdef BC30`; the others are
+  in `src/dialogs`, `src/windows` and `src/texts`.
+- `SETTINGS.C` has what 2.0 keeps in `SETTINGS.C`, `LINKOPTS.C` and `OPTVALUE.C`. `PROJOPTS.C` is the list of the options in the project file.
+- There are two tables of editor keys, `CUAKEYS.ASM` and `ALTKEYS.ASM`, and three help files.
+- The compiler's tables and global variables are the files of `BCC.EXE`. Only `GLOBALS.C` has another order in the IDE, and `TOKENS.C` one byte more.
+- Not used by any code: options 321, 428 and 429, the status line text `searchStatus`, and the messages in `LOADTEXT.C`. The names of
+  such things are ours.
+
+Still without a source: segments 103 (messages of the librarian), 104 (messages of the compiler), 114 and 120 (only zeros), a part of 123 and 187.
 
 ## Steps
 

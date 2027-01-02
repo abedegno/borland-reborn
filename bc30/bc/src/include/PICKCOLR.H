@@ -25,6 +25,10 @@ extern caption far itemColourTitle;	/* the sample stands below it */
 extern ownControl far foregroundPalette;	/* data: a listPane. Its window.count is the number of colours / 8 */
 extern ownControl far backgroundPalette;
 
+/* the shape of a palette: no frame of its own, and ROWS times 8 colours */
+#define PALETTE_SHAPE(column, row, width, height, rows) \
+	{ dialogColours, 0, -1, rows, width, height, { column, row, 0, 0 }, WF_LIST, 1, 1, WRITE_CUT, 0 }
+
 /* ---- their functions */
 extern void showColourGroup(void far *list, int line, int event);
 extern void showColourItem(void far *list, int line, int event);

@@ -1,3 +1,4 @@
+/* in the IDE: 76 at 791E */
 /* segment: 19 at 1EA8 */
 /* in BCC: 8 at 3470 */
 /* PROMOTE.C: the kinds that become another one in an expression */

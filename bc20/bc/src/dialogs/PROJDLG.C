@@ -1,5 +1,7 @@
 /* target: ovr171 */
 /* opts: -mm -p -Y -O -Z -d -y -zRPROJDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 92 at 0000 */
+/* opts in 3.0: -mm -zRPROJDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* PROJDLG.C: dialogs of the project window */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -35,7 +37,11 @@ dialog includesDialog = { NUMBERED_SHAPE(includesWindowTitle, 18, 59, 15),
 	&includesView, 6, includesControls };
 
 /* ---- Project|Local options */
+#ifdef BC30
+static char localOptionsWindowTitle[] = " Local Options ";
+#else
 static char localOptionsWindowTitle[] = " Override Options ";
+#endif
 static char projectItemText[] = "Project Item: ";
 static char commandLineOptionsText[] = "~Command Line Options                      ";
 static char outputPathText[] = "Output ~Path                               ";
@@ -59,7 +65,7 @@ inputField outputPathField = { { 3, 7, 40, HC_OUTPUT_PATH, hintOutputPath },
 	0, 0, 0, checkOutput, 0, &outputPathTitle };
 #endif
 static caption projectFileTranslatorsTitle = { 1, 0, 0, projectFileTranslatorsText };
-listBox projectFileTranslatorsList = { { { dialogColours, 0, -1, 7, 40, 7, 3, 9, 0, 0, WF_LIST, 7, 7, WRITE_CUT, 0 },
+listBox projectFileTranslatorsList = { { { dialogColours, 0, -1, 7, 40, 7, { 3, 9, 0, 0 }, WF_LIST, 7, 7, WRITE_CUT, 0 },
 	  HC_PROJECT_FILE_TRANSLATORS_LIST, hintProjectFileTranslatorsList,
 	  drawProjectTranslators, &projectFileTranslatorsTitle, 0, 0, 1, 1, 1 } };
 static checkBox localOptionsBoxes[] = {

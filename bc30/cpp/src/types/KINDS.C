@@ -1,3 +1,4 @@
+/* in the IDE: 76 at 2B26 */
 /* segment: 19 at 201C */
 /* in BCC: 8 at 376C */
 /* KINDS.C: sizes and limits by kind of type, TK_... */

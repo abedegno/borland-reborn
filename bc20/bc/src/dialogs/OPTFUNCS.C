@@ -16,10 +16,12 @@
 #include "DLGFUNCS.H"
 #include "DLGVARS.H"
 
+#ifndef BC30
 extern unsigned char OPTION_ERROR_LIMIT;
 extern unsigned char OPTION_WARNING_LIMIT;
-extern unsigned char NAME_LIMIT;
+extern signed char NAME_LIMIT;
 extern unsigned FAR_DATA_THRESHOLD;
+#endif
 
 #ifndef BC30				/* in 3.0 the menu leads to the dialogs of warnings */
 #define NOT_SAVED	(-1)
@@ -92,10 +94,6 @@ int doneWarnings(int answer)
 }
 
 /* ---- Optimizations: variables of the compiler, its switches -O... */
-extern char OPTIMIZE_SPEED, OPTIMIZE_JUMPS, REMOVE_DEAD_STORES, LOCAL_SUBEXPRESSIONS, GLOBAL_REGISTERS, GLOBAL_SUBEXPRESSIONS,
-	COMPACT_LOOPS, MOVE_INVARIANTS, INDUCTION_VARIABLES, ASSUME_NO_ALIASES, PROPAGATE_COPIES, INLINE_INTRINSICS, SUPPRESS_RELOADS,
-	STANDARD_FRAME, REGISTER_VARIABLES;
-
 /* the choice of the radio buttons becomes the compiler's two variables */
 int doneOptimizations(register int answer)
 {
@@ -173,7 +171,7 @@ int doneMessages(register int answer)
 int acceptNameLengthValue(void far *field, int key, int event)
 {
 	if (!(event & CD_END)) return key;
-	if (checkByteInField(&NAME_LIMIT, identifierText, 1, 32)) return key;
+	if (checkByteInField((unsigned char *)&NAME_LIMIT, identifierText, 1, 32)) return key;
 	return 0;
 }
 

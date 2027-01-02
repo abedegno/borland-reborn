@@ -1,5 +1,7 @@
 /* target: ovr142 */
 /* opts: -mm -p -Y -O -Z -d -y -zRFILEDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 87 at 0000 */
+/* opts in 3.0: -mm -zRFILEDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* FILEDLG.C: dialogs that ask for a file or a directory */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -9,7 +11,11 @@
 #include "FILENAME.H"
 
 /* ---- File|Open */
+#ifdef BC30
+static char pathText[80] = " ";
+#else
 static char pathText[PATH_SIZE] = " ";
+#endif
 caption pathTitle = { 1, 16, 47, pathText };
 
 static char filenameExtText[] = " FILENAME.EXT ";
@@ -61,7 +67,11 @@ static control openFileControls[] = {
 	{ CK_TEXT9, &fileTimeTitle }
 };
 
+#ifdef BC30
+static char openFileWindowTitle[] = " Open a File ";
+#else
 static char openFileWindowTitle[] = " Load a File ";
+#endif
 dialog openFileDialog = { DIALOG_SHAPE(openFileWindowTitle, 47, 17),
 	&openFileOpen, 12, openFileControls };
 
@@ -118,7 +128,11 @@ dialog saveAsDialog = { DIALOG_SHAPE(saveAsWindowTitle, 47, 17),
 	&findSourceOk, 11, saveAsControls };
 
 /* ---- Project|Open project */
+#ifdef BC30
+static char loadProjectFileText[] = "~Open Project File              ";
+#else
 static char loadProjectFileText[] = "~Load Project File              ";
+#endif
 static caption loadProjectFileTitle = { 3, 2, 0, loadProjectFileText };
 static inputField loadProjectFileField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
 	0, 0, 0, checkFile, IF_CAPITALS, &loadProjectFileTitle };
@@ -136,7 +150,11 @@ static control openProjectControls[] = {
 	{ CK_TEXT9, &fileTimeTitle }
 };
 
+#ifdef BC30
+static char openProjectWindowTitle[] = " Open Project File ";
+#else
 static char openProjectWindowTitle[] = " Load Project File ";
+#endif
 dialog openProjectDialog = { DIALOG_SHAPE(openProjectWindowTitle, 47, 17),
 	&findSourceOk, 11, openProjectControls };
 
@@ -187,7 +205,11 @@ dialog writeBlockDialog = { DIALOG_SHAPE(writeBlockWindowTitle, 47, 17),
 	&findSourceOk, 11, writeBlockControls };
 
 /* ---- a name for a NONAME file that is saved */
+#ifdef BC30
+static char saveEditorFileAsText[] = "~Save File As                   ";
+#else
 static char saveEditorFileAsText[] = "~Save Editor File As            ";
+#endif
 static caption saveEditorFileAsTitle = { 3, 2, 0, saveEditorFileAsText };
 static inputField saveEditorFileAsField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
 	0, 0, 0, checkFile, IF_CAPITALS, &saveEditorFileAsTitle };
@@ -205,7 +227,11 @@ static control saveFileControls[] = {
 	{ CK_TEXT9, &fileTimeTitle }
 };
 
+#ifdef BC30
+static char saveFileWindowTitle[] = " Save File As ";
+#else
 static char saveFileWindowTitle[] = " Save Editor File ";
+#endif
 dialog saveFileDialog = { DIALOG_SHAPE(saveFileWindowTitle, 47, 17),
 	&findSourceOk, 11, saveFileControls };
 
@@ -223,8 +249,16 @@ listBox directoryTreeList = { { LIST_SHAPE(3, 5, 25, 9, WF_LIST), HC_DIRECTORY_T
 static char chdirText[] = " ~Chdir  ";
 static char revertText[] = " ~Revert ";
 button changeDirOk = { { 31, 5, 0, HC_CHANGE_DIR_OK, hintOk }, okText, pressedOkForChdir };
+#ifdef BC30
+button changeDirChdir = { { 31, 8, 0, HC_CHDIR, hintChdir }, chdirText, pressedChdirButton };
+#else
 button changeDirChdir = { { 31, 8, 0, HC_CHANGE_DIR_OK, hintChdir }, chdirText, pressedChdirButton };
+#endif
+#ifdef BC30
+static button changeDirRevert = { { 31, 11, 0, HC_REVERT, hintRevert }, revertText, revertPressed };
+#else
 static button changeDirRevert = { { 31, 11, 0, HC_CANCEL, hintRevert }, revertText, revertPressed };
+#endif
 static button changeDirHelp = { { 31, 14, 0, HC_CHANGE_DIR_HELP, hintDialogHelp }, helpText, pressHelp };
 static control changeDirControls[] = {
 	{ CK_INPUT, &directoryNameField },
@@ -278,6 +312,10 @@ static control addItemControls[] = {
 	{ CK_TEXT9, &fileSizeTitle }
 };
 
+#ifdef BC30
+static char addItemWindowTitle[] = " Add to Project List ";
+#else
 static char addItemWindowTitle[] = " Add Item to Project List ";
+#endif
 dialog addItemDialog = { DIALOG_SHAPE(addItemWindowTitle, 47, 17),
 	&addItemAdd, 12, addItemControls, leaveAddItem };

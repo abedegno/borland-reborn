@@ -1,5 +1,7 @@
 /* target: ovr156 */
 /* opts: -mm -p -Y -O -Z -d -y -zRFINDDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 91 at 0000 */
+/* opts in 3.0: -mm -zRFINDDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* FINDDLG.C: dialogs of the Search menu */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -93,7 +95,11 @@ static control findControls[] = {
 	{ CK_BUTTON, &findHelp }
 };
 
+#ifdef BC30
+static char findWindowTitle[] = " Find Text ";
+#else
 static char findWindowTitle[] = " Find ";
+#endif
 dialog findDialog = { DIALOG_SHAPE(findWindowTitle, 53, 14),
 	&findOk, 8, findControls };
 
@@ -170,12 +176,20 @@ static control replaceControls[] = {
 	{ CK_BUTTON, &replaceHelp }
 };
 
+#ifdef BC30
+static char replaceWindowTitle[] = " Replace Text ";
+#else
 static char replaceWindowTitle[] = " Replace ";
+#endif
 dialog replaceDialog = { DIALOG_SHAPE(replaceWindowTitle, 53, 17),
 	&replaceOk, 10, replaceControls };
 
 /* ---- Search|Locate function */
+#ifdef BC30
+static char functionNameText[] = "~Function Name               ";
+#else
 static char functionNameText[] = "~Function name               ";
+#endif
 static caption functionNameTitle = { 3, 2, 0, functionNameText };
 inputField functionNameField = { { 3, 3, 28, HC_FUNCTION_NAME, hintFunctionName },
 	0, 0, 3, 0, IF_WORD, &functionNameTitle };

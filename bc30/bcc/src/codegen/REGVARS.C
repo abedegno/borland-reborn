@@ -7,9 +7,7 @@
 #include "RTL.H"
 #include "OPTIONS.H"
 
-#ifndef IDE
 unsigned THIS_VARIABLE;
-#endif
 
 /* REGALLOC.C: where the variables and the rows begin in REGISTER_DATA; see CANDIDATE_COUNT */
 extern struct Variable near * near *CANDIDATES;

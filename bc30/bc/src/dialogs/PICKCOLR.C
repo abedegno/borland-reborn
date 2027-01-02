@@ -27,8 +27,8 @@ static char foreground = 1, background = 1;	/* of the colour under the bar */
 static int itemNames[MOST_ITEMS] = { -1 };	/* of the lines in the right list; in colourNames */
 static int itemCount = 0;
 
-/* match: the compiler places these by a hash of their names, and finalColour (not lastColour) comes out in 3.0's place */
-static unsigned char far *colourCopy;		/* the copy in changeColours() */
+/* match: the compiler places these by a hash of their names; tempColours and finalColour (not lastColour) come out in 3.0's places */
+static unsigned char far *tempColours;		/* the copy in changeColours() */
 static int firstColour, finalColour;		/* of the group */
 static int itemColours[MOST_ITEMS];		/* numbers of the colours in the right list */
 
@@ -42,7 +42,7 @@ static void near showSample(void)
 	char text[20];
 
 	number = itemColours[itemLine - 1];
-	colour = colourCopy[number];
+	colour = tempColours[number];
 	STRING_COPY(text, OVR_ENSURE_IMAGE_LOADED(sampleText));
 	title = farAddress(&itemColourTitle);
 	column = title->column;
@@ -188,11 +188,11 @@ int changeColours(void)
 	unsigned char copy[256];
 	register int size;
 
-	colourCopy = copy;
+	tempColours = copy;
 	size = FP_OFF(colourTables[1]) - FP_OFF(colourTables[0]);
-	RTL_MEMMOVE(colourCopy, farAddress(menuBarColours), size);
+	RTL_MEMMOVE(tempColours, farAddress(menuBarColours), size);
 	if (showColourDialog() == ANSWER_OK) {
-		RTL_MEMMOVE(farAddress(menuBarColours), colourCopy, size);
+		RTL_MEMMOVE(farAddress(menuBarColours), tempColours, size);
 		switch (ideScreen.colours) {
 			case NO_COLOURS: RTL_MEMMOVE(farAddress(colourTables[FOR_MONOCHROME]), menuBarColours, size); break;
 			case ALL_COLOURS: RTL_MEMMOVE(farAddress(colourTables[FOR_COLOUR]), menuBarColours, size); break;
@@ -224,7 +224,7 @@ static void near takeColour(void)
 	int page;
 
 	number = itemColours[itemLine - 1];
-	colourCopy[number] = (background << 4) + foreground;
+	tempColours[number] = (background << 4) + foreground;
 	page = usePage(OF(RECORD(dialog, theDialog)->record, page));
 	showSample();
 	usePage(page);

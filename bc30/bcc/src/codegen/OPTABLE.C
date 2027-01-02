@@ -1,3 +1,4 @@
+/* in the IDE: 76 at 2BBA */
 /* in BCC: 8 at 3E5C */
 /* opts: -d */
 /* OPTABLE.C: the tables of the code generator: what each operation is and how its instruction looks, and which operation belongs to

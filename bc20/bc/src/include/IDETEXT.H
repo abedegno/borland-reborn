@@ -22,7 +22,11 @@ extern char yesNoKeys[];
 extern char retryKeys[];
 extern char blankText[];		/* one space */
 
+#ifdef BC30
+extern char turboCHelpFile[], objectWindowsHelpFile[], turboVisionHelpFile[];	/* "TCHELP.TCH", "OWLHELP.TCH", "TVCHELP.TCH" */
+#else
 extern char helpFileName[];		/* "TCHELP.TCH" */
+#endif
 extern char comspecName[];		/* "COMSPEC", the variable with the name of COMMAND.COM */
 
 /* endings of file names */

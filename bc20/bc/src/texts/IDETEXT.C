@@ -1,9 +1,16 @@
 /* target: seg015 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 76 at 0A1C */
 /* IDETEXT.C: the texts that more than one file of the IDE uses, or that must be in memory when no overlay can be read. A file
    without code */
 #include "IDETEXT.H"
 
+#ifdef BC30
+#include "HELPFILE.H"
+
+char *helpFileNames[HELP_FILES] = { turboCHelpFile, objectWindowsHelpFile, turboVisionHelpFile };
+
+#endif
 /* the buttons of dialogs */
 char cancelText[] = " Cancel ";
 char helpText[] = "  Help  ";
@@ -17,7 +24,9 @@ char dashText[] = "-";
 /* the project window */
 char projectHeading[] = " File name     Location                              Lines    Code    Data";
 char projectTitleStart[9 + 15] = "Project: ";
+#ifndef BC30
 char notKnown[] = " n/a";
+#endif
 
 /* the keys that answer a question, as capitals */
 char escapeKey[1] = { 27 };		/* match: only one byte, and yet used as a text: the 0 of emptyText ends it. The two must stay together */
@@ -26,24 +35,48 @@ char yesNoKeys[] = "YN\x1b";
 char retryKeys[] = "RA\x1b";
 char blankText[] = " ";
 
+#ifdef BC30
+char turboCHelpFile[] = "TCHELP.TCH";			/* helpFileNames[] has these */
+char objectWindowsHelpFile[] = "OWLHELP.TCH";
+char turboVisionHelpFile[] = "TVCHELP.TCH";
+#else
 char helpFileName[] = "TCHELP.TCH";
+#endif
 char backupExtension[] = ".BAK";
+#ifndef BC30
 char comspecName[] = "COMSPEC";
+#endif
 char mapExtension[] = ".MAP";
 char objectExtension[] = ".OBJ";
 char cppExtension[] = ".CPP";
 #ifdef TC101
 char exeExtension[] = ".EXE";
 #else
+#ifndef BC30
 char assemblerExtension[] = ".ASM";
+#endif
 char exeExtension[] = ".EXE";
 char libraryExtension[] = ".LIB";
 char dllExtension[] = ".DLL";
 char definitionExtension[] = ".DEF";
 char resourceExtension[] = ".RC";
 char compiledResourceExtension[] = ".RES";
+#ifdef BC30
+char assemblerExtension[] = ".ASM";
+#endif
 #endif
 char helpFileMark[] = "TURBO C HELP FILE.";
+#ifdef BC30
+
+/* as below */
+char helpWordLetters[3] = { '.', '.', '#' };
+char wordLetters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+
+char startupLetters[] = "SSMCLH";
+char startupName[] = "C0";
+char notKnown[] = " n/a";
+char comspecName[] = "COMSPEC";
+#endif
 
 char notEnoughMemory[] = "Not enough memory";
 #ifdef TC101
@@ -78,10 +111,12 @@ char internalError[] = "Sorry, unrecoverable internal error";
 char exitError[] = "exit error = ";
 char windowError[] = ", winerror = ";
 
+#ifndef BC30
 /* the letters of a word: in the editor, and for the help, which also has words as #include.  match: the help's text begins 3 bytes before the
    editor's and ends with it, so the two must stay together */
 char helpWordLetters[3] = { '.', '.', '#' };
 char wordLetters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+#endif
 
 /* the window of a compile or a link */
 char kilobytes[] = "K          ";
@@ -118,11 +153,20 @@ char endedBeforeLink[] = "  Break on Link   :";
 char endedByBreak[] = "  Ctrl-Break      :";
 char linkingTitle[] = " Linking ";
 #ifndef TC101
+#ifdef BC30
+char buildingTitle[] = " Building ";
+#endif
 char bindingTitle[] = " Binding ";
 char implibTitle[] = " Implibing ";
 #endif
 char exeFileTitle[] = "EXE file :";
+#ifdef BC30
+char libraryFileTitle[] = "Library  :";
+#endif
 char linkingFile[] = "Linking  :";
+#ifdef BC30
+char addingFile[] = "Adding   :";
+#endif
 char linkColumns[] = "Total    Link";
 char makingTitle[] = " Making ";
 char isUpToDate[] = "is up to date.";
@@ -133,12 +177,14 @@ char runningInfo[] = "Program running.";
 char terminatedInfo[] = "Program terminated.";
 char exitCodeInfo[] = "Program exit code:   ";
 
+#ifndef BC30
 /* the start-up code and the libraries of a program */
 char startupLetters[] = "SSMCLH";
 #ifdef TC101
 char libraryExtension[] = ".LIB";
 #endif
 char startupName[] = "C0";
+#endif
 
 /* the scroll bars and the corner of a window */
 char arrowUp[] = "\x1e";

@@ -18,7 +18,7 @@ struct section { int id; unsigned size; void far *data; };
 #define TRANSFER_ITEMS	10
 #define COLOUR_TABLES	11
 #ifdef BC30
-#define ALTERNATE_KEYS	12		/* as EDITOR_KEYS, for the command set Alternate */
+#define CUA_KEYS	12		/* the keys for the command set CUA; EDITOR_KEYS are Alternate's */
 #endif
 #define PROJECT_OPTIONS	50		/* struct option[] */
 #define PROJECT_DATE	51
@@ -38,6 +38,7 @@ struct section { int id; unsigned size; void far *data; };
 /* an option of IDE_OPTIONS and a section of the desktop whose data is a block, for its handle. Nothing else in the IDE uses them */
 #define SPARE_BLOCK	3008
 #define SPARE_SECTION	507
+extern int spareBlock, spareSection;		/* the handles */
 #endif
 
 extern struct section sections[];		/* for the configuration, and behind their ends for the project and for the desktop */

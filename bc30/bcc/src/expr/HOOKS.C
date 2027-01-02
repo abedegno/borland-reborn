@@ -1,3 +1,4 @@
+/* in the IDE: 76 at 5C68 */
 /* in BCC: 8 at 00C2 */
 /* HOOKS.C: what happens with a finished expression, and with an object whose value is needed: in C nothing. COMPILE_ONE_FILE takes
    one of the two records. */

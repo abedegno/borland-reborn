@@ -94,6 +94,11 @@ extern int fullMenusCommand(void);			/* Options: the menus are short, or have al
 extern int shortMenusCommand(void);
 #endif
 
+#ifdef BC30
+/* ---- ENVIROPT.C */
+extern int askLibrarianOptions(void);
+#endif
+
 /* ---- RUNTRANS.C */
 extern int commandRunTransfer(void);
 

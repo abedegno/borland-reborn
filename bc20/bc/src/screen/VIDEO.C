@@ -65,7 +65,7 @@ typedef union {
 
 extern unsigned ROOM_IN_WORD(void);
 #ifdef BC30
-#define MALLOC	newFixedBlock		/* 2.0 links the compiler's; 3.0 has the same function again next to KEYQUEUE.ASM */
+#define MALLOC	allocFixed			/* 2.0 links the compiler's; 3.0 has the same function again next to KEYQUEUE.ASM */
 #endif
 extern void far *MALLOC(unsigned size);
 extern unsigned stackBottom;
@@ -77,7 +77,7 @@ videoState originalScreen, userScreen, ideScreen;
 
 #ifdef BC30
 char far *timings;
-unsigned vectorSelector;			/* for 0000:0000 */
+unsigned vectors;			/* selector for 0000:0000 */
 #else
 char far * far *timings = (char far * far *)0x00000074L;
 #endif
@@ -108,7 +108,7 @@ void far findBiosAddresses(void)
 	char far * far *vector;
 	unsigned segment;
 
-	vector = (char far * far *)ADDRESS(vectorSelector = selectorOf(0, VECTORS_SIZE), TIMINGS_VECTOR);
+	vector = (char far * far *)ADDRESS(vectors = selectorOf(0, VECTORS_SIZE), TIMINGS_VECTOR);
 	segment = selectorOf(FP_SEG(*vector), TIMINGS_SIZE);
 	timings = ADDRESS(segment, FP_OFF(*vector));
 	biosData = ADDRESS(biosSegment, 0);

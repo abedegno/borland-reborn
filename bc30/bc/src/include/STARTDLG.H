@@ -1,6 +1,7 @@
 /* STARTDLG.H: the dialog Options|Environment|Startup (STARTDLG.C), which is new in 3.0 */
 #ifndef STARTDLG_H
 #define STARTDLG_H
+#include "DIALOG.H"
 
 /* what the configuration file keeps */
 extern int memoryForEms;		/* pages of 16 KB, or NO_LIMIT */
@@ -20,5 +21,7 @@ extern int checkExtendedMemory(void far *field, int key, int event);
 extern int checkEmsMemory(void far *field, int key, int event);
 extern int checkSwapDrive(void far *field, int key, int event);
 extern void useStartupOptions(void);
+
+extern dialog far startupDialog;	/* STRTDLG.C */
 
 #endif

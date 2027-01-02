@@ -1,5 +1,6 @@
 /* target: seg017 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 76 at 125A */
 /* SCRCOLRS.C: the colours that are in use. setColours() copies one of the tables of COLOURS.C to the whole of it, from menuBarColours to
    the end of dialogColours, so these must stay together and in this order. A file without code */
 #include "SCRCOLRS.H"

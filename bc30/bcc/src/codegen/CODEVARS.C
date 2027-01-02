@@ -1,3 +1,4 @@
+/* in the IDE: 76 at B1FA */
 /* in BCC: 8 at 8092 */
 /* CODEVARS.C: the variables of the code generator: the tables of a function, and what is known of it. The compiler puts the last one
    first. What the tables hold is in CODE.H.

@@ -1,5 +1,7 @@
 /* target: ovr138 */
 /* opts: -mm -p -Y -O -Z -d -y -zRCOLOURS_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 86 at 0000 */
+/* opts in 3.0: -mm -zRCOLOURS_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* COLOURS.C: the colours, as attributes of the video memory. A table is copied to the colours in use (SCRCOLRS.H) by the kind of screen (SETCOLRS.C). Section 11 of the
    configuration file has all three, and BCINST changes them. The rows are these; the names are from the menus of
    BCINST. A window has two titles and borders: the first while it is not active. Of two numbers with one name in a dialog, the second is

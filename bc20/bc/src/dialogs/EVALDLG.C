@@ -1,5 +1,7 @@
 /* target: ovr144 */
 /* opts: -mm -p -Y -O -Z -d -y -zREVALDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 88 at 0000 */
+/* opts in 3.0: -mm -zREVALDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* EVALDLG.C: dialogs of the debugger: evaluate, inspect, watch, call stack */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -105,7 +107,11 @@ dialog rangeDialog = { DIALOG_SHAPE(rangeWindowTitle, 32, 10),
 	&rangeOk, 5, rangeControls };
 
 /* ---- a watch expression; the program sets the title */
+#ifdef BC30
+static char watchExpressionText[] = "~Watch Expression                               ";
+#else
 static char watchExpressionText[] = "~Watch Expression                                ";
+#endif
 static caption watchExpressionTitle = { 3, 2, 0, watchExpressionText };
 inputField watchExpressionField = { { 3, 3, 47, HC_IN_WINDOW, hintNoText },
 	0, 80, 3, 0, IF_WORD, &watchExpressionTitle };

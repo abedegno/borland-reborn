@@ -1,3 +1,4 @@
+/* in the IDE: 76 at 3E6E */
 /* in BCC: 8 at 513A */
 /* OWNREGS.C: how many registers an operator needs for itself, see OWN_REGISTERS in FLOWBLK.C */
 #include "CODE.H"

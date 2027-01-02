@@ -65,6 +65,7 @@ extern int linkRunTime;				/* LIBRARY_ */
 extern char identifierText[4];                    /* 304 */
 extern char errorsText[5];                        /* 305 */
 extern char warningsText[5];                      /* 306 */
+#ifndef BC30
 extern char codeSegmentName[30];                  /* 308 */
 extern char codeGroupName[30];                    /* 309 */
 extern char codeClassName[30];                    /* 310 */
@@ -77,6 +78,7 @@ extern char bssClassName[30];                     /* 316 */
 extern char farSegmentName[30];                   /* 317 */
 extern char farGroupName[30];                     /* 318 */
 extern char farClassName[30];                     /* 319 */
+#endif
 extern char definesText[127];                     /* 307 */
 extern char tabSizeText[4];                       /* 412 */
 extern char includeDirectories[128];              /* 302 */
@@ -96,6 +98,84 @@ extern int inspectInherited;                      /* 210 */
 extern int inspectMethods;                        /* 211 */
 extern int inspectNumbers;                        /* 212 */
 extern int rightButtonDoes;                       /* 417 */
+#ifdef BC30
+/* the switches of the compiler have the names of 3.0's sources (bc30/cpp/src/include/OPTIONS.H) */
+extern unsigned char FIRST_OPTION;                /* 251 */
+extern char MEMORY_MODEL;                         /* 252 */
+extern unsigned char TARGET_CPU;                  /* 253 */
+extern unsigned char NEAR_HELPER_CALLS;           /* 254 */
+extern unsigned char OPTION_ALIGN;                /* 255 */
+extern unsigned char FLOAT_MODE;                  /* 256 */
+extern char FAST_FLOAT;                           /* 257 */
+extern unsigned char LANGUAGE;                    /* 259 */
+extern unsigned char UNSIGNED_CHAR;               /* 260 */
+extern char NESTED_COMMENTS;                      /* 261 */
+extern unsigned char MAX_ERRORS;                  /* 263 */
+extern unsigned char MAX_WARNINGS;                /* 264 */
+extern signed char NAME_LIMIT;                    /* 265 */
+extern unsigned char OPTION_NO_AUTODEPEND;        /* 268 */
+extern unsigned char OPTION_STACK_CHECK;          /* 269 */
+extern unsigned char OPTION_DEBUG;                /* 270 */
+extern unsigned char OPTION_LINE_NUMBERS;         /* 271 */
+extern char OPTIMIZE_SPEED;                       /* 272 */
+extern char OPTIMIZE_JUMPS;                       /* 273 */
+extern char REMOVE_DEAD_STORES;                   /* 4007 */
+extern char LOCAL_SUBEXPRESSIONS;                 /* 4002 */
+extern char GLOBAL_REGISTERS;                     /* 4003 */
+extern char GLOBAL_SUBEXPRESSIONS;                /* 4001 */
+extern char COMPACT_LOOPS;                        /* 4006 */
+extern char MOVE_INVARIANTS;                      /* 4004 */
+extern char INDUCTION_VARIABLES;                  /* 4005 */
+extern char ASSUME_NO_ALIASES;                    /* 4016 */
+extern char PROPAGATE_COPIES;                     /* 4017 */
+extern char INLINE_INTRINSICS;                    /* 4018 */
+extern char OPTION_THIS_IN_REGISTER;              /* 4019 */
+extern char SUPPRESS_RELOADS;                     /* 274 */
+extern unsigned char CALLING_CONVENTION;          /* 275 */
+extern unsigned char STANDARD_FRAME;              /* 276 */
+extern unsigned char REGISTER_VARIABLES;          /* 277 */
+extern unsigned char MERGE_STRINGS;               /* 278 */
+extern char HUGE_POINTER_CALLS;                   /* 280 */
+extern char ASSEMBLY_OUTPUT;                      /* 282 */
+extern char COMPILE_VIA_ASSEMBLY;                 /* 283 */
+extern unsigned char OPTION_UNDERSCORES;          /* 284 */
+extern unsigned char VTABLE_MODE;                 /* 286 */
+extern unsigned char ENUMS_ARE_INT;               /* 287 */
+extern unsigned char HEADER_MODE;                 /* 290 */
+extern unsigned char EXPAND_INLINES;              /* 288 */
+extern unsigned char FAR_VTABLES;                 /* 291 */
+extern unsigned char COMDEF_VARIABLES;            /* 292 */
+extern unsigned char AUTO_FAR_DATA;               /* 293 */
+extern unsigned FAR_DATA_THRESHOLD;               /* 294 */
+extern unsigned char MEMBER_POINTERS;             /* 4010 */
+extern unsigned char EXACT_MEMBER_POINTERS;       /* 4014 */
+extern unsigned char DEEP_VIRTUAL_BASES;          /* 4012 */
+extern unsigned char THIS_SIZED_BASES;            /* 4011 */
+extern unsigned char PASCAL_THIS_FIRST;           /* 4013 */
+extern unsigned char NO_HIDDEN_MEMBERS;           /* 4015 */
+extern unsigned char CLASS_ARGUMENTS_BY_ADDRESS;  /* 4021 */
+extern unsigned char VTABLE_POINTER_LAST;         /* 4022 */
+extern unsigned char TEMPLATE_MODE;               /* 4009 */
+extern unsigned char BROWSER_INFO;                /* 4020 */
+extern char warningsOn;                           /* 262 */
+/* the names of the segments, in the order of the switches -z */
+#define SEGMENT_NAMES		12
+extern char SEGMENT_NAME_BOXES[SEGMENT_NAMES][30];
+#define codeSegmentName		SEGMENT_NAME_BOXES[0]		/* 308 */
+#define codeGroupName		SEGMENT_NAME_BOXES[1]
+#define codeClassName		SEGMENT_NAME_BOXES[2]
+#define dataSegmentName		SEGMENT_NAME_BOXES[3]
+#define dataGroupName		SEGMENT_NAME_BOXES[4]
+#define dataClassName		SEGMENT_NAME_BOXES[5]
+#define bssSegmentName		SEGMENT_NAME_BOXES[6]
+#define bssGroupName		SEGMENT_NAME_BOXES[7]
+#define bssClassName		SEGMENT_NAME_BOXES[8]
+#define farSegmentName		SEGMENT_NAME_BOXES[9]
+#define farGroupName		SEGMENT_NAME_BOXES[10]
+#define farClassName		SEGMENT_NAME_BOXES[11]	/* 319 */
+extern int compressDebugInfo;                     /* 240 */
+extern int extendedDictionary;                    /* 3032: of a library */
+#else
 extern signed char OPTION_MEMORY_MODEL;         /* 252 */
 extern unsigned char OPTION_TARGET_CPU;           /* 253 */
 extern unsigned char BCC_PACK_FLAG;               /* 255 */
@@ -124,6 +204,7 @@ extern unsigned char OPTION_EXPAND_INLINES;       /* 288 */
 extern unsigned char OPTION_FLAG;                 /* 291 */
 extern signed char OPTION_COMDEFS;              /* 292 */
 extern unsigned char OPTION_AUTO_FAR_DATA;        /* 293 */
+#endif
 #ifdef TC101
 extern unsigned char OPTION_OVERLAY_CODE;
 extern unsigned char OPTION_DS_NOT_SS;

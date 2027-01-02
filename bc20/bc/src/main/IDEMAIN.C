@@ -68,7 +68,9 @@ extern char ASSEMBLY_OUTPUT;
 #define FAILED		(-1)
 
 /* the options as the compiler wants them */
+#ifndef BC30
 extern signed char NAME_LIMIT;
+#endif
 extern unsigned char OPTION_OVERLAY_CODE, OPTION_WINDOWS_MODE, OPTION_FLAGS;
 extern char far *OPTION_OUTPUT_DIR;
 extern char far *OPTION_OBJECT_NAME;

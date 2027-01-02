@@ -1,3 +1,4 @@
+/* in the IDE: 76 at BADC */
 /* segment: 19 at 244C */
 /* in BCC: 8 at 60CE */
 /* PARSVARS.C: variables of the parser. The compiler puts the last one first; unused_... are those of parts that only BCC has. */

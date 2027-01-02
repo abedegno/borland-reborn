@@ -1,5 +1,7 @@
 /* target: ovr137 */
 /* opts: -mm -p -Y -O -Z -d -y -zRBREAKDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 85 at 0000 */
+/* opts in 3.0: -mm -zRBREAKDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* BREAKDLG.C: dialogs of Debug|Breakpoints */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

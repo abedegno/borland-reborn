@@ -1,0 +1,51 @@
+/* in 3.0: 83 at 0000 */
+/* opts in 3.0: -mm -zRSOURCDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* SOURCDLG.C: the dialog of Options|Compiler|Source */
+#include "NAMES30.H"
+#include "DIALOG.H"
+#include "HELPNUMS.H"
+#include "HINTS.H"
+#include "DIALOGS.H"
+#include "DLGFUNCS.H"
+#include "OPTIONS.H"
+
+/* ---- Options|Compiler|Source */
+static char sourceOptionsText[] = "Source Options        ";
+static char nestedCommentsText[] = "~Nested comments  ";
+static char keywordsText[] = "Keywords                   ";
+static char borlandCppText[] = "~Borland C++           ";
+static char ansiText[] = "~ANSI                  ";
+static char unixVText[] = "~UNIX V                ";
+static char kernighanAndRitchieText[] = "Kernighan and ~Ritchie ";
+static char identifierLengthText[] = "~Identifier Length";
+static caption sourceOptionsTitle = { 32, 2, 0, sourceOptionsText };
+static checkBox sourceBoxes[] = {
+	{ { 32, 3, 0, HC_NESTED_COMMENTS, hintNestedComments }, nestedCommentsText,
+	  &COMMENT_NESTED, 1, 1, 0, 0, 0, 0, 0 }
+};
+static checkGroup sourceChecks = { 0, 1, sourceBoxes, &sourceOptionsTitle };
+static caption keywordsTitle = { 3, 2, 0, keywordsText };
+static choice keywordsChoices[] = {
+	{ { 3, 3, 0, HC_KEYWORDS, hintBorlandCpp }, borlandCppText, 0 },
+	{ { 3, 4, 0, HC_KEYWORDS, hintAnsi }, ansiText, 1 },
+	{ { 3, 5, 0, HC_KEYWORDS, hintUnixV }, unixVText, 2 },
+	{ { 3, 6, 0, HC_KEYWORDS, hintKernighanAndRitchie }, kernighanAndRitchieText, 3 }
+};
+static radioGroup keywordsGroup = { &LANGUAGE, 1, 4, keywordsChoices, &keywordsTitle };
+static caption identifierLengthTitle = { 32, 5, 0, identifierLengthText };
+static inputField identifierLengthField = { { 49, 5, 5, HC_IDENTIFIER_LENGTH, hintIdentifierLength },
+	identifierText, 4, 0, acceptNameLengthValue, 0, &identifierLengthTitle };
+static button sourceOk = { { 21, 8, 0, HC_OK, hintOk }, okText, pressedOk };
+static button sourceCancel = { { 33, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
+static button sourceHelp = { { 45, 8, 0, HC_SOURCE_HELP, hintDialogHelp }, helpText, pressHelp };
+static control sourceControls[] = {
+	{ CK_RADIO, &keywordsGroup },
+	{ CK_CHECKS, &sourceChecks },
+	{ CK_INPUT, &identifierLengthField },
+	{ CK_BUTTON, &sourceOk },
+	{ CK_BUTTON, &sourceCancel },
+	{ CK_BUTTON, &sourceHelp }
+};
+static char sourceWindowTitle[] = " Source Options ";
+dialog sourceDialog = { DIALOG_SHAPE(sourceWindowTitle, 55, 9),
+	&sourceOk, 6, sourceControls };

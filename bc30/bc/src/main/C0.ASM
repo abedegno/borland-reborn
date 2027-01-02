@@ -29,6 +29,7 @@ EXT_FIRST_PARAGRAPH dw	0
 real_text	db	10, 13, 'BC: Real Mode', 10, 13, '$'
 protected_text	db	10, 13, 'BC: Protected Mode', 10, 13, '$'
 stack_top	dw	0		; only set here
+		dd	stack_top	; nobody uses it
 _DATA		ends
 _BSS		segment	word public 'BSS'
 BSS_START	label	byte

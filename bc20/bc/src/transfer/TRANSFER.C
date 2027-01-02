@@ -1,5 +1,7 @@
 /* target: ovr188 */
 /* opts: -mm -p -Y -O -Z -d -y -zRTRANSFER_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 99 at 0000 */
+/* opts in 3.0: -mm -zRTRANSFER_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* TRANSFER.C: the programs of the system menu, as the IDE comes; Options|Transfer changes them */
 #include "TRANSFER.H"
 

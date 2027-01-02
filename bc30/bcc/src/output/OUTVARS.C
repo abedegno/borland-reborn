@@ -1,3 +1,4 @@
+/* in the IDE: 76 at B452 */
 /* in BCC: 8 at 82EA */
 /* OUTVARS.C: the variables of the output: the functions that write it, as code or as text (OBJSEGS.C and ASMDATA.C set them), the tables
    with what is to be written, and the state of it. The compiler puts the last one first. It goes by the

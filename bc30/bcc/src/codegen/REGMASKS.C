@@ -1,3 +1,4 @@
+/* in the IDE: 76 at 3FFE */
 /* in BCC: 8 at 52D4 */
 /* REGMASKS.C: registers that can do something special, as masks */
 #include "CODE.H"

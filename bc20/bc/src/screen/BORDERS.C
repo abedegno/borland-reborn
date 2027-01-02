@@ -1,5 +1,6 @@
 /* target: seg016 */
 /* opts: -mm -p -Y -O -Z -d -y */
+/* in 3.0: 76 at 1184 */
 /* BORDERS.C: the characters of the kinds of borders. A kind is the place in this table; the numbers of the menus' frames are in MENUS.C, those of
    the windows in WINDOW.C. A file without code */
 #include "SCREEN.H"

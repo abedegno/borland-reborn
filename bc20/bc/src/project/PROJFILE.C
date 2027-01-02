@@ -553,7 +553,7 @@ next:
 				goto next;
 			case EDITOR_KEYS:
 #ifdef BC30
-			case ALTERNATE_KEYS:
+			case CUA_KEYS:
 #endif
 			case TRANSFER_ITEMS:
 			case COLOUR_TABLES:
@@ -783,7 +783,7 @@ static int near writeSections(struct section *section)
 			break;
 		case EDITOR_KEYS:
 #ifdef BC30
-		case ALTERNATE_KEYS:
+		case CUA_KEYS:
 #endif
 		case TRANSFER_ITEMS:
 		case PROJECT_DATE:

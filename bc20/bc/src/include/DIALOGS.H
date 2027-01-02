@@ -20,6 +20,9 @@ extern dialog far moreCodeDialog;
 extern dialog far shortCodeGenDialog;
 #endif
 extern dialog far cppDialog;
+#ifdef BC30
+extern dialog far advancedCppDialog;
+#endif
 
 /* ---- EXITDLG.C */
 extern char far dosStandardText[];
@@ -39,6 +42,11 @@ extern char far overlaidDosExeText[];
 extern char far windowsExeText[];
 extern char far windowsDllText[];
 extern dialog far linkerDialog;
+#ifdef BC30
+extern dialog far librariesDialog;
+extern dialog far librarianDialog;
+extern dialog far helpFileDialog;
+#endif
 extern dialog far debuggerDialog;
 extern dialog far namesDialog;
 extern dialog far directoriesDialog;

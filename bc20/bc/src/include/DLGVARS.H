@@ -8,6 +8,9 @@
 extern unsigned libraryPageSize;
 extern int libraryPageShift;
 extern char far pageSizeText[];
+extern int saveOpenWindows;		/* the desktop file has the windows that are open, */
+extern int saveClosedWindows;		/* and the list of those that were closed */
+extern int editOverwriteBlocks;
 #endif
 extern char versionText[];
 extern char resultLine[256];

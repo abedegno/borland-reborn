@@ -15,8 +15,12 @@ typedef struct {
 #define ST_ALTERNATE	2
 #define ST_CUA		4
 #ifdef BC30
+#define ITEM(text, key)		{ text, key, ST_ALWAYS }
+#define ALTERNATE_ITEM(text, key)	{ text, key, ST_ALTERNATE }	/* the key does something else with the command set CUA */
 #define EMPTY_ITEM		{ 0, SK_NONE, ST_ALWAYS }	/* the end, or a place that the program fills in */
 #else
+#define ITEM(text, key)		{ text, key }
+#define ALTERNATE_ITEM(text, key)	{ text, key }
 #define EMPTY_ITEM		{ 0, SK_NONE }
 #endif
 
@@ -72,6 +76,7 @@ extern statusItem far nextMessageStatus[];
 extern statusItem far messageStatus[];
 #ifdef BC30
 extern statusItem far noSourceStatus[];		/* Help and Menu only: the message has no place in a source */
+extern statusItem far searchStatus[];		/* not used */
 #endif
 extern statusItem far debugStatus[];
 extern statusItem far helpStatus[];

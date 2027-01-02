@@ -1,5 +1,7 @@
 /* target: ovr180 */
 /* opts: -mm -p -Y -O -Z -d -y -zRTEXTS_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* in 3.0: 98 at 0000 */
+/* opts in 3.0: -mm -zRTEXTS_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* TEXTS.C: questions, errors and titles of windows, for the whole IDE; and the names of the transfer macros.
    With const a text stands behind the tables, among the texts that they point to, and -d merges it with those: that is how the names "LIB"
    and "" of the first table are the ends of texts above it. */
@@ -201,6 +203,9 @@ macroName transferMacros[] = {
 	{ "MEM(", M_MEM },
 	{ "CAP", M_CAP },
 	{ "RC", M_RC },
+#ifdef BC30
+	{ "TLIB", M_TLIB },
+#endif
 	{ "INC", M_INC },
 	{ "LIB", M_LIB },
 	{ "DEF", M_DEF },
