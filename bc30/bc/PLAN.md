@@ -119,7 +119,8 @@ makes a path with two backslashes (`ifdef IDE`).
 ## The data
 
 `tools/datacheck.py` compiles each file that has nothing but data and compares it with its segment: every byte, every pointer and where it leads, and
-the address of every name. `-u` adds the new names to `symbols.tsv`. 51 files are equal, 111,865 bytes.
+the address of every name. `-u` adds the new names to `symbols.tsv`. 54 files are equal, 145,405 bytes. The files with code have their
+variables compared by `match.py`.
 
 - Dialogs, menus and texts have a far segment each (79 to 100, 107, 116). Those that 2.0 has, too, are one source with `#ifdef BC30`; the others are
   in `src/dialogs`, `src/windows` and `src/texts`.
@@ -129,12 +130,18 @@ the address of every name. `-u` adds the new names to `symbols.tsv`. 51 files ar
 - Not used by any code: options 321, 428 and 429, the status line text `searchStatus`, and the messages in `LOADTEXT.C`. The names of
   such things are ours.
 
-Still without a source: segments 103 (messages of the librarian), 104 (messages of the compiler), 114 and 120 (only zeros), a part of 123 and 187.
+- The messages of the compiler are `BCC.EXE`'s list (`MESSAGES.INC`). In the IDE eleven numbers that `BCC` does not use have messages,
+  ten of them for the debugger's expressions, and four of `BCC`'s are not there. The librarian's are in `LIBMSGS.ASM`.
+- Two segments of zeros, 120 and 187, have no reference from anywhere. `ZEROS.ASM` has them; whose they were is not known.
+- Some zeros between files of `DGROUP` are only there because the next one begins at a paragraph.
+
+The linker's texts and tables are compared by `tools/linkercheck.py`. What is not compared yet is where the variables of the stack and of the
+unused end of `_BSS` lie: the link will show it.
 
 ## Steps
 
 1. The compiler part: done. `BCC.EXE` and `CPP.EXE` stay identical.
 2. The IDE's own files: done.
 3. The linker, the librarian and the run-time library inside it: done.
-4. The data, the menus and dialogs, and the order of the variables.
+4. The data, the menus and dialogs, and the order of the variables: done.
 5. The link, a first run, and a pass over names and comments.

@@ -160,17 +160,17 @@ static char librariesText[] = "Libraries             ";
 static char graphicsLibraryText[] = "~Graphics library ";
 static char turboVisionText[] = "Turbo ~Vision     ";
 static char objectWindowsLibraryText[] = "ObjectWindows Library ";
-static char librariesNoneText[] = "N~one             ";
-static char librariesStaticText[] = "S~tatic           ";
-static char librariesDynamicText[] = "D~ynamic          ";
+static char objectWindowsNoneText[] = "N~one             ";
+static char objectWindowsStaticText[] = "S~tatic           ";
+static char objectWindowsDynamicText[] = "D~ynamic          ";
 static char containerClassLibraryText[] = "Container Class Library    ";
 static char noneText[] = "~None                  ";
 static char staticText[] = "~Static                ";
 static char dynamicText[] = "~Dynamic               ";
 static char standardRunTimeLibrariesText[] = "Standard Run-time Libraries ";
-static char librariesNoneText2[] = "Non~e                  ";
-static char librariesStaticText2[] = "Stat~ic                ";
-static char librariesDynamicText2[] = "Dyn~amic               ";
+static char runTimeNoneText[] = "Non~e                  ";
+static char runTimeStaticText[] = "Stat~ic                ";
+static char runTimeDynamicText[] = "Dyn~amic               ";
 static checkBox librariesBoxes[] = {
 	{ { 3, 3, 0, HC_GRAPHICS_LIBRARY, hintGraphicsLibrary }, graphicsLibraryText,
 	  &linkGraphics, 2, 1, 0, 1, 1, 1, 1 },
@@ -188,16 +188,16 @@ static choice containerClassLibraryChoices[] = {
 static radioGroup containerClassLibraryGroup = { &linkClassLibrary, 2, 3, containerClassLibraryChoices, &containerClassLibraryTitle };
 static caption objectWindowsLibraryTitle = { 3, 7, 0, objectWindowsLibraryText };
 static choice objectWindowsLibraryChoices[] = {
-	{ { 3, 8, 0, HC_LIBRARY_OBJECT_WINDOWS, hintObjectWindowsNone }, librariesNoneText, 0 },
-	{ { 3, 9, 0, HC_LIBRARY_OBJECT_WINDOWS, hintObjectWindowsStatic }, librariesStaticText, 1 },
-	{ { 3, 10, 0, HC_LIBRARY_OBJECT_WINDOWS, hintObjectWindowsDynamic }, librariesDynamicText, 2 }
+	{ { 3, 8, 0, HC_LIBRARY_OBJECT_WINDOWS, hintObjectWindowsNone }, objectWindowsNoneText, 0 },
+	{ { 3, 9, 0, HC_LIBRARY_OBJECT_WINDOWS, hintObjectWindowsStatic }, objectWindowsStaticText, 1 },
+	{ { 3, 10, 0, HC_LIBRARY_OBJECT_WINDOWS, hintObjectWindowsDynamic }, objectWindowsDynamicText, 2 }
 };
 static radioGroup objectWindowsLibraryGroup = { &linkObjectWindows, 2, 3, objectWindowsLibraryChoices, &objectWindowsLibraryTitle };
 static caption standardRunTimeLibrariesTitle = { 27, 7, 0, standardRunTimeLibrariesText };
 static choice standardRunTimeLibrariesChoices[] = {
-	{ { 27, 8, 0, HC_LIBRARY_RUN_TIME, hintRunTimeNone }, librariesNoneText2, 0 },
-	{ { 27, 9, 0, HC_LIBRARY_RUN_TIME, hintRunTimeStatic }, librariesStaticText2, 1 },
-	{ { 27, 10, 0, HC_LIBRARY_RUN_TIME, hintRunTimeDynamic }, librariesDynamicText2, 2 }
+	{ { 27, 8, 0, HC_LIBRARY_RUN_TIME, hintRunTimeNone }, runTimeNoneText, 0 },
+	{ { 27, 9, 0, HC_LIBRARY_RUN_TIME, hintRunTimeStatic }, runTimeStaticText, 1 },
+	{ { 27, 10, 0, HC_LIBRARY_RUN_TIME, hintRunTimeDynamic }, runTimeDynamicText, 2 }
 };
 static radioGroup standardRunTimeLibrariesGroup = { &linkRunTime, 2, 3, standardRunTimeLibrariesChoices, &standardRunTimeLibrariesTitle };
 static button librariesOk = { { 21, 12, 0, HC_OK, hintOk }, okText, pressedOk };

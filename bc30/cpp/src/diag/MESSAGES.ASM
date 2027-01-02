@@ -1,5 +1,7 @@
 ; segment: 14 at 0000
 ; in BCC: 6 at 0000
+; in the IDE: 104 at 0000
+; only data
 ; opts: /ml
 ; MESSAGES.ASM: the texts of the messages, in a segment of their own. It begins with a table of their offsets, 0 for a number
 ; that is not used.

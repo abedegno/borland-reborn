@@ -11,7 +11,7 @@
 #include "OPTIONS.H"
 #include "PROJFILE.H"
 
-/* used before they are defined */
+/* the dialogs of two kinds of menus share these texts; the definitions are below */
 extern char createBackupFilesText[];
 extern char shortPreferencesTabSizeText[];
 

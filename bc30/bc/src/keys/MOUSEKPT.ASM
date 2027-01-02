@@ -9,9 +9,11 @@ MOUSE_DRIVER	equ	33h
 SAVE_STATE	equ	16h
 RESTORE_STATE	equ	17h
 
-LOW_DATA	segment	word public 'LOW'
-	extrn	MOUSESTATEBUFFER: byte
-LOW_DATA	ends
+; DOS and the mouse driver can reach it in real mode: it is in the segment of the critical errors and of the debugger
+MOUSE_DATA	segment	word public 'FAR_DATA'
+	public	MOUSESTATEBUFFER
+MOUSESTATEBUFFER db	300h dup (0)
+MOUSE_DATA	ends
 
 CODE	segment	word public 'CODE'
 	assume	cs: CODE

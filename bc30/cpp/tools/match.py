@@ -438,7 +438,7 @@ def main():
             if f.upper().endswith(('.C', '.ASM')) and (n not in have or not OWN or re.search(SEGMENT, open(path, encoding='latin1').read(), re.M)): have[n] = path       # two programs can have a file of one name: the one with a place in the IDE
     if a.all:                       # not the files that only order the link, and not those with only data: bc30/bc/tools/datacheck.py compares them
         texts = {n: open(f, encoding='latin1').read() for n, f in have.items()}
-        have = {n: f for n, f in have.items() for m in [re.search(SEGMENT, texts[n], re.M)] if m and '@OVYDATA' not in texts[n][:600] and not ('IDE' in PROGRAM and int(m[1]) == DGROUP)}
+        have = {n: f for n, f in have.items() for m in [re.search(SEGMENT, texts[n], re.M)] if m and not ('IDE' in PROGRAM and (int(m[1]) == DGROUP or '@OVYDATA' in texts[n][:600] or '; only data' in texts[n][:600]))}
     names = sorted(have) if a.all else [os.path.splitext(os.path.basename(f))[0].upper() for f in a.files]
     for n in names:
         if n not in have: sys.exit('no source ' + n)

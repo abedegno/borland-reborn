@@ -36,7 +36,7 @@ def check(path, P):
     obj, log = M.compile(path, options); places = {}; out = []; size = [0]
     if not obj: return seg, [l for l in log.split('\n') if 'rror' in l][:12], {}, 0
     o = M.fixups(obj); full = [i for i, b in (o['data'].items() if isinstance(o['data'], dict) else enumerate(o['data'])) if b and o['segs'][i][1] != 'BSS'] or [i for i, x in enumerate(o['segs']) if x and x[2] and x[1] == 'BSS']
-    where = [(seg, base)] + [(int(a), int(b, 16)) for a, b in re.findall(r'^/\* and in 3\.0: (\d+) at ([0-9A-Fa-f]+)', text, re.M)]      # far variables have segments of their own
+    where = [(seg, base)] + [(int(a), int(b, 16)) for a, b in re.findall(r'^(?:; )?/\* and in 3\.0: (\d+) at ([0-9A-Fa-f]+)', text, re.M)]      # far variables have segments of their own
     if len(full) != len(where): return seg, ['data in %d segments, and places for %d' % (len(full), len(where))], {}, 0
     at_of = dict(zip(full, where))
 
@@ -51,7 +51,7 @@ def check(path, P):
         for f in o['fixups']:
             if f['seg'] != me: continue
             k, (kind, i) = f['off'], f['target']; add = struct.unpack_from('<H', ours, k)[0] + f['disp']; n = o['ext'][i] if kind == 2 else None; width = 4 if f['loc'] == 3 else 2
-            if f['loc'] in (1, 5): s, x = DGROUP, struct.unpack_from('<H', theirs, k)[0]        # a near address in DGROUP has no relocation
+            if f['loc'] in (1, 5): s, x = sg if kind == 0 and i == me else DGROUP, struct.unpack_from('<H', theirs, k)[0]        # a near address in DGROUP has no relocation
             elif f['loc'] != 3: out.append('+%X: not an address' % k); continue
             else:
                 at.add(k)

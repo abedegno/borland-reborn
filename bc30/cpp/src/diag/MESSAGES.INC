@@ -1,5 +1,6 @@
 ; MESSAGES.INC: every message of the compiler by its number, which MSG.H and DIAG.C use. MESSAGES.ASM includes it twice: for the
-; table and for the texts. CPP has the compiler's whole list, though most of these never come from it.
+; table and for the texts. In the IDE some numbers belong to the debugger's expressions, or are not used. CPP has the compiler's
+; whole list, though most of these never come from it.
 
 ; fatal errors
 		message	000h, 'Noerror'
@@ -14,7 +15,11 @@
 		message	009h, 'Compiler table limit exceeded'
 
 ; errors
+ifdef	IDE
+		unused	00Ah
+else
 		message	00Ah, "Unable to open '%s'"
+endif
 		message	00Bh, '286/287 instructions not enabled'
 		message	00Ch, 'Cannot add or subtract relocatable symbols'
 		message	00Dh, 'Illegal to take address of bit field'
@@ -97,7 +102,11 @@
 		message	05Ah, 'Bit fields must contain at least one bit'
 		message	05Bh, 'Bit fields must be signed or unsigned int'
 		message	05Ch, 'Bit fields must have integral type'
+ifdef	IDE
+		message	05Dh, 'User break'
+else
 		unused	05Dh
+endif
 		message	05Eh, 'Function call missing )'
 		message	05Fh, "Class '%s' may not contain pure functions"
 		message	060h, "Compiler could not generate %s for class '%s'"
@@ -106,7 +115,11 @@
 		message	063h, 'Case outside of switch'
 		message	064h, 'Character constant must be one or two characters long'
 		message	065h, "Objects of type '%s' cannot be initialized with { }"
+ifdef	IDE
+		unused	066h
+else
 		message	066h, "Unable to execute command '%s'"
+endif
 		message	067h, 'Compound statement missing }'
 		message	068h, 'Destructor for %s required in conditional expression'
 		message	069h, "%s cannot be declared 'const' or 'volatile'"
@@ -160,22 +173,38 @@
 		message	099h, "Too few parameters in call to '%s'"
 		message	09Ah, "Could not find file '%s'"
 		message	09Bh, 'File name too long'
+ifdef	IDE
+		message	09Ch, 'Function calls not supported'
+else
 		unused	09Ch
+endif
+ifdef	IDE
+		message	09Dh, 'Not a valid expression format type'
+else
 		unused	09Dh
+endif
 		message	09Eh, 'Functions may not be part of a struct or union'
 		message	09Fh, 'Too much global data defined in file'
 		message	0A0h, 'Goto bypasses initialization of a local variable'
 		message	0A1h, 'Group overflowed maximum size: %s'
 		message	0A2h, "Illegal character '%c' (0x%x)"
 		message	0A3h, "Implicit conversion of '%s *' to '%s *' not allowed"
+ifdef	IDE
+		message	0A4h, 'Cannot access an inactive scope'
+else
 		unused	0A4h
+endif
 		message	0A5h, "Unable to open include file '%s'"
 		message	0A6h, "Reference member '%s' is not initialized"
 		message	0A7h, 'Function defined inline after use as extern'
 		message	0A8h, 'Inline assembly not allowed in inline and template functions'
 		message	0A9h, 'Cannot have a %s in a local class'
 		message	0AAh, 'Linkage specification not allowed'
+ifdef	IDE
+		unused	0ABh
+else
 		message	0ABh, 'Unable to create turboc.$ln'
+endif
 		message	0ACh, 'Templates can only be declared at file level'
 		message	0ADh, "Wrong number of arguments in call of macro '%s'"
 		message	0AEh, 'Invalid macro argument separator'
@@ -195,11 +224,19 @@
 		message	0BCh, "Multiple declaration for '%s'"
 		message	0BDh, "'%s' must be a member function"
 		message	0BEh, 'Cannot have a near class member in a far class'
+ifdef	IDE
+		message	0BFh, 'Conversion of near pointer not allowed'
+else
 		unused	0BFh
+endif
 		message	0C0h, "Cannot find default constructor to initialize array element of type '%s'"
 		message	0C1h, "Array allocated using 'new' may not have an initializer"
 		message	0C2h, 'Cannot allocate a reference'
+ifdef	IDE
+		message	0C3h, "'new' and 'delete' not supported"
+else
 		unused	0C3h
+endif
 		tail_of	0C4h, 085h, 15		; '%s' is not accessible
 		message	0C5h, 'Inline assembly not allowed'
 		message	0C6h, 'No base class to initialize'
@@ -212,7 +249,11 @@
 		message	0CDh, 'Default value missing'
 		message	0CEh, "Default value missing following parameter '%s'"
 		message	0CFh, 'Expression expected'
+ifdef	IDE
+		unused	0D0h
+else
 		message	0D0h, 'No file names given'
+endif
 		message	0D1h, 'No file name ending'
 		message	0D2h, "Function '%s' should have a prototype"
 		message	0D3h, 'Goto statement missing label'
@@ -228,7 +269,11 @@
 		message	0DDh, "Use . or -> to call '%s'"
 		message	0DEh, "Use . or -> to call '%s', or & to take its address"
 		message	0DFh, "Could not find a match for '%s'"
+ifdef	IDE
+		message	0E0h, 'Overloaded function resolution not supported'
+else
 		unused	0E0h
+endif
 		message	0E1h, 'Parameter %d missing name'
 		message	0E2h, 'Pointer to structure required on left side of -> or ->*'
 		message	0E3h, '%s missing ]'
@@ -246,7 +291,11 @@
 		message	0EFh, "'%s' is not a parameter"
 		message	0F0h, "'%s' is not a public base class of '%s'"
 		message	0F1h, 'Expression of scalar type expected'
+ifdef	IDE
+		message	0F2h, 'No type information'
+else
 		unused	0F2h
+endif
 		message	0F3h, 'Type name expected'
 		message	0F4h, "%s variable '%s' must be initialized"
 		message	0F5h, "Cannot find '%s' to copy a vector"
@@ -256,7 +305,11 @@
 		message	0F9h, 'Illegal octal digit'
 		message	0FAh, 'Operators may not have default argument values'
 		message	0FBh, 'Operator must be declared as function'
+ifdef	IDE
+		message	0FCh, "Variable '%s' has been optimized and is not available"
+else
 		unused	0FCh
+endif
 		message	0FDh, "Class member '%s' declared outside its class"
 		message	0FEh, "Overloaded '%s' ambiguous in this context"
 		message	0FFh, "Cannot overload 'main'"
@@ -276,7 +329,11 @@
 		message	10Dh, "Reference initialized with '%s', needs lvalue of type '%s'"
 		message	10Eh, "Reference member '%s' needs a temporary for initialization"
 		message	10Fh, "'%s' has already been included"
+ifdef	IDE
+		message	110h, 'Repeat count needs an lvalue'
+else
 		unused	110h
+endif
 		message	111h, "Attempting to return a reference to local variable '%s'"
 		message	112h, 'Attempting to return a reference to a local object'
 		message	113h, 'Member pointer required on right side of .* or ->*'
@@ -290,7 +347,11 @@
 		message	11Bh, "Function '%s' cannot be static"
 		message	11Ch, 'Unterminated string or character constant'
 		message	11Dh, 'Structure size too large'
+ifdef	IDE
+		message	11Eh, 'Side effects are not allowed'
+else
 		unused	11Eh
+endif
 		message	11Fh, 'Switch selection expression must be of integral type'
 		message	120h, "Cannot call near class member function with a pointer of type '%s'"
 		message	121h, "Type mismatch in parameter '%s' in template class name '%s'"

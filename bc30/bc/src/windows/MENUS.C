@@ -175,8 +175,8 @@ static menuItem watchesMenuItems[] = {
 };
 static menu watchesMenu = MENU(ME_FROM_MENU, submenuColours, watchesMenuItems, 5);
 
-static char debugInspectText[] = "Inspect...          Alt+F4";
-static char debugInspectText2[] = "Inspect...          Alt+F5";
+static char shortInspectText[] = "Inspect...          Alt+F4";
+static char fullInspectText[] = "Inspect...          Alt+F5";
 static char evaluateModifyCtrlF4Text[] = "Evaluate/modify... Ctrl+F4";
 static char callStackText[] = "Call stack...      Ctrl+F3";
 static char evaluateModifyText[] = "Evaluate/modify...        ";
@@ -186,8 +186,8 @@ static char toggleBreakpointF5Text[] = "Toggle breakpoint       F5";
 static char toggleBreakpointText[] = "Toggle breakpoint  Ctrl+F8";
 static char breakpointsText[] = "Breakpoints...";
 static menuItem debugMenuItems[] = {
-	{ debugInspectText, 'I', commandInspect, CB_ALWAYS, MK_SHORT_ONLY, &inspectDialog, HC_INSPECT, hintInspect },
-	{ debugInspectText2, 'I', commandInspect, CB_ALWAYS, MK_FULL_ONLY, &inspectDialog, HC_INSPECT, hintInspect },
+	{ shortInspectText, 'I', commandInspect, CB_ALWAYS, MK_SHORT_ONLY, &inspectDialog, HC_INSPECT, hintInspect },
+	{ fullInspectText, 'I', commandInspect, CB_ALWAYS, MK_FULL_ONLY, &inspectDialog, HC_INSPECT, hintInspect },
 	{ evaluateModifyCtrlF4Text, 'E', evaluateCommand, CB_ALWAYS, MK_SHORT_ONLY, &evaluateDialog, HC_EVALUATE_MODIFY, hintEvaluateModify },
 	{ evaluateModifyText, 'E', evaluateCommand, CB_ALWAYS, MK_FULL_ONLY, &evaluateDialog, HC_EVALUATE_MODIFY, hintEvaluateModify },
 	{ callStackText, 'C', showActiveCallsCommand, CB_CALL_STACK, MK_SHORT_ONLY, 0, HC_CALL_STACK, hintCallStack },

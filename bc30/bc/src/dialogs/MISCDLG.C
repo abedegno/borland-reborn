@@ -100,7 +100,7 @@ static char shiftF8Text[] = "Shift F~8   ";
 static char shiftF9Text[] = "Shift F~9   ";
 static char shiftF10Text[] = "Shift F~10  ";
 static caption hotKeyTitle = { 45, 2, 0, hotKeyText };
-static choice hotKeyChoices[] = {
+static choice alternateHotKeyChoices[] = {
 	{ { 45, 3, 0, HC_HOT_KEY, hintHotKey }, unassignedText, 0 },
 	{ { 45, 4, 0, HC_HOT_KEY, hintHotKey }, shiftF2Text, -0x35L },
 	{ { 45, 5, 0, HC_HOT_KEY, hintHotKey }, shiftF3Text, -0x34L },
@@ -112,7 +112,7 @@ static choice hotKeyChoices[] = {
 	{ { 45, 11, 0, HC_HOT_KEY, hintHotKey }, shiftF9Text, -0x2eL },
 	{ { 45, 12, 0, HC_HOT_KEY, hintHotKey }, shiftF10Text, -0x2dL }
 };
-radioGroup alternateHotKeyGroup = { 0, 0, 10, hotKeyChoices, &hotKeyTitle };
+radioGroup alternateHotKeyGroup = { 0, 0, 10, alternateHotKeyChoices, &hotKeyTitle };
 static char newText[] = " ~New    ";
 static char modifyText[] = " ~Modify ";
 static char noticeCancelText[] = " Cancel ";
@@ -153,7 +153,7 @@ static char altShiftF7Text[] = "Alt+Shift F~7  ";
 static char altShiftF8Text[] = "Alt+Shift F~8  ";
 static char altShiftF9Text[] = "Alt+Shift F~9  ";
 static char altShiftF10Text[] = "Alt+Shift F~10 ";
-static choice hotKeyChoices2[] = {
+static choice hotKeyChoices[] = {
 	{ { 45, 3, 0, HC_HOT_KEY, hintHotKey }, transferEditUnassignedText, 0 },
 	{ { 45, 4, 0, HC_HOT_KEY, hintHotKey }, altShiftF2Text, -0x35L },
 	{ { 45, 5, 0, HC_HOT_KEY, hintHotKey }, altShiftF3Text, -0x34L },
@@ -165,7 +165,7 @@ static choice hotKeyChoices2[] = {
 	{ { 45, 11, 0, HC_HOT_KEY, hintHotKey }, altShiftF9Text, -0x2eL },
 	{ { 45, 12, 0, HC_HOT_KEY, hintHotKey }, altShiftF10Text, -0x2dL }
 };
-radioGroup hotKeyGroup = { 0, 0, 10, hotKeyChoices2, &hotKeyTitle };
+radioGroup hotKeyGroup = { 0, 0, 10, hotKeyChoices, &hotKeyTitle };
 button transferEditNew = { { 15, 14, 0, HC_TRANSFER_EDIT_NEW, hintTransferEditNew }, newText, pressedTransferNew };
 button transferEditModify = { { 28, 14, 0, HC_TRANSFER_EDIT_MODIFY, hintTransferEditModify }, modifyText, pressedModifyTransfer };
 static button transferEditCancel = { { 41, 14, 0, HC_CANCEL, hintCancel }, noticeCancelText, pressedCancel };
