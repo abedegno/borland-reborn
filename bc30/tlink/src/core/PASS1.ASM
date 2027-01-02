@@ -35,7 +35,7 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <di+NAME_POOL_SEGMENTS>
 	pop	di
 	mov	word ptr es:[di+NM_DEBUG_TYPE], bx
 	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
@@ -59,7 +59,7 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_DEFINED_FILE], bx
 	lodsw
@@ -91,7 +91,7 @@ E1_STORE_TYPE:	mov	di, word ptr ds:[LAST_SYMBOL]
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_DEBUG_TYPE], bx
 	lodsb
@@ -165,6 +165,7 @@ SHARE_MEMBER_LIST:	push	di
 	shl	ax, 1
 	push	bx
 	mov	bx, word ptr ds:[LIST_REF_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@2
@@ -241,6 +242,7 @@ E3_SHARED:	call	MAKE_TYPE_KEY
 	shl	ax, 1
 	push	bx
 	mov	bx, word ptr ds:[TYPE_REF_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@5
@@ -260,7 +262,7 @@ E3_SHARED:	call	MAKE_TYPE_KEY
 	jb	@@8
 	sub	di, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
-@@8:	mov	es, word ptr [si]
+@@8:	LOADAT	es
 	shl	di, 1
 	pop	si
 @@9:	pop	bx
@@ -302,7 +304,7 @@ FIND_DEBUG_SCOPE:	push	ax
 	mov	di, word ptr ds:[MODULE_DEBUG_SCOPE_BASE]
 @@1:	cmp	di, word ptr ds:[DEBUG_SCOPE_TABLE_END]
 	jae	@@2
-	mov	es, word ptr ds:[DEBUG_SCOPE_TABLE_SEG]
+	LOADTAB	es, <DEBUG_SCOPE_TABLE_SEG>
 	cmp	word ptr es:[di], bx
 	je	@@4
 	add	di, size DEBUG_SCOPE_ENTRY
@@ -503,7 +505,7 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <di+NAME_POOL_SEGMENTS>
 	pop	di
 @@4:	mov	word ptr es:[di+NM_DEBUG_TYPE], bx
 	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 2
@@ -527,7 +529,7 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_DEFINED_FILE], bx
 	or	bx, bx
@@ -560,7 +562,7 @@ P1_COMENT_EC:	mov	ah, 0
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_DEBUG_TYPE], bx
 	lodsb
@@ -638,7 +640,7 @@ P1_COMENT_F9:	lodsw
 	mov	si, word ptr ds:[MODULE_NAME]
 	mov	di, MESSAGE_NAME_1
 	call	TAKE_NAME
-	mov	ds, word ptr cs:DATA_SEGMENT
+	mov	ds, TABLES_SEGMENT
 	push	ds
 	mov	ax, MESSAGE_NAME_1
 	push	ax
@@ -702,7 +704,7 @@ PASS1_COMENT_CLASSES	dw	P1_COMENT_E0, P1_E1_START, P1_E2_START, P1_E3_START
 MARK_BITMAP_SEGMENTS:	mov	si, DEBUG_SEGMENT_BITMAP
 	mov	cx, word ptr ds:[MODULE_DEBUG_SEGMENTS]
 	mov	di, word ptr ds:[MODULE_SEGMENT_BASE]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	dx, word ptr ds:[SEGDEF_TABLE_END]
 	mov	ax, 1
 @@1:	test	word ptr [si], ax
@@ -728,7 +730,11 @@ QUALIFY_LOCAL_NAME:	mov	al, byte ptr [si]
 	mov	word ptr [si+1], ax
 	ret
 ; THEADR_START: THEADR and LHEADR, pass 1: a new module begins; the offset for the messages counts from here.
-THEADR_START:	mov	word ptr ds:[MODULE_RECORD_POS], 0
+THEADR_START:
+ifdef	IDE
+	OUTCALL	NO_ACTION
+endif
+	mov	word ptr ds:[MODULE_RECORD_POS], 0
 	mov	word ptr ds:[MODULE_RECORD_POS+2], 0
 THEADR:	cmp	byte ptr ds:[MODULE_NESTING], 0
 	je	@@1
@@ -864,12 +870,14 @@ COMENT:	lodsw
 	xor	dx, dx
 	cmp	ah, 0B4h
 	je	@@9
+ifndef	IDE
 	cmp	byte ptr ds:[HONOR_DOSSEG], 1
 	jne	@@2
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
 	je	@@2
 	cmp	ah, 9Eh
 	je	@@6
+endif
 @@2:	cmp	byte ptr ds:[KEEP_DEBUG_RECORDS], 0
 	je	@@5
 	test	byte ptr ds:[MODULE_DEBUG_FLAGS], 1
@@ -898,8 +906,10 @@ COMENT:	lodsw
 	shl	bx, 1
 	call	word ptr cs:PASS1_COMENT_CLASSES[bx]
 @@5:	jmp	@@15
+ifndef	IDE
 @@6:	mov	byte ptr ds:[DOSSEG_ORDER], 1
 	jmp	@@15
+endif
 @@7:	jmp	@@15
 @@8:	or	byte ptr ds:[MODULE_NEW_OMF_FLAG], 1
 	jmp	@@15
@@ -916,11 +926,23 @@ COMENT:	lodsw
 	sub	cx, si
 	xor	bl, bl
 @@10:	lodsb
+ifdef	IDE
+	cmp	al, 61h
+else
 	cmp	al, 41h
+endif
 	jb	@@11
+ifdef	IDE
+	cmp	al, 7Ah
+else
 	cmp	al, 5Ah
+endif
 	ja	@@11
+ifdef	IDE
+	sub	al, 20h
+else
 	add	al, 20h
+endif
 @@11:	cmp	di, word ptr ds:[DEFAULT_LIB_NAMES_END]
 	jae	@@15
 	stosb
@@ -971,12 +993,14 @@ COMENT:	lodsw
 	jb	@@15
 	add	di, cx
 	xchg	word ptr ds:[DEFAULT_LIB_NAMES_FREE], di
+ifndef	IDE
 	push	si
 	mov	si, word ptr ds:[FILE_LIST_TAIL]
 	mov	word ptr [si], di
 	mov	word ptr ds:[FILE_LIST_TAIL], di
 	mov	word ptr [di], 0
 	pop	si
+endif
 	dec	word ptr ds:[DEFAULT_LIB_SLOTS_LEFT]
 @@15:	jmp	LEAVE_REST_OF_RECORD
 ; FILE_IN_LIST: CF set when the file name at ES:DI, CX bytes, is in the list whose head is at SI.
@@ -1017,11 +1041,13 @@ MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 	jne	@@2
 	mov	di, word ptr ds:[CURRENT_MODULE_NUMBER]
 	mov	word ptr ds:[START_MODULE], di
+ifndef	IDE
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
 	jne	@@2
 	inc	si
 	call	DECODE_START
 	mov	word ptr ds:[COM_ENTRY_OFFSET], cx
+endif
 @@2:	mov	ax, word ptr ds:[SEGDEF_COUNT]
 	cmp	byte ptr ds:[TRIM_MODULE_SEGMENTS], 1
 	jne	@@3
@@ -1067,6 +1093,7 @@ MODEND:	inc	byte ptr ds:[MODULE_NESTING]
 @@9:	mov	cx, word ptr cs:MODULE_ENTRY_SIZES[bx]
 	push	bx
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, cx
 	jae	@@10
@@ -1143,6 +1170,7 @@ MAKE_SYMBOL:	push	ax
 	mov	cx, word ptr ds:[SYMBOL_ENTRY_SIZE]
 	push	bx
 	mov	bx, word ptr ds:[SYMBOL_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, cx
 	jae	@@1
@@ -1182,10 +1210,11 @@ ADDEXTERN:	mov	ax, word ptr es:[bx]
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], ax
-@@1:	les	di, dword ptr ds:[EXTERN_TABLE_END]
+@@1:	TOUCHTAB	<EXTERN_TABLE_SEG>
+	les	di, dword ptr ds:[EXTERN_TABLE_END]
 	add	di, 2
 	cmp	di, word ptr ds:[EXTERN_TABLE_LIMIT]
 	jbe	@@2
@@ -1264,7 +1293,7 @@ SYMBOL_MODULE_OF_NAME:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	si, word ptr es:[bx]
 	push	si
@@ -1272,7 +1301,7 @@ SYMBOL_MODULE_OF_NAME:	push	bx
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	mov	si, word ptr es:[si+SY_MODULE]
 	ret
@@ -1292,8 +1321,10 @@ DEF_PUBLIC:	cmp	word ptr es:[bx], -1
 	mov	word ptr es:[di+SY_MODULE], ax
 	mov	ax, word ptr ds:[PUBLIC_OFFSET]
 	mov	word ptr es:[di+SY_OFFSET], ax
+ifndef	IDE
 	mov	ax, word ptr ds:[PUBLIC_OFFSET+2]
 	mov	word ptr es:[di+SY_OFFSET+2], ax
+endif
 	mov	word ptr es:[di+SY_NAME], bx
 	mov	al, byte ptr ds:[PUBLIC_FLAGS]
 	mov	byte ptr es:[di+SY_FLAGS], al
@@ -1306,18 +1337,18 @@ DEF_PUBLIC:	cmp	word ptr es:[bx], -1
 	jne	@@4
 	mov	bx, word ptr ds:[PUBDEF_BASE_SEGMENT]
 	mov	cx, word ptr ds:[OVERLAY_CLASS_NAME]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	cx, word ptr es:[bx+SD_CLASS]
 	jne	@@4
 	mov	dx, di
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	xchg	word ptr es:[bx+SG_PUBLICS], dx
 	push	di
 	and	di, 3
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_NEXT_IN_SEGMENT], dx
 @@4:	pop	bx
@@ -1326,7 +1357,7 @@ DEF_PUBLIC:	cmp	word ptr es:[bx], -1
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], di
 @@5:	ret
@@ -1336,7 +1367,7 @@ DEF_PUBLIC:	cmp	word ptr es:[bx], -1
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	test	byte ptr es:[di+SY_FLAGS], SYF_COMMUNAL or SYF_EXTERNAL
 	je	@@8
@@ -1367,7 +1398,7 @@ DEF_PUBLIC:	cmp	word ptr es:[bx], -1
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	cmp	byte ptr es:[si+NM_TEXT], 40h
 	je	@@10
@@ -1384,7 +1415,7 @@ DEF_PUBLIC:	cmp	word ptr es:[bx], -1
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	si, word ptr es:[si]
 	mov	di, MESSAGE_NAME_2
@@ -1453,11 +1484,13 @@ P1_PUBDEF_NAMES:	mov	byte ptr ds:[PUBLIC_FLAGS], al
 @@4:	push	bx
 	lodsw
 	mov	word ptr ds:[PUBLIC_OFFSET], ax
+ifndef	IDE
 	xor	ax, ax
 	cmp	ax, word ptr ds:[RECORD_IS_32BIT]
 	je	@@5
 	lodsw
 @@5:	mov	word ptr ds:[PUBLIC_OFFSET+2], ax
+endif
 	cmp	byte ptr [si], 80h
 	sbb	si, -2
 	pop	bx
@@ -1565,6 +1598,7 @@ LNAMES:	jmp	@@3
 ; kept in DOSSEG_PADDED_SEGMENT.
 NUMBER_NAME_AND_CLASS:	mov	word ptr es:[di+SD_NAME], bx
 	mov	word ptr es:[di+SD_CLASS], dx
+ifndef	IDE
 	cmp	word ptr ds:[DOSSEG_PADDED_SEGMENT], -1
 	jne	@@1
 	cmp	bx, word ptr ds:[TEXT_NAME]
@@ -1572,13 +1606,14 @@ NUMBER_NAME_AND_CLASS:	mov	word ptr es:[di+SD_NAME], bx
 	cmp	dx, word ptr ds:[CODE_NAME]
 	jne	@@1
 	mov	word ptr ds:[DOSSEG_PADDED_SEGMENT], di
+endif
 @@1:	mov	ax, word ptr ds:[NAME_NUMBER_COUNTER]
 	push	bx
 	and	bx, 7
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx], -1
 	jne	@@2
@@ -1590,7 +1625,7 @@ NUMBER_NAME_AND_CLASS:	mov	word ptr es:[di+SD_NAME], bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx], -1
 	jne	@@3
@@ -1613,11 +1648,11 @@ SEGDEF:	call	ALLOCATE_SEGMENT
 @@1:	test	al, 0E0h
 	jne	@@2
 	lodsw
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[di+SG_FRAME], ax
 	inc	si
 @@2:	lodsw
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	word ptr es:[di+SD_LENGTH], ax
 	xchg	ax, cx
 	mov	ax, 2
@@ -1649,7 +1684,7 @@ SEGDEF:	call	ALLOCATE_SEGMENT
 @@5:	inc	si
 	dec	bx
 	shl	bx, 1
-	mov	es, word ptr ds:[LNAMES_TABLE_SEG]
+	LOADTAB	es, <LNAMES_TABLE_SEG>
 	mov	bx, word ptr es:[bx]
 	xchg	dx, bx
 	mov	bx, word ptr es:[bx]
@@ -1670,7 +1705,7 @@ SEGDEF:	call	ALLOCATE_SEGMENT
 	xor	di, di
 @@8:	cmp	di, word ptr ds:[NAME_WORD_TABLE_END]
 	jae	@@12
-	mov	es, word ptr ds:[NAME_WORD_TABLE_SEG]
+	LOADTAB	es, <NAME_WORD_TABLE_SEG>
 	cmp	word ptr es:[di], -2
 	je	@@10
 	cmp	dx, word ptr es:[di]
@@ -1684,7 +1719,7 @@ SEGDEF:	call	ALLOCATE_SEGMENT
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	mov	al, byte ptr es:[si+NM_LENGTH]
 	and	ax, 3Fh
@@ -1698,7 +1733,7 @@ SEGDEF:	call	ALLOCATE_SEGMENT
 @@11:	mov	dx, word ptr ds:[OVERLAY_CLASS_NAME]
 @@12:	pop	di
 	pop	si
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	call	NUMBER_NAME_AND_CLASS
 	jmp	LEAVE_REST_OF_RECORD
 @@13:	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
@@ -1716,7 +1751,7 @@ ADD_GROUP_SEGMENT:	or	bx, bx
 	mul	ah
 	xchg	ax, bx
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	cmp	word ptr es:[bx+SG_FRAME], -1
 	jne	@@2
 	mov	word ptr es:[bx+SG_FRAME], dx
@@ -1748,7 +1783,7 @@ GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1
 @@1:	inc	si
 	dec	bx
 	shl	bx, 1
-	mov	es, word ptr ds:[LNAMES_TABLE_SEG]
+	LOADTAB	es, <LNAMES_TABLE_SEG>
 	mov	dx, word ptr es:[bx]
 	mov	di, 4
 	push	di
@@ -1778,7 +1813,7 @@ GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1
 @@5:	call	ADD_GROUP_SEGMENT
 @@6:	cmp	si, word ptr ds:[RECORD_END]
 	jb	@@3
-	mov	es, word ptr ds:[MODULE_GROUPS_SEG]
+	LOADTAB	es, <MODULE_GROUPS_SEG>
 	mov	word ptr es:[di+GD_FIRST_SEGMENT], cx
 	jmp	LEAVE_REST_OF_RECORD
 @@7:	xor	bx, bx
@@ -1808,11 +1843,13 @@ LIDATA_REPEAT_COUNT:	push	cx
 ; that byte is repeated.
 LIDATA_REPEATS_AT:	lodsw
 	push	ax
+ifndef	IDE
 	xor	ax, ax
 	cmp	word ptr ds:[DATA_RECORD_32BIT], 0
 	je	@@1
 	lodsw
 @@1:	push	ax
+endif
 	lodsw
 	mov	cx, ax
 	jcxz	@@3
@@ -1829,18 +1866,25 @@ LIDATA_REPEATS_AT:	lodsw
 	jb	@@5
 	mov	ax, 1
 @@4:	pop	dx
+ifndef	IDE
 	and	dx, dx
 	jne	RELOC_TABLE_OVERFLOW
 	pop	dx
+endif
 	mul	dx
+ifndef	IDE
 	and	dx, dx
 	jne	RELOC_TABLE_OVERFLOW
+endif
 	stc
 	ret
 @@5:	pop	dx
+ifndef	IDE
 	pop	dx
+endif
 	clc
 	ret
+ifndef	IDE
 ; RELOC_TABLE_OVERFLOW: fatal "Relocation table overflow": a FIXUPP record's relocation count
 ; passes 16 bits when its LIDATA repeats are added (FIXUPP1, P1_FIXUPP_NE), or the product of
 ; the repeat counts does, or a 32-bit repeat count has a nonzero high word (LIDATA_REPEAT_COUNT).
@@ -1849,6 +1893,7 @@ RELOC_TABLE_OVERFLOW:	xor	ax, ax
 	mov	ax, M_RELOC_TABLE_OVERFLOW
 	push	ax
 	call	FATAL
+endif
 ; FIXUPP1: pass 1, FIXUPP (9Ch): count the module's segment relocations (FIXUP subrecords whose
 ; location's low 3 bits are 2, 3 or 7, times the LIDATA repeats) into SG_FIXUP_COUNT of
 ; DATA_SEGMENT_ENTRY and MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or CM_RELOC_COUNT
@@ -1857,9 +1902,12 @@ RELOC_TABLE_OVERFLOW:	xor	ax, ax
 FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	je	@@1
 	jmp	P1_FIXUPP_NE
-@@1:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]
+@@1:
+ifndef	IDE
+	mov	ax, word ptr ds:[DATA_RECORD_32BIT]
 	shl	ax, 1
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax
+endif
 	xor	cx, cx
 	jmp	@@11
 @@2:	and	al, 7
@@ -1883,9 +1931,11 @@ FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 @@6:	mov	ah, al
 	lodsb
 	mov	di, ax
+ifndef	IDE
 	and	ah, 1Ch
 	cmp	ah, 18h
 	ja	@@7
+endif
 	and	ah, 18h
 	cmp	ah, 8
 	jne	@@8
@@ -1896,8 +1946,10 @@ FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	call	LIDATA_REPEAT_COUNT
 	dec	ax
 	add	cx, ax
+ifndef	IDE
 	jae	@@8
 	jmp	RELOC_TABLE_OVERFLOW
+endif
 @@8:	lodsb
 	test	al, 80h
 	jne	@@9
@@ -1915,16 +1967,18 @@ FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 @@10:	test	al, 4
 	je	@@11
 	add	si, 2
+ifndef	IDE
 	add	si, word ptr ds:[DISP_EXTRA_BYTES]
+endif
 @@11:	cmp	si, word ptr ds:[RECORD_END]
 	jae	@@12
 	jmp	@@3
 @@12:	mov	bx, word ptr ds:[DATA_SEGMENT_ENTRY]
 	cmp	bx, -1
 	je	@@14
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	add	word ptr es:[bx+SG_FIXUP_COUNT], cx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	ax, word ptr es:[bx+SD_CLASS]
 	cmp	ax, word ptr ds:[OVERLAY_CLASS_NAME]
 	je	@@13
@@ -1935,17 +1989,22 @@ FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 @@14:	mov	bx, word ptr ds:[LAST_LEDATA_COMMUNAL]
 	cmp	bx, -1
 	je	@@15
-	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	add	word ptr es:[bx+CM_RELOC_COUNT], cx
 @@15:	jmp	LEAVE_REST_OF_RECORD
 @@16:	add	si, 2
+ifndef	IDE
 	add	si, word ptr ds:[DISP_EXTRA_BYTES]
+endif
 	jmp	@@10
 @@17:	cmp	al, 40h
 	jae	@@9
 	add	si, 2
+ifndef	IDE
 	add	si, word ptr ds:[DISP_EXTRA_BYTES]
+endif
 	jmp	@@9
+ifndef	IDE
 ; DECODE_START: skip the frame and target of the start address in a MODEND record and return its
 ; displacement (low word) in CX, unchanged when there is none (MODEND, for COM_ENTRY_OFFSET).
 DECODE_START:	push	ax
@@ -1996,6 +2055,7 @@ DECODE_START:	push	ax
 	sbb	si, -2
 @@8:	pop	ax
 	ret
+endif
 ; READ_FIXDAT: (pass 1, NE output, from P1_FIXUPP_NE) the fix data of the FIXUP subrecord at SI,
 ; locat word in DX: skip the frame, read the target (explicit, or from TARGET_THREAD_METHOD and TARGET_THREAD_INDEX)
 ; and its displacement (a doubleword in a 32-bit record; not kept). Base, pointer and location-5
@@ -2038,22 +2098,26 @@ READ_FIXDAT:	push	bp
 	mov	dx, word ptr [si]
 	mov	word ptr [bp+RF_DISP_LOW], dx
 	add	si, 2
+ifndef	IDE
 	cmp	word ptr ds:[RECORD_IS_32BIT], 0
 	je	@@10
 	mov	dx, word ptr [si]
 	mov	word ptr [bp+RF_DISP_HIGH], dx
 	add	si, 2
+endif
 	jmp	@@10
 @@4:	test	ah, 4
 	jne	@@5
 	mov	dx, word ptr [si]
 	mov	word ptr [bp+RF_DISP_LOW], dx
 	add	si, 2
+ifndef	IDE
 	cmp	word ptr ds:[RECORD_IS_32BIT], 0
 	je	@@5
 	mov	dx, word ptr [si]
 	mov	word ptr [bp+RF_DISP_HIGH], dx
 	add	si, 2
+endif
 @@5:	mov	bl, ah
 	and	bx, 3
 	mov	ah, byte ptr [bx+TARGET_THREAD_METHOD]
@@ -2095,14 +2159,14 @@ READ_FIXDAT:	push	bp
 	dec	bx
 	shl	bx, 1
 	add	bx, word ptr ds:[MODULE_EXTERN_BASE]
-	mov	es, word ptr ds:[EXTERN_TABLE_SEG]
+	LOADTAB	es, <EXTERN_TABLE_SEG>
 	mov	bx, word ptr es:[bx]
 	push	bx
 	and	bx, 3
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	push	ax
 	push	bx
@@ -2125,6 +2189,7 @@ READ_FIXDAT:	push	bp
 	or	ax, 1
 @@15:	push	bx
 	mov	bx, word ptr ds:[IMPORT_REF_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 4
 	jae	@@16
@@ -2155,9 +2220,12 @@ READ_FIXDAT:	push	bp
 ; CM_RELOC_COUNT of LAST_LEDATA_COMMUNAL.
 ; bug (seen by running, also in FIXUPP2): the frame-thread method is decoded with shl, not shr: it is
 ; stored as 0 or 4 and an index is always read.
-P1_FIXUPP_NE:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]
+P1_FIXUPP_NE:
+ifndef	IDE
+	mov	ax, word ptr ds:[DATA_RECORD_32BIT]
 	shl	ax, 1
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax
+endif
 	xor	cx, cx
 	jmp	@@8
 @@1:	cbw
@@ -2221,17 +2289,19 @@ P1_FIXUPP_NE:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]
 	call	LIDATA_REPEAT_COUNT
 	dec	ax
 	add	cx, ax
+ifndef	IDE
 	jae	@@8
 	jmp	RELOC_TABLE_OVERFLOW
+endif
 @@8:	cmp	si, word ptr ds:[RECORD_END]
 	jae	@@9
 	jmp	@@7
 @@9:	mov	bx, word ptr ds:[DATA_SEGMENT_ENTRY]
 	cmp	bx, -1
 	je	@@11
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	add	word ptr es:[bx+SG_FIXUP_COUNT], cx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	ax, word ptr es:[bx+SD_CLASS]
 	cmp	ax, word ptr ds:[OVERLAY_CLASS_NAME]
 	je	@@10
@@ -2242,7 +2312,7 @@ P1_FIXUPP_NE:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]
 @@11:	mov	bx, word ptr ds:[LAST_LEDATA_COMMUNAL]
 	cmp	bx, -1
 	je	@@12
-	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	add	word ptr es:[bx+CM_RELOC_COUNT], cx
 @@12:	jmp	LEAVE_REST_OF_RECORD
 ; LEDATA1: pass 1, LEDATA (A0h).
@@ -2293,14 +2363,16 @@ LIDATA1:	mov	byte ptr ds:[DATA_RECORD_KIND], 1
 	xchg	ax, bx
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]
 	mov	word ptr ds:[DATA_SEGMENT_ENTRY], bx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	test	byte ptr es:[bx+SD_ACBP], 0E0h
 	je	@@4
 	mov	word ptr ds:[RECORD_DATA_SEGMENT], bx
 	lodsw
+ifndef	IDE
 	cmp	word ptr ds:[RECORD_IS_32BIT], 0
 	je	@@2
 	lodsw
+endif
 @@2:	mov	cx, word ptr ds:[RECORD_END]
 	sub	cx, si
 	mov	word ptr ds:[DATA_RECORD_LENGTH], cx
@@ -2321,6 +2393,7 @@ LIBRARY_HEADER_START:	cmp	byte ptr ds:[PASS_TWO_FLAG], 0
 	push	si
 	push	bx
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@1
@@ -2385,11 +2458,14 @@ LIBRARY_HEADER:	mov	ax, word ptr ds:[RECORD_END]
 	cmp	byte ptr ds:[LINK_PHASE], 4
 	je	@@1
 	dec	byte ptr ds:[MODULE_ORIGIN]
-@@1:	cmp	byte ptr ds:[NO_EXT_DICTIONARY], 0
+@@1:
+ifndef	IDE
+	cmp	byte ptr ds:[NO_EXT_DICTIONARY], 0
 	jne	@@2
 	call	FIND_EXTENDED_DICTIONARY
 	jb	@@2
 	ret
+endif
 @@2:	cmp	byte ptr ds:[PASS_TWO_FLAG], 0
 	je	@@3
 	mov	si, word ptr ds:[CURRENT_MODULE]
@@ -2399,7 +2475,7 @@ LIBRARY_HEADER:	mov	ax, word ptr ds:[RECORD_END]
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]
 	mov	bh, 0
@@ -2517,6 +2593,7 @@ P1_COMDEF_NAMES:	push	bp
 	mov	byte ptr es:[di+SY_FLAGS], al
 @@15:	push	di
 	push	word ptr es:[di+SY_COMMUNAL_LIST]
+	TOUCHTAB	<COMMUNAL_LIST_SEG>
 	les	di, dword ptr ds:[COMMUNAL_LIST_END]
 	add	di, 0Ch
 	cmp	di, word ptr ds:[COMMUNAL_LIST_LIMIT]
@@ -2550,7 +2627,7 @@ P1_COMDEF_NAMES:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	xchg	word ptr es:[di+SY_COMMUNAL_LIST], ax
 	cmp	ax, 0FFFFh
@@ -2560,10 +2637,11 @@ P1_COMDEF_NAMES:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], di
 @@18:	mov	ax, di
+	TOUCHTAB	<EXTERN_TABLE_SEG>
 	les	di, dword ptr ds:[EXTERN_TABLE_END]
 	add	di, 2
 	cmp	di, word ptr ds:[EXTERN_TABLE_LIMIT]
@@ -2585,7 +2663,7 @@ P1_COMDEF_NAMES:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	test	byte ptr es:[di+SY_FLAGS], SYF_COMMUNAL or SYF_EXTERNAL
 	je	@@18
@@ -2604,7 +2682,7 @@ P1_COMDEF_NAMES:	push	bp
 	push	di
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1
 	mov	di, word ptr es:[di+SY_COMMUNAL_LIST]
-	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	push	word ptr es:[di+CM_MODULE]
 	mov	si, bx
 	mov	di, MESSAGE_NAME_1
@@ -2615,7 +2693,7 @@ P1_COMDEF_NAMES:	push	bp
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	si, word ptr es:[si]
 	mov	di, MESSAGE_NAME_2

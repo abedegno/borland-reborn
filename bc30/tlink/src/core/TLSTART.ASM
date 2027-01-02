@@ -1,6 +1,8 @@
 ; TLSTART.ASM: the entry point, the memory and the order of the work: RUN calls the options, the memory set-up and the link.
 	include	LINKER.INC
+ifndef	IDE
 	extrn	TABLES_START:byte
+endif
 
 BOSS_SERVICE	equ	0FB42h	; INT 2Fh: the services of BOSS, the DOS extender; BX the function
 BOSS_GET_FAULT_HANDLER	equ	21h	; the handler of fault CX: AX:BX
@@ -17,6 +19,7 @@ CODE_BEGIN
 ; used (GET_OPTIONS stores it in DATA_SEGMENT_PTR+2; STARTUP first sets that to FFFFh).
 CORE_START	db	'$*$*$*'
 CORE_SIGNATURE	db	0, 13h, 0, 5, 'TLINK', 0
+ifndef	IDE
 DATA_SEGMENT	dw	TABLES_TEXT
 ; HOOK_GP_FAULT: when GP_HOOK_WANTED is 1 (it never is), ask BOSS for the handler of general protection faults, keep
 ; it, and put GP_FAULT_HANDLER there. CF set when BOSS refuses.
@@ -94,6 +97,7 @@ UNHOOK_GP_FAULT:	cmp	word ptr ds:[GP_HOOK_WANTED], 1
 	ret
 @@2:	stc
 @@3:	ret
+endif
 ; SET_DEFAULTS: the option flags' defaults: exit code 0, map file on, debug off, module
 ; cache on, overlays and 32-bit off, EMS on, extended memory off, DOSSEG order on; clears
 ; FILE_COUNT, EXTERN_LIST_TAIL, LAST_SEGMENT_ENTRY and CURRENT_MODULE_NUMBER.
@@ -101,11 +105,13 @@ SET_DEFAULTS:	mov	byte ptr ds:[EXIT_CODE], 0
 	mov	byte ptr ds:[MAP_FILE_WANTED], 1
 	mov	byte ptr ds:[DEBUG_INFO_WANTED], 0
 	mov	byte ptr ds:[KEEP_DEBUG_RECORDS], 0
+ifndef	IDE
 	mov	word ptr ds:[MODULE_CACHE_ENABLED], 1
 	mov	byte ptr ds:[OVERLAYS_ENABLED], 0
 	mov	byte ptr ds:[USE32_PROCESSING], 0
 	mov	byte ptr ds:[EXT_MEMORY_ENABLED], 0
 	mov	byte ptr ds:[EMS_ENABLED], 1
+endif
 	xor	ax, ax
 	mov	word ptr ds:[FILE_COUNT], ax
 	mov	word ptr ds:[EXTERN_LIST_TAIL], ax
@@ -120,6 +126,16 @@ SET_DEFAULTS:	mov	byte ptr ds:[EXIT_CODE], 0
 ; (PERFORM_LINK).
 RUN:	call	SET_DEFAULTS
 	mov	word ptr ds:[OUTPUT_POINTER], OUTPUT_BUFFER
+ifdef	IDE
+	call	GET_OPTIONS
+	or	ax, ax
+	je	@@0
+	xor	cx, cx
+	push	cx
+	push	ax
+	call	FATAL
+@@0:
+else
 	call	BEGIN_CONSOLE_COPY
 	call	PUT_INLINE
 	db	14h, 'Turbo Link  Version '
@@ -130,6 +146,7 @@ RUN:	call	SET_DEFAULTS
 	call	END_LINE
 	call	END_CONSOLE
 	call	GET_OPTIONS
+endif
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
 	jne	@@1
 	cmp	byte ptr ds:[FULL_DEBUG_OPTION], 0
@@ -143,12 +160,14 @@ RUN:	call	SET_DEFAULTS
 @@1:	mov	al, byte ptr ds:[FULL_DEBUG_OPTION]
 	mov	byte ptr ds:[DEBUG_INFO_WANTED], al
 	mov	byte ptr ds:[KEEP_DEBUG_RECORDS], al
+ifndef	IDE
 	mov	al, byte ptr ds:[USE32_PROCESSING]
 	cbw
 	shl	ax, 1
 	mov	word ptr ds:[USE32_OFFSET_EXTRA], ax
 	shl	ax, 1
 	mov	word ptr ds:[USE32_DWORD_EXTRA], ax
+endif
 	cmp	byte ptr ds:[OUTPUT_PLATFORM], 0
 	jne	@@2
 	mov	byte ptr ds:[OUTPUT_PLATFORM], 1
@@ -158,7 +177,11 @@ RUN:	call	SET_DEFAULTS
 	inc	ax
 @@3:	mov	byte ptr ds:[NEW_EXE_OUTPUT], al
 	call	MAKE_FILE_TABLE
+ifdef	IDE
+	inc	ss:OUTPUT_STARTED
+else
 	call	INIT_MEMORY
+endif
 	call	TAKE_DEFINITION_FILE
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 0
 	jne	@@4
@@ -173,6 +196,7 @@ RUN:	call	SET_DEFAULTS
 	mov	byte ptr ds:[PACK_CODE_SEGMENTS], 0
 @@6:	call	PERFORM_LINK
 	ret
+ifndef	IDE
 ; SHUTDOWN: give back the EMS and extended memory the heap took.
 SHUTDOWN:	cmp	word ptr ds:[HEAP_BANKS_STARTED], 1
 	jne	@@1
@@ -302,8 +326,10 @@ start:	cld
 	mov	al, byte ptr ds:[EXIT_CODE]
 	mov	ah, 4Ch
 	int	21h
+endif
 ; LIB_EXTENSION: the default extension of a library.
 LIB_EXTENSION	db	'.lib'
+ifndef	IDE
 ; FAIL_OUT_OF_MEMORY: the heap's hook: report what TLINK holds (DATA_REPORT) and stop with
 ; "Out of memory".
 FAIL_OUT_OF_MEMORY:	mov	ds, word ptr cs:DATA_SEGMENT
@@ -313,5 +339,10 @@ FAIL_OUT_OF_MEMORY:	mov	ds, word ptr cs:DATA_SEGMENT
 	mov	ax, M_OUT_OF_MEMORY
 	push	ax
 	call	FATAL
+endif
 CODE_END
+ifdef	IDE
+	end
+else
 	end	start
+endif

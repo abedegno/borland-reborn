@@ -101,7 +101,7 @@ COMENT_A0:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	bx, word ptr es:[bx]
 	cmp	bx, -1
@@ -173,7 +173,7 @@ NE_ADD_RELOCATION:	push	si
 	cmp	bx, -3
 	jne	@@4
 	mov	byte ptr ds:[NE_RELOC_FLAGS], 1
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	mov	si, cx
 	mov	bx, word ptr es:[si+IMP_MODREF_INDEX]
 	mov	cx, word ptr es:[si+IMP_ORDINAL]
@@ -187,7 +187,7 @@ NE_ADD_RELOCATION:	push	si
 	or	byte ptr ds:[NE_RELOC_FLAGS], 4
 	jmp	@@9
 @@3:	jmp	@@10
-@@4:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@4:	LOADTAB	es, <GROUP_TABLE_SEG>
 	cmp	byte ptr ds:[PROTMODE_FLAG], 1
 	je	@@6
 	test	byte ptr es:[bx+GE_NE_FLAGS], 1
@@ -237,7 +237,7 @@ NE_ADD_RELOCATION:	push	si
 	push	si
 	push	di
 	push	cx
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	bx, word ptr es:[bx+GE_NUMBER]
 	push	bx
 	mov	cx, 4
@@ -251,7 +251,7 @@ NE_ADD_RELOCATION:	push	si
 	pop	bx
 	pop	ax
 	pop	cx
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	jmp	@@6
 ; FIND_OR_ADD_NAME_COUNT: find the 6-byte entry for name AX in the table IMPORT_NAMES_SEG, or add one;
 ; a new one gets IN_NAME_OFFSET (+4) = CX + 1; returns BX = the entry and AX = the bytes a
@@ -259,7 +259,7 @@ NE_ADD_RELOCATION:	push	si
 FIND_OR_ADD_NAME_COUNT:	push	es
 	push	si
 	xor	si, si
-	mov	es, word ptr ds:[IMPORT_NAMES_SEG]
+	LOADTAB	es, <IMPORT_NAMES_SEG>
 @@1:	cmp	si, word ptr ds:[IMPORT_NAMES_END]
 	jae	@@2
 	cmp	ax, word ptr es:[si]
@@ -281,7 +281,7 @@ FIND_OR_ADD_NAME_COUNT:	push	es
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	add	bx, 2
 	mov	al, byte ptr es:[bx]
@@ -313,7 +313,7 @@ COLLECT_MODULE_TABLE:	push	bx
 	xor	si, si
 	xor	cx, cx
 	jmp	@@3
-@@1:	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+@@1:	LOADTAB	es, <IMPORT_TABLE_SEG>
 	cmp	word ptr es:[si+IMP_REFERENCED], -1
 	je	@@4
 @@2:	add	si, 0Ch
@@ -344,16 +344,16 @@ COLLECT_MODULE_TABLE:	push	bx
 	shr	bx, 1
 	inc	bx
 	xchg	dx, bx
-	mov	es, word ptr ds:[IMPORT_NAMES_SEG]
+	LOADTAB	es, <IMPORT_NAMES_SEG>
 	mov	word ptr es:[bx+IN_MODREF], dx
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	mov	word ptr es:[si+IMP_MODREF_INDEX], dx
 	mov	word ptr es:[si+IMP_MODULE_IMPNAME], bx
 	add	cx, ax
 	jmp	@@7
-@@6:	mov	es, word ptr ds:[IMPORT_NAMES_SEG]
+@@6:	LOADTAB	es, <IMPORT_NAMES_SEG>
 	mov	ax, word ptr es:[bx+IN_MODREF]
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	mov	word ptr es:[si+IMP_MODREF_INDEX], ax
 	mov	word ptr es:[si+IMP_MODULE_IMPNAME], bx
 @@7:	mov	ax, word ptr es:[si+IMP_ORDINAL]
@@ -362,9 +362,9 @@ COLLECT_MODULE_TABLE:	push	bx
 	mov	ax, word ptr es:[si]
 	call	FIND_OR_ADD_NAME_COUNT
 	add	cx, ax
-	mov	es, word ptr ds:[IMPORT_NAMES_SEG]
+	LOADTAB	es, <IMPORT_NAMES_SEG>
 	mov	ax, word ptr es:[bx+IN_NAME_OFFSET]
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	mov	word ptr es:[si+IMP_NAME_OFFSET], ax
 	jmp	@@2
 PATH_PREFIX	db	'PATH='
@@ -425,7 +425,7 @@ FETCH_STUB_EXE:	push	bp
 @@4:	mov	ax, MESSAGE_NAME_1
 	mov	dx, ds
 	jmp	@@9
-@@5:	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+@@5:	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	mov	di, MESSAGE_NAME_1
 	push	di
 	xor	cx, cx
@@ -460,7 +460,11 @@ FETCH_STUB_EXE:	push	bp
 	push	ax
 	mov	ax, _DATA
 	mov	es, ax
+ifdef	IDE
+	mov	ax, word ptr es:[14h]
+else
 	mov	ax, word ptr es:[DGROUP_ENV_SEGMENT]
+endif
 	push	ax
 	xor	ax, ax
 	push	ax
@@ -480,8 +484,25 @@ FETCH_STUB_EXE:	push	bp
 @@9:	mov	word ptr [bp+RS_PATH_SEG], dx
 	mov	word ptr [bp+RS_PATH_OFF], ax
 	mov	ax, 3D00h
+ifdef	IDE
+	push	ax
+	push	ds
+	mov	di, MESSAGE_NAME_1
+	push	di
+	mov	ax, word ptr [bp-6]
+	push	ax
+	mov	ax, word ptr [bp-8]
+	push	ax
+	OUTCALL	STRING_COPY
+	push	ds
+	pop	es
+	mov	bx, TABLES_SEGMENT_WORD
+	mov	dx, MESSAGE_NAME_1
+	pop	ax
+else
 	mov	ds, word ptr [bp+RS_PATH_SEG]
 	mov	dx, word ptr [bp+RS_PATH_OFF]
+endif
 	call	OPEN_INPUT
 	mov	ds, word ptr TABLES_SEGMENT
 	mov	word ptr [bp+RS_HANDLE], ax
@@ -489,7 +510,16 @@ FETCH_STUB_EXE:	push	bp
 	xor	cx, cx
 	mov	dx, cx
 	mov	ax, 4202h
+ifdef	IDE
+	push	bx
+	push	cx
+	push	dx
+	xor	ah, ah
+	push	ax
+	OUTCALL	RTL_LSEEK
+else
 	call	DOS_CALL
+endif
 	cmp	dx, 0
 	jne	@@13
 	mov	word ptr [bp+RS_SIZE], ax
@@ -503,14 +533,34 @@ FETCH_STUB_EXE:	push	bp
 	xor	cx, cx
 	mov	dx, cx
 	mov	ax, 4200h
+ifdef	IDE
+	push	bx
+	push	cx
+	push	dx
+	xor	ah, ah
+	push	ax
+	OUTCALL	RTL_LSEEK
+else
 	call	DOS_CALL
+endif
 	mov	bx, word ptr [bp+RS_HANDLE]
 	push	ds
-	mov	ds, word ptr ds:[STUB_BUFFER_SEG]
+	LOADTAB	ds, <STUB_BUFFER_SEG>
 	xor	dx, dx
 	mov	cx, word ptr [bp+RS_SIZE]
+ifdef	IDE
+	push	bx
+	mov	ax, TABLES_SEGMENT
+	push	ax
+	mov	ax, STUB_BUFFER_SEG
+	push	ax
+	push	dx
+	push	cx
+	OUTCALL	IDE_READ
+else
 	mov	ax, 3F00h
 	call	DOS_CALL
+endif
 	pop	ds
 	call	CLOSE_STUB_FILE
 	mov	ax, word ptr [bp+RS_SIZE]
@@ -538,7 +588,12 @@ FETCH_STUB_EXE:	push	bp
 	call	FATAL
 ; CLOSE_STUB_FILE: close the file with the DOS stub.
 CLOSE_STUB_FILE:	mov	bx, word ptr [bp+RS_HANDLE]
+ifdef	IDE
+	push	bx
+	OUTCALL	IDE_CLOSE
+else
 	call	CLOSE_FILE
+endif
 	ret
 ; WRITE_NE_STUB: (NE output) fix up the DOS stub's MZ header in its buffer (STUB_BUFFER_SEG): its
 ; relocation table at 40h (the entries, if any, moved there); NE_HEADER_OFFSET to 3Ch
@@ -547,7 +602,7 @@ CLOSE_STUB_FILE:	mov	bx, word ptr [bp+RS_HANDLE]
 WRITE_NE_STUB:	push	ds
 	push	word ptr ds:[NE_HEADER_OFFSET]
 	push	word ptr ds:[STUB_FILE_NAME]
-	mov	ds, word ptr ds:[STUB_BUFFER_SEG]
+	LOADTAB	ds, <STUB_BUFFER_SEG>
 	cmp	word ptr ds:[MZ_RELOC_COUNT], 0
 	je	@@1
 	cmp	word ptr ds:[MZ_RELOC_TABLE], 40h
@@ -613,7 +668,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh
 	mov	word ptr ds:[NE_STACK_SIZE], 1400h
 	xor	cx, cx
 	push	cx
-	mov	ax, 3Ah
+	mov	ax, M_STACK_TOO_SMALL
 	push	ax
 	call	WARNING
 @@2:	cmp	byte ptr ds:[OUTPUT_PLATFORM], 2
@@ -637,7 +692,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh
 	push	ax
 	call	ERROR
 	jmp	@@6
-@@5:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@5:	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[bx+GE_NUMBER]
 	push	ax
 	mov	ax, word ptr es:[bx+GE_SIZE]
@@ -677,7 +732,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh
 	or	bx, bx
 	je	@@13
 	sub	bx, 14h
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	dx, word ptr ds:[FIRST_OVERLAY_FRAME]
 	cmp	dx, -1
 	je	@@12
@@ -791,7 +846,7 @@ BUILD_NE_SEGMENT_ENTRY:	push	bp
 	adc	dx, 0
 	mov	word ptr [bp+NA_IMAGE_END_HIGH], dx
 	mov	word ptr [bp+NA_IMAGE_END_LOW], ax
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[bx+GE_SIZE]
 	mov	word ptr [bp+NA_FRAME_SIZE], ax
 	mov	di, bx
@@ -908,7 +963,7 @@ WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[NE_HEADER_OFFSET]
 	xor	bx, bx
 @@1:	cmp	bx, word ptr ds:[GROUP_TABLE_END]
 	jae	@@3
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	push	ax
 	mov	ax, word ptr es:[bx+GE_SIZE]
 	or	ax, word ptr es:[bx+GE_SIZE_HI]
@@ -945,7 +1000,7 @@ WRITE_NE_IMPORTED_NAMES:	xor	bx, bx
 	inc	cx
 @@1:	cmp	bx, word ptr ds:[IMPORT_NAMES_END]
 	jae	@@2
-	mov	es, word ptr ds:[IMPORT_NAMES_SEG]
+	LOADTAB	es, <IMPORT_NAMES_SEG>
 	mov	si, word ptr es:[bx]
 	push	bx
 	xchg	ax, cx
@@ -961,7 +1016,7 @@ WRITE_NE_IMPORTED_NAMES:	xor	bx, bx
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	add	si, 2
 	mov	cl, byte ptr es:[si]
@@ -985,7 +1040,7 @@ WRITE_NE_RELOC_COUNTS:	push	bx
 	sub	si, si
 @@1:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	jae	@@3
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[si+GE_PARAGRAPH]
 	mov	dl, byte ptr es:[si+GE_PARAGRAPH_HI]
 	mov	dh, 0
@@ -1037,7 +1092,7 @@ NE_COUNT_IMPORT_RELOCS:	push	si
 	mov	bx, IMPORT_REF_POOL_SEGS-4
 	jmp	@@5
 @@1:	dec	bx
-	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	cmp	word ptr es:[bx], -2
 	jne	@@4
 	mov	bx, word ptr es:[bx+CM_SEGMENT]
@@ -1048,7 +1103,7 @@ NE_COUNT_IMPORT_RELOCS:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+IMPORT_REF_POOL_SEGS]
+	LOADSEG	es, <si+IMPORT_REF_POOL_SEGS>
 	pop	si
 	mov	di, word ptr es:[si+IR_SYMBOL]
 	mov	bx, word ptr es:[si]
@@ -1057,17 +1112,17 @@ NE_COUNT_IMPORT_RELOCS:	push	si
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	test	byte ptr es:[di+SY_FLAGS], SYF_IMPORTED
 	je	@@4
 	test	bx, 1
 	jne	@@1
-@@3:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@3:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	bx, word ptr es:[bx]
 	cmp	bx, -1
 	je	@@4
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	inc	word ptr es:[bx+GE_RELOC_COUNT]
 @@4:	pop	bx
 	add	si, 4

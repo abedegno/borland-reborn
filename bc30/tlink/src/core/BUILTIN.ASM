@@ -26,9 +26,11 @@ S_OVRTRAP	db	0Bh, '__OVRTRAP__'
 S_EXENAME	db	0Bh, '__EXENAME__'
 S_EXEDATE	db	0Bh, '__EXEDATE__'
 S_OVRPREPARE	db	0Ch, '__OvrPrepare'
+ifndef	IDE
 S_TEXT	db	5, '_TEXT'
 S_EDATA	db	6, '_edata'
 S_END	db	4, '_end'
+endif
 S_FIARQQ	db	6, 'FIARQQ'
 S_FISRQQ	db	6, 'FISRQQ'
 S_FICRQQ	db	6, 'FICRQQ'
@@ -67,8 +69,10 @@ PREDEFINED_NAMES	label	byte
 	db	80h
 	dw	offset S_GHOST, GHOST_NAME
 	db	80h
+ifndef	IDE
 	dw	offset S_TEXT, TEXT_NAME
 	db	80h
+endif
 	dw	offset S_DEBSYM, DEBSYM_NAME
 	db	80h
 	dw	offset S_DEBTYP, DEBTYP_NAME

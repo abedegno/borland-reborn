@@ -83,8 +83,10 @@ READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 	mov	word ptr ds:[MODULE_RECORD_POS+2], ax
 	cmp	byte ptr ds:[LINK_PHASE], 1
 	jne	@@1
+ifndef	IDE
 	cmp	byte ptr ds:[NO_EXT_DICTIONARY], 0
 	je	@@1
+endif
 	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 1
 @@1:	mov	byte ptr ds:[MODULE_ORIGIN], 0
 	mov	si, INPUT_BUFFER
@@ -98,7 +100,7 @@ READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <di+MODULE_POOL_SEGMENTS>
 	pop	di
 	cmp	word ptr es:[di+MD_LIBRARY_PAGE], 0
 	je	NEXT_RECORD
@@ -110,6 +112,12 @@ READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0
 @@2:	cmp	word ptr es:[di+MD_LINK_ORDER], 2
 	jae	NEXT_RECORD
 	jmp	GO_TO_NEXT_LINKED_MODULE
+ifdef	IDE
+; BREAK_SEEN: the user pressed Ctrl-Break: end the link.
+BREAK_SEEN:	call	UPDATE_STATUS
+	mov	ax, 2
+	call	LINKER_FAULT
+else
 ; STOP_ON_BREAK: Ctrl-Break was pressed (BREAK_PRESSED): give INT 23h back and stop with "Terminated by user".
 STOP_ON_BREAK:	PUSH_CONSTANT	<0>
 	PUSH_CONSTANT	<0>
@@ -120,6 +128,7 @@ STOP_ON_BREAK:	PUSH_CONSTANT	<0>
 	mov	ax, 3
 	push	ax
 	call	FATAL_BREAK
+endif
 ; REFILL_NEXT, REFILL_DISPATCH: refill the record buffer (READ_MORE_INPUT), then go on to the next
 ; record, or dispatch the current one.
 REFILL_NEXT:	call	READ_MORE_INPUT
@@ -138,10 +147,17 @@ SKIP_TYPDEF:	nop
 LEAVE_REST_OF_RECORD:	inc	word ptr ds:[SKIPPED_RECORD_COUNT]
 	mov	si, word ptr ds:[RECORD_END]
 	inc	si
+ifdef	IDE
+	mov	ax, DGROUP
+	mov	es, ax
+	cmp	word ptr es:CTRL_C_PRESSED, 1
+	je	BREAK_SEEN
+else
 	mov	ax, _BSS
 	mov	es, ax
 	cmp	word ptr es:BREAK_PRESSED, 1
 	je	STOP_ON_BREAK
+endif
 ; NEXT_RECORD: the next record of the module: check its length, then go to its handler
 ; in the current pass's table.
 NEXT_RECORD:	mov	ax, word ptr ds:[RECORD_LENGTH]
@@ -170,8 +186,12 @@ DISPATCH_RECORD:	mov	cx, word ptr ds:[INPUT_BUFFER_END]
 	mov	word ptr ds:[RECORD_LENGTH], ax
 	add	word ptr ds:[RECORD_LENGTH], 3
 	shr	bx, 1
+ifdef	IDE
+	jb	STOP_RECORDS
+else
 	jb	RECORD_32BIT
 	mov	word ptr ds:[RECORD_IS_32BIT], 0
+endif
 ; DISPATCH_HANDLER: jump to the handler of record type BX (a word index) in the current pass's table.
 DISPATCH_HANDLER:	shl	bx, 1
 	add	bx, word ptr ds:[PASS_RECORD_TABLE]
@@ -184,6 +204,7 @@ DISPATCH_HANDLER:	shl	bx, 1
 	jmp	word ptr cs:[bx]
 ; BAD_RECORD_LENGTH: a record whose length is above INPUT_BUFFER_SIZE+300h ("Bad object file").
 BAD_RECORD_LENGTH:	call	CORRUPT_OBJECT
+ifndef	IDE
 ; RECORD_32BIT: an odd record type (the 32-bit form of a record; RECORD_IS_32BIT set): F1h
 ; (library end) goes to STOP_RECORDS, which ends the reading of the file; under USE32_PROCESSING
 ; the record goes to its handler, otherwise "32-bit record encountered" is fatal.
@@ -198,6 +219,7 @@ RECORD_32BIT:	mov	word ptr ds:[RECORD_IS_32BIT], 1
 	mov	ax, M_RECORD_32BIT
 	push	ax
 	call	FATAL
+endif
 ; STOP_RECORDS: handler for A6h, A8h, AAh (old Intel library records) and F1h (library end,
 ; from RECORD_32BIT): return from READ_MODULE, which ends the reading of the file (PROCESS_FILE_LIST
 ; then closes it).
@@ -317,6 +339,7 @@ DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	jmp	@@12
 @@5:	push	bx
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@6
@@ -364,7 +387,7 @@ DEFINE_EXEINFO_SYMBOLS:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], ax
 	call	ALLOCATE_SEGMENT
@@ -397,7 +420,7 @@ DEFINE_OVERLAY_SYMBOL:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	mov	word ptr es:[bx], di
 	and	byte ptr es:[bx+SY_FLAGS], 0FFh-SYF_EXTERNAL
@@ -418,7 +441,7 @@ FIND_SYMBOL_DEBUG_SCOPE:	push	bp
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	di, si
 	and	di, 3
@@ -445,15 +468,15 @@ FIND_SYMBOL_DEBUG_SCOPE:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	jmp	@@1
 @@3:	mov	bx, word ptr ds:[DEBUG_SCOPE_TABLE_END]
 @@4:	cmp	si, bx
 	jae	@@5
-	mov	es, word ptr ds:[DEBUG_SCOPE_TABLE_SEG]
+	LOADTAB	es, <DEBUG_SCOPE_TABLE_SEG>
 	mov	di, word ptr es:[si]
-	mov	es, word ptr ds:[EXTERN_TABLE_SEG]
+	LOADTAB	es, <EXTERN_TABLE_SEG>
 	mov	di, word ptr es:[di]
 	cmp	di, word ptr [bp+FMS_SYMBOL]
 	je	@@6
@@ -461,7 +484,7 @@ FIND_SYMBOL_DEBUG_SCOPE:	push	bp
 	jmp	@@4
 @@5:	stc
 	jmp	@@7
-@@6:	mov	es, word ptr ds:[DEBUG_SCOPE_TABLE_SEG]
+@@6:	LOADTAB	es, <DEBUG_SCOPE_TABLE_SEG>
 	clc
 @@7:	pop	di
 	pop	cx
@@ -492,7 +515,7 @@ RESOLVE_COMMUNALS:	push	bp
 	mov	si, word ptr es:[di+SY_COMMUNAL_LIST]
 @@1:	cmp	si, -1
 	jae	@@4
-	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	mov	word ptr [bp+CC_RECORD], si
 	mov	ax, word ptr es:[si+CM_RELOC_COUNT]
 	mov	word ptr [bp+CC_RELOC_COUNT], ax
@@ -506,7 +529,7 @@ RESOLVE_COMMUNALS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx+MD_LINK_ORDER], 2
 	jb	@@1
@@ -532,7 +555,7 @@ RESOLVE_COMMUNALS:	push	bp
 @@4:	cmp	word ptr [bp+CC_MODULE], -1
 	jne	@@5
 	jmp	@@15
-@@5:	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+@@5:	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	mov	si, word ptr [bp+CC_BEST_RECORD]
 	mov	word ptr es:[si], -2
 	push	di
@@ -540,7 +563,7 @@ RESOLVE_COMMUNALS:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	ax, word ptr [bp+CC_SIZE_LOW]
 	mov	word ptr es:[di+SY_COMMUNAL_SIZE], ax
@@ -554,7 +577,7 @@ RESOLVE_COMMUNALS:	push	bp
 	cmp	si, -2
 	jb	@@6
 	jmp	@@15
-@@6:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@6:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	cx, word ptr es:[si+SG_PUBLICS]
 	cmp	cx, -1
 	je	@@7
@@ -565,10 +588,10 @@ RESOLVE_COMMUNALS:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_NEXT_IN_SEGMENT], cx
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 @@7:	mov	cx, word ptr [bp+CC_BEST_RELOC_COUNT]
 	add	word ptr es:[si+SG_FIXUP_COUNT], cx
 	add	word ptr ds:[EXE_RELOC_COUNT], cx
@@ -578,7 +601,7 @@ RESOLVE_COMMUNALS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	add	word ptr es:[bx+MD_RELOC_COUNT], cx
 	push	di
@@ -602,7 +625,7 @@ RESOLVE_COMMUNALS:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <di+MODULE_POOL_SEGMENTS>
 	pop	di
 	cmp	byte ptr es:[di+MD_DEBUG_KIND], 0
 	jne	@@9
@@ -640,19 +663,19 @@ RESOLVE_COMMUNALS:	push	bp
 	cmp	dx, word ptr ds:[MAX_COVERAGE_OFFSETS]
 	jbe	@@14
 	mov	word ptr ds:[MAX_COVERAGE_OFFSETS], dx
-@@14:	mov	es, word ptr ds:[DEBUG_SCOPE_TABLE_SEG]
+@@14:	LOADTAB	es, <DEBUG_SCOPE_TABLE_SEG>
 	mov	si, word ptr es:[si]
-	mov	es, word ptr ds:[EXTERN_TABLE_SEG]
+	LOADTAB	es, <EXTERN_TABLE_SEG>
 	mov	si, word ptr es:[si]
 	push	si
 	and	si, 3
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	mov	si, word ptr es:[si]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	or	byte ptr es:[si+SG_MARK], 1
 @@15:	pop	di
 	pop	si
@@ -677,7 +700,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	si, word ptr es:[di+SY_NAME]
 	push	si
@@ -685,7 +708,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	cmp	byte ptr es:[si+NM_TEXT], 40h
 	mov	di, MESSAGE_NAME_1
@@ -701,7 +724,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	si, word ptr es:[si]
 	mov	di, MESSAGE_NAME_2
@@ -714,7 +737,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	push	cs
 	mov	ax, offset MODULE_ENTRY_SIZES+6
 	push	ax
-	call	far ptr STRING_APPEND
+	OUTCALL	STRING_APPEND
 	pop	bx
 	push	bx
 	push	ss
@@ -725,7 +748,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	mov	si, word ptr es:[bx]
 	push	si
@@ -733,7 +756,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	inc	si
 	inc	si
@@ -746,7 +769,7 @@ REPORT_SYMBOL_CONFLICT:	push	ax
 	push	ss
 	lea	ax, [bp+CC_NAME_BUFFER]
 	push	ax
-	call	far ptr STRING_APPEND
+	OUTCALL	STRING_APPEND
 	push	ds
 	mov	ax, MESSAGE_NAME_2
 	push	ax
@@ -792,7 +815,7 @@ ALLOCATE_COMMUNAL:	push	bp
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	mov	ax, word ptr es:[si+SY_MODULE]
 	mov	word ptr [bp+CTB_MODULE], ax
@@ -801,8 +824,12 @@ ALLOCATE_COMMUNAL:	push	bp
 	jmp	@@12
 @@1:	mov	ax, word ptr es:[si+SY_COMMUNAL_SIZE]
 	mov	word ptr [bp+CTB_SIZE_LOW], ax
+ifdef	IDE
+	mov	word ptr [bp-6], 0
+else
 	mov	ax, word ptr es:[si+SY_COMMUNAL_SIZE+2]
 	mov	word ptr [bp+CTB_SIZE_HIGH], ax
+endif
 	mov	di, word ptr es:[si]
 	mov	word ptr [bp+CTB_KIND], di
 	cmp	di, -2
@@ -839,7 +866,7 @@ ALLOCATE_COMMUNAL:	push	bp
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	mov	word ptr es:[si+SY_COMMUNAL_SIZE+2], ax
 	mov	word ptr es:[si+SY_COMMUNAL_SIZE], ax
@@ -856,12 +883,12 @@ ALLOCATE_COMMUNAL:	push	bp
 	mov	word ptr ds:[NEAR_COMDEF_SEGMENT], di
 	mov	ax, word ptr ds:[COMDEF_NAME]
 	mov	word ptr es:[di+SD_NAME], ax
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr ds:[DGROUP_NAME]
 	mov	word ptr es:[di+SG_FRAME], ax
 	mov	dx, word ptr ds:[BSS_NAME]
 	mov	al, 48h
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	byte ptr es:[di+SD_ACBP], al
 	mov	word ptr es:[di+SD_CLASS], dx
 	mov	ax, word ptr [bp+CTB_MODULE]
@@ -877,11 +904,14 @@ ALLOCATE_COMMUNAL:	push	bp
 @@9:	pop	ax
 	mov	word ptr es:[di], ax
 	xchg	ax, di
-@@10:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@10:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	ax, word ptr es:[di+SD_LENGTH]
 	push	ax
 	add	ax, word ptr [bp+CTB_SIZE_LOW]
 	mov	word ptr es:[di+SD_LENGTH], ax
+ifdef	IDE
+	jb	@@13
+else
 	mov	al, byte ptr es:[di+SD_LENGTH_HI]
 	mov	ah, 0
 	push	ax
@@ -891,15 +921,20 @@ ALLOCATE_COMMUNAL:	push	bp
 	jne	@@11
 	cmp	ax, 0
 	jne	@@13
+endif
 @@11:	push	si
 	and	si, 3
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
+ifdef	IDE
+	pop	word ptr es:[si+4]
+else
 	pop	word ptr es:[si+SY_COMMUNAL_SIZE+2]
 	pop	word ptr es:[si+SY_COMMUNAL_SIZE]
+endif
 	mov	word ptr es:[si], di
 	and	byte ptr es:[si+SY_FLAGS], 0FFh-SYF_COMMUNAL
 @@12:	pop	di
@@ -970,13 +1005,13 @@ NEW_COMDEF_SEGMENT:	push	cx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], ax
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[di], 0FFFFh
 	pop	si
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	pop	cx
 	mov	byte ptr es:[di+SD_ACBP], cl
 	mov	dx, word ptr ds:[FAR_BSS_NAME]
@@ -996,7 +1031,7 @@ NEW_COMDEF_SEGMENT:	push	cx
 	xchg	ax, di
 	pop	ax
 	pop	dx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	word ptr es:[di+SD_LENGTH], ax
 	mov	byte ptr es:[di+SD_LENGTH_HI], dl
 	cmp	word ptr [bp+CTB_FIRST_SEGMENT], -1
@@ -1021,7 +1056,7 @@ ALLOCATE_COMMUNALS:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	jmp	@@5
 @@2:	test	byte ptr es:[di+SY_FLAGS], SYF_LOCAL or SYF_EXTERNAL
@@ -1035,7 +1070,7 @@ ALLOCATE_COMMUNALS:	push	ax
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	mov	ax, word ptr es:[bx+MD_LINK_ORDER]
 	pop	bx
@@ -1044,7 +1079,7 @@ ALLOCATE_COMMUNALS:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	cmp	ax, 2
 	jae	@@3
@@ -1081,12 +1116,12 @@ PROCESS_MODULE:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	cmp	word ptr es:[si+MD_LINK_ORDER], 2
 	jb	@@2
 	ret
-@@1:	mov	ax, 4
+@@1:	mov	ax, M_LINKER_STACK_OVERFLOW
 	push	ax
 	call	FATAL
 @@2:	push	bp
@@ -1126,14 +1161,14 @@ PROCESS_MODULE:	push	si
 @@5:	cmp	bx, cx
 	jb	@@6
 	jmp	@@10
-@@6:	mov	es, word ptr ds:[EXTERN_TABLE_SEG]
+@@6:	LOADTAB	es, <EXTERN_TABLE_SEG>
 	mov	si, word ptr es:[bx]
 	push	si
 	and	si, 3
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	or	byte ptr es:[si+SY_FLAGS], SYF_REFERENCED
 	test	byte ptr es:[si+SY_FLAGS], SYF_COMMUNAL or SYF_EXTERNAL
@@ -1143,7 +1178,7 @@ PROCESS_MODULE:	push	si
 	test	byte ptr es:[si+SY_FLAGS], SYF_IMPORTED
 	je	@@8
 	mov	si, word ptr es:[si+SY_IMPORT]
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	mov	word ptr es:[si+IMP_REFERENCED], 0FFFFh
 	jmp	@@9
 @@7:	mov	bx, word ptr es:[si+MD_EXTERN_BASE]
@@ -1156,7 +1191,7 @@ PROCESS_MODULE:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	cx, word ptr es:[si+MD_EXTERN_BASE]
 	mov	word ptr [bp+PM_NEXT_MODULE], si
@@ -1166,7 +1201,7 @@ PROCESS_MODULE:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	jmp	@@5
 @@8:	mov	si, word ptr es:[si+SY_MODULE]
@@ -1179,7 +1214,7 @@ PROCESS_MODULE:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	inc	dx
 	mov	word ptr es:[si+MD_LINK_ORDER], dx
@@ -1196,13 +1231,13 @@ PROCESS_MODULE:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	cx, word ptr es:[si+MD_SEGMENT_BASE]
 @@12:	pop	si
 @@13:	cmp	bx, cx
 	jae	@@17
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	push	ax
 	mov	ax, word ptr es:[bx+SD_CLASS]
 	cmp	ax, word ptr ds:[DEBSYM_NAME]
@@ -1244,7 +1279,7 @@ PROCESS_MODULES:	xor	ax, ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	cmp	word ptr es:[si+MD_LINK_ORDER], 1
 	je	@@2
@@ -1258,7 +1293,7 @@ PROCESS_MODULES:	xor	ax, ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 @@3:	cmp	word ptr es:[si+MD_LINK_ORDER], 0
 	jne	@@4
@@ -1270,7 +1305,7 @@ PROCESS_MODULES:	xor	ax, ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]
 	mov	bh, 0
@@ -1288,7 +1323,7 @@ PROCESS_MODULES:	xor	ax, ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	jmp	@@3
 @@6:	add	sp, 2
@@ -1310,7 +1345,7 @@ CHECK_OVR_PREPARE:	mov	si, offset S_OVRPREPARE
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	test	byte ptr es:[bx+SY_FLAGS], SYF_COMMUNAL or SYF_EXTERNAL
 	jne	@@1
@@ -1320,7 +1355,7 @@ CHECK_OVR_PREPARE:	mov	si, offset S_OVRPREPARE
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx+MD_LINK_ORDER], 2
 	jae	@@1
@@ -1342,7 +1377,7 @@ CHECK_OVR_PREPARE:	mov	si, offset S_OVRPREPARE
 ; DOSSEG _TEXT segment (DOSSEG_TEXT_SEGMENT) first, then entry order.
 COMPARE_SEGMENT_ORDER:	push	bx
 	push	ax
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	test	byte ptr es:[si+SD_ACBP], 0E0h
 	je	@@1
 	test	byte ptr es:[di+SD_ACBP], 0E0h
@@ -1379,7 +1414,7 @@ COMPARE_SEGMENT_ORDER:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	ax, word ptr es:[bx]
 	pop	bx
@@ -1388,26 +1423,32 @@ COMPARE_SEGMENT_ORDER:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx], ax
 	jmp	@@6
-@@4:	cmp	byte ptr ds:[DOSSEG_ORDER], 1
+@@4:
+ifndef	IDE
+	cmp	byte ptr ds:[DOSSEG_ORDER], 1
 	jne	@@5
 	mov	ax, word ptr ds:[DOSSEG_TEXT_SEGMENT]
 	cmp	si, ax
 	je	@@1
 	cmp	di, ax
 	je	@@2
+endif
 @@5:	cmp	si, di
 @@6:	lahf
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	sahf
 	pop	ax
 	pop	bx
 	ret
-@@7:	cmp	byte ptr ds:[DOSSEG_ORDER], 1
+@@7:
+ifndef	IDE
+	cmp	byte ptr ds:[DOSSEG_ORDER], 1
 	je	@@9
+endif
 @@8:	push	word ptr es:[si+SD_CLASS]
 	mov	bx, word ptr es:[di+SD_CLASS]
 	push	bx
@@ -1415,7 +1456,7 @@ COMPARE_SEGMENT_ORDER:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	ax, word ptr es:[bx]
 	pop	bx
@@ -1424,10 +1465,11 @@ COMPARE_SEGMENT_ORDER:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx], ax
 	jmp	@@6
+ifndef	IDE
 @@9:	push	si
 	push	di
 	push	cx
@@ -1557,6 +1599,7 @@ COMPARE_SEGMENT_ORDER:	push	bx
 	jmp	@@6
 @@28:	xor	al, al
 	jmp	@@27
+endif
 ; ASSIGN_STUB_OFFSETS: BX = stub segment entry, DI = overlay segment entry (ES =
 ; SEGMENT_TABLE_SEG). Points the overlay segment at its stub (SG_STUB_SEGMENT), gives each of
 ; its publics a 5-byte stub entry (SY_STUB_OFFSET) from the stub's current length (SD_LENGTH,
@@ -1567,7 +1610,7 @@ ASSIGN_STUB_OFFSETS:	push	ax
 	mov	ax, word ptr es:[bx+SG_PUBLICS]
 	mov	si, word ptr es:[di+SG_PUBLICS]
 	mov	word ptr es:[di+SG_STUB_SEGMENT], bx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	cx, word ptr es:[bx+SD_LENGTH]
 @@1:	cmp	si, -1
 	je	@@2
@@ -1576,7 +1619,7 @@ ASSIGN_STUB_OFFSETS:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	push	word ptr es:[si+SY_NEXT_IN_SEGMENT]
 	mov	word ptr es:[si+SY_STUB_OFFSET], cx
@@ -1585,9 +1628,9 @@ ASSIGN_STUB_OFFSETS:	push	ax
 	add	cx, 5
 	pop	si
 	jmp	@@1
-@@2:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@2:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[bx+SG_PUBLICS], ax
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	word ptr es:[bx+SD_LENGTH], cx
 	pop	si
 	pop	cx
@@ -1608,7 +1651,7 @@ MAKE_STUB_SEGMENTS:	push	bp
 	xor	si, si
 	mov	ax, word ptr ds:[SEGDEF_TABLE_END]
 	mov	word ptr [bp+MSS_TABLE_END], ax
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	jmp	@@3
 @@1:	jmp	@@7
 @@2:	add	si, size SEGMENT_ENTRY
@@ -1617,7 +1660,7 @@ MAKE_STUB_SEGMENTS:	push	bp
 	cmp	word ptr es:[si+SG_NEXT_COMBINED], -1
 	je	@@2
 	mov	dx, word ptr es:[si+SG_FRAME]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	call	SEGMENT_CLASS_KIND
 	mov	byte ptr [bp+MSS_KIND], al
 	mov	di, si
@@ -1642,11 +1685,11 @@ MAKE_STUB_SEGMENTS:	push	bp
 	jae	@@4
 	call	FAIL_TABLE_LIMIT
 @@4:	mov	word ptr es:[di], bx
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	di, si
 	jmp	@@6
 @@5:	mov	ax, 0FFFFh
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	xchg	word ptr es:[di+SG_NEXT_COMBINED], ax
 	cmp	ax, 0FFFEh
 	je	@@2
@@ -1668,10 +1711,10 @@ MAKE_STUB_SEGMENTS:	push	bp
 ; that has a group gives SI its group name.
 FIND_EARLIER_SEGMENT:	push	cx
 	push	dx
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	cx, word ptr es:[si+SG_FRAME]
 	jmp	@@2
-@@1:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@1:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	add	bx, size SEGMENT_ENTRY
 @@2:	cmp	bx, si
 	jae	@@6
@@ -1679,13 +1722,13 @@ FIND_EARLIER_SEGMENT:	push	cx
 	jne	@@3
 	cmp	cx, -1
 	jne	@@4
-@@3:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@3:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	ax, word ptr es:[bx+SD_NAME]
 	jne	@@1
 	mov	dx, word ptr es:[si+SD_CLASS]
 	cmp	dx, word ptr es:[bx+SD_CLASS]
 	jne	@@1
-@@4:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@4:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	dh, byte ptr es:[bx+SD_ACBP]
 	cmp	dh, 0FFh
 	je	@@1
@@ -1701,10 +1744,10 @@ FIND_EARLIER_SEGMENT:	push	cx
 @@7:	add	bx, size SEGMENT_ENTRY
 	cmp	bx, word ptr ds:[SEGDEF_TABLE_END]
 	jae	@@5
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	cmp	cx, word ptr es:[bx+SG_FRAME]
 	je	@@7
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	ax, word ptr es:[bx+SD_NAME]
 	jne	@@7
 	mov	dx, word ptr es:[si+SD_CLASS]
@@ -1717,7 +1760,7 @@ FIND_EARLIER_SEGMENT:	push	cx
 	je	@@7
 	test	dh, 2
 	jne	@@7
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	cx, word ptr es:[bx+SG_FRAME]
 	mov	word ptr es:[si+SG_FRAME], cx
 	jmp	@@5
@@ -1735,12 +1778,12 @@ LINK_COMBINED_SEGMENTS:	push	bp
 	jmp	@@3
 @@1:	cmp	si, word ptr ds:[NEAR_COMDEF_SEGMENT]
 	je	@@4
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	byte ptr es:[si+SD_ACBP], 0FFh
 @@2:	add	si, size SEGMENT_ENTRY
 @@3:	cmp	si, word ptr ds:[SEGDEF_TABLE_END]
 	jae	@@6
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	dl, byte ptr es:[si+SD_ACBP]
 	cmp	dl, 0FFh
 	je	@@2
@@ -1750,24 +1793,24 @@ LINK_COMBINED_SEGMENTS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	mov	ax, word ptr es:[bx+MD_LINK_ORDER]
 	cmp	ax, 1
 	je	@@1
-@@4:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@4:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[si+SG_NEXT_COMBINED], 0FFFEh
 	test	dl, 1Ch
 	je	@@2
 	test	dl, 2
 	jne	@@2
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	ax, word ptr es:[si+SD_NAME]
 	xor	bx, bx
 	call	FIND_EARLIER_SEGMENT
 	cmp	bx, si
 	jae	@@2
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[si+SG_FRAME]
 	cmp	ax, 0FFFFh
 	je	@@5
@@ -1789,9 +1832,9 @@ LINK_COMBINED_SEGMENTS:	push	bp
 @@7:	push	bx
 	push	si
 	push	di
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	push	word ptr es:[si+SD_NAME]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	push	word ptr es:[bx]
 	mov	di, MESSAGE_NAME_2
 	mov	si, ax
@@ -1802,7 +1845,7 @@ LINK_COMBINED_SEGMENTS:	push	bp
 	push	cs
 	mov	ax, offset MODULE_ENTRY_SIZES+12h
 	push	ax
-	call	far ptr STRING_APPEND
+	OUTCALL	STRING_APPEND
 	mov	di, MESSAGE_NAME_1
 	pop	si
 	call	TAKE_NAME
@@ -1812,7 +1855,7 @@ LINK_COMBINED_SEGMENTS:	push	bp
 	push	ds
 	mov	ax, MESSAGE_NAME_1
 	push	ax
-	call	far ptr STRING_APPEND
+	OUTCALL	STRING_APPEND
 	pop	si
 	mov	di, MESSAGE_NAME_1
 	call	TAKE_NAME
@@ -1830,7 +1873,7 @@ LINK_COMBINED_SEGMENTS:	push	bp
 	pop	di
 	pop	si
 	pop	bx
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	jmp	@@5
 ; CHECK_SEGMENT_SIZE: (a phase of PERFORM_LINK) walk the sorted segment list and form the combined
 ; segments: each segment's SG_LEADER is itself, or the first of a run of non-absolute, non-
@@ -1856,9 +1899,9 @@ CHECK_SEGMENT_SIZE:	push	bp
 	jb	@@3
 	jmp	@@20
 @@3:	mov	word ptr [bp+CSS_SORT_INDEX], di
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	si, word ptr es:[di]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	call	SEGMENT_CLASS_KIND
 	mov	byte ptr [bp+CSS_KIND], al
 	cmp	al, 0FFh
@@ -1883,7 +1926,7 @@ CHECK_SEGMENT_SIZE:	push	bp
 	mov	al, byte ptr es:[si+SD_LENGTH_HI]
 	mov	ah, 0
 	mov	word ptr [bp+CSS_END_HIGH], ax
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[si+SG_LEADER], si
 	cmp	byte ptr ds:[PACK_CODE_SEGMENTS], 1
 	jne	@@8
@@ -1900,12 +1943,12 @@ CHECK_SEGMENT_SIZE:	push	bp
 	mov	word ptr es:[di+PK_SIZE], ax
 	mov	word ptr [bp+CSS_PACK_RECORD], di
 @@8:	jmp	@@18
-@@9:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@9:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[si+SG_LEADER], cx
 	cmp	al, 18h
 	jb	@@11
 	mov	di, cx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	ax, word ptr es:[si+SD_LENGTH]
 	cmp	ax, word ptr es:[di+SD_LENGTH]
 	jbe	@@10
@@ -1916,7 +1959,7 @@ CHECK_SEGMENT_SIZE:	push	bp
 	mov	ax, word ptr [bp+CSS_END_LOW]
 	push	cx
 	push	bx
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	cl, byte ptr es:[si+SD_ACBP]
 	and	cl, 0E0h
 	cmp	cl, 40h
@@ -1946,12 +1989,16 @@ CHECK_SEGMENT_SIZE:	push	bp
 	je	@@17
 	or	ax, ax
 	je	@@17
+ifdef	IDE
+	jmp	short @@21
+else
 	cmp	byte ptr ds:[USE32_PROCESSING], 0
 	je	@@21
+endif
 @@17:	cmp	byte ptr ds:[PACK_CODE_SEGMENTS], 1
 	jne	@@18
 	mov	di, word ptr [bp+CSS_PACK_RECORD]
-	mov	es, word ptr ds:[PACK_SIZE_TABLE_SEG]
+	LOADTAB	es, <PACK_SIZE_TABLE_SEG>
 	mov	word ptr es:[di+PK_SIZE_HI], dx
 	mov	word ptr es:[di+PK_SIZE], ax
 @@18:	cmp	byte ptr [bp+CSS_KIND], 0FFh
@@ -1971,7 +2018,7 @@ CHECK_SEGMENT_SIZE:	push	bp
 	ret
 @@21:	cmp	word ptr ds:[SEGMENT_OVER_64K_REPORTED], -1
 	jne	@@18
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	push	ax
 	push	bx
 	push	cx
@@ -2011,7 +2058,7 @@ SET_STACK_SEGMENT_SIZE:	push	ax
 	or	si, si
 	je	@@5
 	mov	cx, 0FFFFh
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	jmp	@@4
 @@1:	call	SEGMENT_CLASS_KIND
 	cmp	al, 0FFh
@@ -2045,7 +2092,7 @@ NOTE_GROUP_END:	push	cx
 	xor	bx, bx
 @@1:	cmp	bx, word ptr ds:[GROUP_END_TABLE_END]
 	jae	@@2
-	mov	es, word ptr ds:[GROUP_END_TABLE_SEG]
+	LOADTAB	es, <GROUP_END_TABLE_SEG>
 	cmp	word ptr es:[bx], cx
 	je	@@4
 	add	bx, 4
@@ -2068,7 +2115,7 @@ GET_VALUE_OF_NAME:	push	bp
 	xor	di, di
 @@1:	cmp	di, word ptr ds:[GROUP_END_TABLE_END]
 	jae	@@2
-	mov	es, word ptr ds:[GROUP_END_TABLE_SEG]
+	LOADTAB	es, <GROUP_END_TABLE_SEG>
 	mov	ax, word ptr [bp+FPV_NAME]
 	cmp	word ptr es:[di], ax
 	je	@@3
@@ -2083,9 +2130,9 @@ GET_VALUE_OF_NAME:	push	bp
 ; NOTE_GROUP_ENDS: NOTE_GROUP_END for every entry of the sort list, from the end, so that the last segment of a group counts.
 NOTE_GROUP_ENDS:	mov	si, word ptr ds:[SORT_LIST_END]
 	jmp	@@2
-@@1:	mov	es, word ptr ds:[SORT_LIST_SEG]
+@@1:	LOADTAB	es, <SORT_LIST_SEG>
 	mov	di, word ptr es:[si]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	call	NOTE_GROUP_END
 @@2:	sub	si, 2
 	jae	@@1
@@ -2121,7 +2168,7 @@ ALLOC_GROUP_ENTRY:	push	ax
 ; above PACK_CODE_LIMIT (when nonzero); otherwise carry clear, AX = the new frame size.
 FITS_PACKED_FRAME:	push	di
 	xor	di, di
-	mov	es, word ptr ds:[PACK_SIZE_TABLE_SEG]
+	LOADTAB	es, <PACK_SIZE_TABLE_SEG>
 	jmp	@@2
 @@1:	cmp	si, word ptr es:[di]
 	je	@@4
@@ -2181,9 +2228,10 @@ ASSIGN_FRAMES:	push	bp
 @@3:	cmp	si, word ptr ds:[SORT_LIST_END]
 	jae	@@1
 	mov	word ptr [bp+CG_SORT_INDEX], si
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	si, word ptr es:[si]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
+ifndef	IDE
 	cmp	byte ptr ds:[DOSSEG_ORDER], 1
 	jne	@@5
 	mov	cx, word ptr es:[si+SG_FRAME]
@@ -2204,7 +2252,8 @@ ASSIGN_FRAMES:	push	bp
 	cmp	dx, word ptr ds:[STACK_NAME]
 	jne	@@5
 	mov	word ptr ds:[END_SEGMENT], si
-@@5:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+endif
+@@5:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	call	SEGMENT_CLASS_KIND
 	mov	byte ptr [bp+CG_KIND], al
 	mov	dl, byte ptr es:[si+SD_ACBP]
@@ -2216,7 +2265,7 @@ ASSIGN_FRAMES:	push	bp
 	mov	al, byte ptr es:[si+SD_LENGTH_HI]
 	mov	ah, 0
 	mov	word ptr [bp+CG_LENGTH_HIGH], ax
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	xor	ax, ax
 	xchg	word ptr es:[si+SG_FIXUP_COUNT], ax
 	mov	word ptr [bp+CG_RELOC_COUNT], ax
@@ -2273,7 +2322,7 @@ ASSIGN_FRAMES:	push	bp
 	push	ax
 	call	WARNING
 	pop	si
-@@9:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@9:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr [bp+CG_CURRENT_GROUP]
 	mov	word ptr es:[si+SG_FRAME], ax
 @@10:	mov	di, word ptr [bp+CG_CURRENT_GROUP]
@@ -2282,7 +2331,7 @@ ASSIGN_FRAMES:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <di+NAME_POOL_SEGMENTS>
 	pop	di
 	mov	di, word ptr es:[di]
 	jmp	@@23
@@ -2294,14 +2343,14 @@ ASSIGN_FRAMES:	push	bp
 @@13:	test	dl, 2
 	je	@@14
 	jmp	@@18
-@@14:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@14:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	ax, word ptr es:[si+SD_NAME]
 	mov	bx, word ptr [bp+CG_SORT_INDEX]
 	sub	bx, 2
 	jl	@@16
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	bx, word ptr es:[bx]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	ax, word ptr es:[bx+SD_NAME]
 	jne	@@16
 	mov	ax, word ptr es:[bx+SD_CLASS]
@@ -2312,7 +2361,7 @@ ASSIGN_FRAMES:	push	bp
 	je	@@16
 	test	dh, 2
 	jne	@@16
-@@15:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@15:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	di, word ptr es:[bx+SG_FRAME]
 	jmp	@@23
 @@16:	cmp	byte ptr ds:[PACK_CODE_SEGMENTS], 1
@@ -2335,7 +2384,7 @@ ASSIGN_FRAMES:	push	bp
 @@17:	mov	di, word ptr [bp+CG_LAST_FRAME]
 	cmp	di, -1
 	je	@@19
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	cmp	word ptr es:[di+GE_SIZE], 0
 	jne	@@19
 	cmp	word ptr es:[di+GE_SIZE_HI], 0
@@ -2370,13 +2419,13 @@ ASSIGN_FRAMES:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], di
-@@22:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@22:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	word ptr es:[si+SG_FRAME], di
 	jmp	@@37
-@@23:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@23:	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[di+GE_FIRST_SEGMENT]
 	mov	word ptr [bp+CG_FRAME_FIRST], ax
 	mov	dh, dl
@@ -2414,7 +2463,7 @@ ASSIGN_FRAMES:	push	bp
 	ja	@@31
 	mov	bx, 0Fh
 	jmp	@@33
-@@29:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@29:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	push	word ptr es:[bx+SG_OFFSET]
 	push	word ptr es:[bx+SG_OFFSET_HI]
 	cmp	dh, 18h
@@ -2434,16 +2483,18 @@ ASSIGN_FRAMES:	push	bp
 	push	cx
 @@35:	add	ax, word ptr [bp+CG_LENGTH_LOW]
 	adc	cx, word ptr [bp+CG_LENGTH_HIGH]
+ifndef	IDE
 	cmp	byte ptr ds:[USE32_PROCESSING], 0
 	jne	@@36
+endif
 	or	cx, cx
 	je	@@36
 	or	ax, ax
 	jne	@@40
-@@36:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@36:	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	word ptr es:[di+GE_SIZE], ax
 	mov	word ptr es:[di+GE_SIZE_HI], cx
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	pop	cx
 	mov	byte ptr es:[si+SG_OFFSET_HI], cl
 	pop	word ptr es:[si+SG_OFFSET]
@@ -2468,7 +2519,7 @@ ASSIGN_FRAMES:	push	bp
 	cmp	byte ptr [bp+CG_KIND], 1
 	jne	@@38
 	mov	word ptr [bp+CG_PACK_SEGMENT], si
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[di+GE_SIZE]
 	mov	word ptr [bp+CG_PACK_SIZE], ax
 @@38:	jmp	@@2
@@ -2477,7 +2528,7 @@ ASSIGN_FRAMES:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret
-@@40:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@40:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	cmp	word ptr [bp+CG_CURRENT_GROUP], -1
 	jne	@@41
 	cmp	word ptr es:[si], -1
@@ -2573,7 +2624,7 @@ PLACE_FRAME:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	cmp	si, word ptr ds:[FIRST_OVERLAY_FRAME]
 	jne	@@1
 	call	PLACE_FBOV_HEADER
-@@1:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@1:	LOADTAB	es, <GROUP_TABLE_SEG>
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	jne	@@2
 	mov	al, byte ptr es:[si+GE_KIND]
@@ -2663,7 +2714,7 @@ PLACE_FRAME:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	cmp	bx, -1
 	je	@@14
 	mov	byte ptr [bp+CST_HAVE_STACK], 1
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[bx+SG_OFFSET]
 	mov	cl, 4
 	shr	ax, cl
@@ -2673,11 +2724,13 @@ PLACE_FRAME:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	pop	bx
 	mov	word ptr ds:[EXE_INITIAL_SP], ax
 	pop	ax
+ifndef	IDE
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
 	je	COM_HAS_STACK
+endif
 	cmp	byte ptr [bp+CST_HAVE_STACK], 1
 	je	@@15
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	cmp	word ptr es:[si+GE_SIZE_HI], 0
 	je	ADVANCE_IMAGE_SIZE
 	jmp	BAD_STACK_OFFSET
@@ -2696,8 +2749,10 @@ ADVANCE_IMAGE_SIZE:	add	cx, ax
 ; bytes.
 IMAGE_SIZE_KNOWN:	mov	word ptr ds:[IMAGE_SIZE+2], dx
 	mov	word ptr ds:[IMAGE_SIZE], cx
+ifndef	IDE
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
 	je	COM_HEADER_SIZE
+endif
 	mov	word ptr ds:[RELOC_FILE_POS], 3Eh
 	mov	word ptr ds:[RELOC_FILE_POS+2], 0
 	mov	ax, word ptr ds:[EXE_RELOC_COUNT]
@@ -2714,12 +2769,14 @@ STORE_HEADER_SIZE:	mov	word ptr ds:[EXE_HEADER_PARAS], ax
 	mov	sp, bp
 	pop	bp
 	ret
+ifndef	IDE
 ; COM_HAS_STACK: a COM file cannot have a stack segment.
 COM_HAS_STACK:	xor	ax, ax
 	push	ax
 	mov	ax, M_COM_STACK_SEGMENT
 	push	ax
 	call	FATAL
+endif
 ; BAD_STACK_OFFSET: the program's stack would start at a bad offset: report it and go on.
 BAD_STACK_OFFSET:	push	ax
 	push	bx
@@ -2740,6 +2797,7 @@ BAD_STACK_OFFSET:	push	ax
 	pop	bx
 	pop	ax
 	jmp	ADVANCE_IMAGE_SIZE
+ifndef	IDE
 ; COM_HEADER_SIZE: a COM file has no header, and at most 64K.
 COM_HEADER_SIZE:	push	cx
 	call	IS_COM_OUTPUT
@@ -2754,6 +2812,7 @@ COM_HEADER_SIZE:	push	cx
 	mov	ax, M_COM_OVER_64K
 	push	ax
 	call	FATAL
+endif
 ; ADD_FRAME_BASES: (a phase of PERFORM_LINK) for each live, non-absolute segment (SD_ACBP not FFh,
 ; align bits E0h not 0), add its frame's GE_FRAME_OFFSET (the base address AND 0Fh) to its
 ; SG_OFFSET (carry into SG_OFFSET_HI), so the offset counts from the frame's GE_PARAGRAPH.
@@ -2764,18 +2823,20 @@ ADD_FRAME_BASES:	push	ax
 	push	di
 	sub	si, si
 	jmp	@@3
-@@1:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@1:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	byte ptr es:[si+SD_ACBP], 0FFh
 	je	@@2
 	test	byte ptr es:[si+SD_ACBP], 0E0h
 	je	@@2
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	di, word ptr es:[si+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[di+GE_FRAME_OFFSET]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	add	word ptr es:[si+SG_OFFSET], ax
+ifndef	IDE
 	adc	byte ptr es:[si+SG_OFFSET_HI], 0
+endif
 @@2:	add	si, size SEGMENT_ENTRY
 @@3:	cmp	si, word ptr ds:[SEGDEF_TABLE_END]
 	jb	@@1
@@ -2800,7 +2861,7 @@ RELOCATE_PUBLICS:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	jmp	@@4
 @@2:	mov	al, byte ptr es:[si+SY_FLAGS]
@@ -2809,19 +2870,23 @@ RELOCATE_PUBLICS:	push	ax
 	test	al, 2
 	jne	@@3
 	mov	di, word ptr es:[si]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[di+SG_OFFSET]
+ifndef	IDE
 	mov	dl, byte ptr es:[di+SG_OFFSET_HI]
 	mov	dh, 0
+endif
 	push	si
 	and	si, 3
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	add	word ptr es:[si+SY_OFFSET], ax
+ifndef	IDE
 	adc	word ptr es:[si+SY_OFFSET+2], dx
+endif
 @@3:	add	si, word ptr ds:[SYMBOL_ENTRY_SIZE]
 @@4:	cmp	si, word ptr [bx+PL_FREE]
 	jb	@@2
@@ -2851,7 +2916,7 @@ SPLIT_FRAME_BASES:	push	bp
 @@2:	add	si, 14h
 @@3:	cmp	si, word ptr ds:[GROUP_TABLE_END]
 	jae	@@4
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	cmp	byte ptr es:[si+GE_KIND], 0FEh
 	jne	@@1
 	mov	ax, word ptr es:[si+GE_FRAME_OFFSET]
@@ -3100,13 +3165,13 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0
 	cmp	bx, -1
 	jne	@@1
 	jmp	@@7
-@@1:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@1:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	byte ptr es:[bx+SD_ACBP], 0FFh
 	jne	@@2
 	jmp	@@7
 @@2:	mov	si, word ptr es:[bx+SD_MODULE]
 	mov	dx, word ptr es:[bx+SD_LENGTH]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	bx, word ptr es:[bx+SG_FRAME]
 	push	dx
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 3
@@ -3114,7 +3179,7 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0
 	mov	word ptr ds:[WANT_SEGMENT_TABLE], 1
 	mov	ax, word ptr ds:[NE_SEGMENT_COUNT]
 	push	bx
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	bx, word ptr ds:[FIRST_OVERLAY_FRAME]
 	cmp	bx, -1
 	je	@@3
@@ -3127,7 +3192,7 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	add	word ptr es:[si+MD_RELOC_COUNT], ax
 	add	word ptr ds:[EXE_RELOC_COUNT], ax
@@ -3150,12 +3215,12 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0
 	mov	di, word ptr ds:[EXEDATE_SYMBOL]
 	call	SET_SYMBOL_OFFSET
 @@6:	add	dx, 4
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	pop	ax
 	sub	ax, dx
 	sub	word ptr es:[bx+GE_SIZE], ax
 	mov	bx, word ptr ds:[EXEINFO_SEGMENT]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	word ptr es:[bx+SD_LENGTH], dx
 @@7:	ret
 ; SET_SYMBOL_OFFSET: give symbol DI the offset DX.
@@ -3164,7 +3229,7 @@ SET_SYMBOL_OFFSET:	push	di
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	word ptr es:[di+SY_OFFSET], dx
 	ret
@@ -3182,7 +3247,7 @@ CHECK_OVERLAY_MANAGER:	mov	si, offset S_OVRTRAP
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	test	byte ptr es:[bx+SY_FLAGS], SYF_EXTERNAL
 	je	@@3
@@ -3200,9 +3265,9 @@ CHECK_OVERLAY_MANAGER:	mov	si, offset S_OVRTRAP
 @@3:	mov	ax, word ptr es:[bx+SY_OFFSET]
 	mov	word ptr ds:[OVRTRAP_OFFSET], ax
 	mov	bx, word ptr es:[bx]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	bx, word ptr es:[bx+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[bx+GE_PARAGRAPH]
 	mov	word ptr ds:[OVRTRAP_FRAME], ax
 	clc
@@ -3217,7 +3282,7 @@ SEGMENT_EXTENT:	push	cx
 	sub	ax, ax
 	cwd
 	jmp	@@4
-@@1:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@1:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	cl, byte ptr es:[di+SD_ACBP]
 	and	cl, 1Ch
 	cmp	cl, 8
@@ -3236,19 +3301,19 @@ SEGMENT_EXTENT:	push	cx
 @@3:	mov	dl, byte ptr es:[di+SD_LENGTH_HI]
 	mov	ax, word ptr es:[di+SD_LENGTH]
 	jmp	@@5
-@@4:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+@@4:	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[di+SG_OFFSET]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	add	ax, word ptr es:[di+SD_LENGTH]
 	mov	dl, byte ptr es:[di+SD_LENGTH_HI]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	adc	dl, byte ptr es:[di+SG_OFFSET_HI]
 @@5:	add	bx, 2
 	cmp	bx, word ptr ds:[SORT_LIST_END]
 	jae	@@6
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	di, word ptr es:[bx]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	cmp	si, word ptr es:[di+SG_LEADER]
 	je	@@1
 @@6:	pop	di
@@ -3267,7 +3332,7 @@ MAP_SEGMENT_LINE:	push	bp
 	push	di
 	push	si
 	mov	bx, di
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	al, byte ptr es:[si+SD_ACBP]
 	mov	byte ptr [bp+MSL_ACBP], al
 	mov	ax, word ptr es:[si+SD_NAME]
@@ -3280,20 +3345,20 @@ MAP_SEGMENT_LINE:	push	bp
 	mov	word ptr [bp+MSL_LENGTH_LOW], ax
 	mov	al, byte ptr es:[si+SD_LENGTH_HI]
 	mov	byte ptr [bp+MSL_LENGTH_HIGH], al
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[si+SG_OFFSET]
 	mov	word ptr [bp+MSL_OFFSET_LOW], ax
 	mov	al, byte ptr es:[si+SG_OFFSET_HI]
 	mov	ah, 0
 	mov	word ptr [bp+MSL_OFFSET_HIGH], ax
 	mov	di, word ptr es:[si+SG_FRAME]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	test	byte ptr es:[si+SD_ACBP], 0E0h
 	jne	@@1
 	mov	word ptr [bp+MSL_GROUP_NAME], 0FFFFh
 	mov	word ptr [bp+MSL_FRAME], di
 	jmp	@@3
-@@1:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@1:	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[di+GE_GROUP_NAME]
 	mov	word ptr [bp+MSL_GROUP_NAME], ax
 	mov	ax, word ptr es:[di+GE_PARAGRAPH]
@@ -3402,7 +3467,7 @@ MAP_SEGMENT_LINE:	push	bp
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	si, word ptr es:[si]
 	mov	cx, 0Ah
@@ -3449,15 +3514,15 @@ MAP_SEGMENTS:	push	bp
 	sub	di, di
 @@4:	cmp	di, word ptr ds:[SORT_LIST_END]
 	jae	@@7
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	si, word ptr es:[di]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[si+SG_LEADER]
 	cmp	ax, 0FFFFh
 	je	@@6
 	cmp	word ptr [bp+MSG_DETAILED], 1
 	je	@@5
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	test	byte ptr es:[si+SD_ACBP], 0E0h
 	je	@@6
 	cmp	ax, si
@@ -3479,7 +3544,7 @@ PUBLIC_SORT_KEYS:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	mov	ax, word ptr es:[si+SY_OFFSET]
 	mov	dl, byte ptr es:[si+SY_FLAGS]
@@ -3489,12 +3554,12 @@ PUBLIC_SORT_KEYS:	push	si
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	bx, word ptr es:[di+SY_OFFSET]
 	mov	dh, byte ptr es:[di+SY_FLAGS]
 	mov	di, word ptr es:[di]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	and	dx, 202h
 	jne	@@3
 	cmp	word ptr es:[si+SG_STUB_SEGMENT], -1
@@ -3507,7 +3572,7 @@ PUBLIC_SORT_KEYS:	push	si
 	or	dh, 1
 	mov	di, word ptr es:[di+SG_STUB_SEGMENT]
 @@2:	mov	di, word ptr es:[di+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 @@3:	ret
 ; COMPARE_PUBLIC_ADDRESSES: the SORT comparison of the public list (SORT_LIST_SEG) for the debug
 ; information: absolute publics by flags (SYF_ABSOLUTE); others by linear address (frame paragraph * 16
@@ -3548,7 +3613,7 @@ COMPARE_PUBLIC_ADDRESSES:	push	ax
 @@2:	cmp	ax, bx
 	je	@@5
 @@3:	lahf
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	sahf
 	pop	si
 	pop	di
@@ -3584,7 +3649,7 @@ COMPARE_PUBLIC_VALUES:	push	ax
 @@1:	cmp	ax, bx
 	je	@@4
 @@2:	lahf
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	sahf
 	pop	si
 	pop	di
@@ -3602,6 +3667,7 @@ COMPARE_PUBLIC_VALUES:	push	ax
 	push	si
 	cmp	si, di
 	jmp	@@2
+ifndef	IDE
 ; COMPARE_VALUES_3: the SORT comparison of "Publics by Value" under /3 (in place of
 ; COMPARE_PUBLIC_VALUES): the publics' segment frames (absolute ones as they are), then offsets.
 ; bug (seen by running): the offsets are subtracted the wrong way round, so with /3 /m the publics of one frame are
@@ -3677,6 +3743,7 @@ COMPARE_VALUES_3:	push	ax
 	push	si
 	cmp	si, di
 	jmp	@@6
+endif
 ; COMPARE_PUBLIC_NAMES: the SORT comparison of the map's "Publics by Name": the two publics'
 ; names.
 COMPARE_PUBLIC_NAMES:	push	ax
@@ -3690,7 +3757,7 @@ COMPARE_PUBLIC_NAMES:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	mov	di, word ptr es:[di+SY_NAME]
 	push	si
@@ -3698,7 +3765,7 @@ COMPARE_PUBLIC_NAMES:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	mov	si, word ptr es:[si+SY_NAME]
 	push	di
@@ -3706,7 +3773,7 @@ COMPARE_PUBLIC_NAMES:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <di+NAME_POOL_SEGMENTS>
 	pop	di
 	inc	di
 	inc	di
@@ -3715,7 +3782,7 @@ COMPARE_PUBLIC_NAMES:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	ds, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	inc	si
 	inc	si
@@ -3738,7 +3805,7 @@ COMPARE_PUBLIC_NAMES:	push	ax
 	sahf
 @@3:	pop	ds
 	lahf
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	sahf
 	pop	si
 	pop	di
@@ -3756,7 +3823,7 @@ BUILD_PUBLIC_LIST:	push	si
 	mov	bx, SYMBOL_POOLS
 	jmp	@@7
 @@1:	mov	bx, word ptr es:[si+SY_IMPORT]
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	cmp	word ptr es:[bx+IMP_REFERENCED], 0
 	jne	@@4
 	jmp	@@6
@@ -3766,7 +3833,7 @@ BUILD_PUBLIC_LIST:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	je	@@3
@@ -3782,7 +3849,7 @@ BUILD_PUBLIC_LIST:	push	si
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx+MD_LINK_ORDER], 2
 	jb	@@6
@@ -3822,22 +3889,26 @@ PUBLIC_ADDRESS:	xor	ax, ax
 	ret
 @@1:	push	si
 	mov	cx, word ptr es:[si+SY_OFFSET]
+ifdef	IDE
+	sub	bx, bx
+else
 	mov	bx, word ptr es:[si+SY_OFFSET+2]
+endif
 	mov	dl, byte ptr es:[si+SY_FLAGS]
 	mov	si, word ptr es:[si]
 	test	dl, 2
 	jne	@@5
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	cmp	word ptr es:[si+SG_STUB_SEGMENT], -1
 	je	@@2
 	mov	si, word ptr es:[si+SG_STUB_SEGMENT]
-@@2:	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+@@2:	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	mov	al, byte ptr es:[si+SD_ACBP]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[si+SG_FRAME]
 	test	al, 0E0h
 	je	@@4
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[si+GE_PARAGRAPH]
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	je	@@3
@@ -3858,15 +3929,17 @@ MAP_PUBLICS:	call	BUILD_PUBLIC_LIST
 	call	PUT_INLINE
 	db	22h, '  Address         Publics by Value'
 	mov	bp, offset COMPARE_PUBLIC_VALUES
+ifndef	IDE
 	cmp	byte ptr ds:[USE32_PROCESSING], 0
 	je	WRITE_PUBLICS_LIST
 	mov	bp, offset COMPARE_VALUES_3
+endif
 	call	WRITE_PUBLICS_LIST
 	ret
 ; WRITE_PUBLICS_LIST: sort the list of publics with the comparison BP and write it.
 WRITE_PUBLICS_LIST:	push	di
 	mov	cx, word ptr ds:[SORT_LIST_END]
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	call	SORT
 	pop	di
 	call	END_LINE
@@ -3875,7 +3948,7 @@ WRITE_PUBLICS_LIST:	push	di
 	jmp	@@6
 @@1:	mov	al, 20h
 	call	EMIT_CHAR
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	si, word ptr es:[bx]
 	push	bx
 	push	si
@@ -3883,17 +3956,19 @@ WRITE_PUBLICS_LIST:	push	di
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	push	word ptr es:[si+SY_NAME]
 	call	PUBLIC_ADDRESS
 	call	WRITE_HEXWORD
 	mov	al, 3Ah
 	call	EMIT_CHAR
+ifndef	IDE
 	cmp	byte ptr ds:[USE32_PROCESSING], 0
 	je	@@2
 	xchg	ax, bx
 	call	PUT_HEX_DIGIT
+endif
 @@2:	xchg	ax, cx
 	call	WRITE_HEXWORD
 	cmp	byte ptr ds:[MAP_DETAILED_SEGMENTS], 1
@@ -3932,13 +4007,13 @@ PUT_SEGTABLE_ENTRY:	push	si
 	mov	cl, 3
 	dec	ax
 	shl	ax, cl
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	bx, word ptr ds:[EXEINFO_SEGMENT]
 	mov	dx, word ptr es:[bx+SG_OFFSET]
 	mov	cl, 4
 	shr	dx, cl
 	mov	bx, word ptr es:[bx+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	add	dx, word ptr es:[bx+GE_PARAGRAPH]
 	mov	word ptr ds:[RELOCATION_ITEM], ax
 	mov	word ptr ds:[RELOCATION_ITEM+2], dx
@@ -4004,13 +4079,13 @@ WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[EXENAME_SYMBOL]
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	mov	cx, word ptr es:[bx+SY_OFFSET]
 	mov	si, word ptr ds:[EXEINFO_SEGMENT]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[si+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	dx, word ptr es:[si+GE_PARAGRAPH]
 	add	dx, word ptr ds:[HEADER_PARAGRAPHS]
 	push	dx
@@ -4045,7 +4120,7 @@ WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[EXENAME_SYMBOL]
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	mov	cx, word ptr es:[bx+SY_OFFSET]
 	pop	dx
@@ -4063,10 +4138,10 @@ WRITE_OVERLAY_TABLES:	cmp	word ptr ds:[WANT_SEGMENT_TABLE], 1
 	je	@@4
 	ret
 @@1:	mov	bx, word ptr ds:[EXEINFO_SEGMENT]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	ax, word ptr es:[bx+SG_OFFSET]
 	mov	bx, word ptr es:[bx+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	dx, word ptr es:[bx+GE_PARAGRAPH]
 	mov	cl, 4
 	shr	ax, cl
@@ -4074,7 +4149,7 @@ WRITE_OVERLAY_TABLES:	cmp	word ptr ds:[WANT_SEGMENT_TABLE], 1
 	mov	word ptr ds:[SEGTABLE_PARAGRAPH], dx
 	sub	si, si
 	jmp	@@3
-@@2:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@2:	LOADTAB	es, <GROUP_TABLE_SEG>
 	cmp	byte ptr es:[si+GE_KIND], 3
 	jge	@@4
 	mov	di, si
@@ -4106,10 +4181,10 @@ OVERLAY_STUB_HEADER:	push	ax
 	push	dx
 	push	di
 	push	si
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[di+SG_STUB_SEGMENT]
 	mov	si, word ptr es:[si+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[bx+GE_PARAGRAPH]
 	mov	cl, byte ptr es:[bx+GE_PARAGRAPH_HI]
 	mov	ch, 0
@@ -4157,11 +4232,11 @@ OVERLAY_STUB_ENTRIES:	push	ax
 	mov	byte ptr ds:[STUB_ENTRY_ZERO], 0
 	mov	bx, word ptr ds:[OVERLAY_INT_INSTRUCTION]
 	mov	word ptr ds:[STUB_ENTRY_INT3F], bx
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[di+SG_STUB_SEGMENT]
 	mov	di, word ptr es:[si+SG_FRAME]
 	mov	si, word ptr es:[si+SG_PUBLICS]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	dx, word ptr es:[di+GE_PARAGRAPH]
 	add	dx, word ptr ds:[HEADER_PARAGRAPHS]
 @@1:	cmp	si, -1
@@ -4171,7 +4246,7 @@ OVERLAY_STUB_ENTRIES:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <si+SYMBOL_POOL_SEGS>
 	pop	si
 	push	word ptr es:[si+SY_NEXT_IN_SEGMENT]
 	mov	ax, word ptr es:[si+SY_OFFSET]
@@ -4199,7 +4274,7 @@ OVERLAY_DATA_SIZE:	push	bx
 	sub	ax, ax
 	cwd
 	jmp	@@2
-@@1:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@1:	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, 10h
 	mul	word ptr es:[bx+GE_PARAGRAPH]
 	xchg	ax, bx
@@ -4238,7 +4313,7 @@ WRITE_FBOV_HEADER:	push	si
 	mov	bx, word ptr ds:[FIRST_OVERLAY_FRAME]
 	cmp	bx, -1
 	je	@@2
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	cx, word ptr es:[bx+GE_NUMBER]
 	dec	cx
 	jmp	@@3
@@ -4274,7 +4349,7 @@ WRITE_OVERLAY_STUBS:	push	si
 	rep	stosb
 	mov	ax, word ptr ds:[OVERLAY_INT_INSTRUCTION]
 	mov	word ptr ds:[STUB_HEADER_INT3F], ax
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[bx+GE_PARAGRAPH]
 	mov	word ptr ds:[FIRST_OVERLAY_PARAGRAPH], ax
 @@2:	mov	di, word ptr es:[bx+GE_FIRST_SEGMENT]
@@ -4283,7 +4358,7 @@ WRITE_OVERLAY_STUBS:	push	si
 	add	bx, 14h
 	cmp	bx, word ptr ds:[GROUP_TABLE_END]
 	jae	@@3
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	jmp	@@2
 @@3:	call	WRITE_FBOV_HEADER
 @@4:	pop	di
@@ -4294,12 +4369,18 @@ OPEN_MAP_FILE:	cmp	byte ptr ds:[MAP_FILE_WANTED], 1
 	jne	@@1
 	push	ds
 	mov	dx, word ptr ds:[MAP_NAME_LIST]
+ifndef	IDE
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	mov	ds, word ptr [bx]
+endif
 	add	dx, 2
+ifdef	IDE
+	call	MAKE_FILE
+else
 	mov	ah, 3Ch
 	xor	cx, cx
 	call	OPEN_INPUT
+endif
 	pop	ds
 	mov	word ptr ds:[MAP_FILE_HANDLE], ax
 @@1:	ret
@@ -4309,7 +4390,11 @@ OPEN_MAP_FILE:	cmp	byte ptr ds:[MAP_FILE_WANTED], 1
 ; rewrite the text of the '????' entry (OVERLAY_CLASS_NAME) as ':OVY' (its place in the hash table is still that of '????', so that no
 ; object's class name can match it).
 PREDEFINE_NAMES:	mov	di, offset PREDEFINED_NAMES
+ifdef	IDE
+	mov	cx, 1Ch
+else
 	mov	cx, 1Dh
+endif
 	mov	ax, BUILTIN_TEXT
 	mov	es, ax
 @@1:	mov	si, word ptr es:[di]
@@ -4334,11 +4419,36 @@ PREDEFINE_NAMES:	mov	di, offset PREDEFINED_NAMES
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx+NM_TEXT], 4F3Ah
 	mov	word ptr es:[bx+NM_TEXT+2], 5956h
 	ret
+ifdef	IDE
+; CHECK_IMAGE_SIZE: an image above IMAGE_LIMIT, when the IDE gives one, is "Out of memory".
+CHECK_IMAGE_SIZE:	push	ax
+	push	cx
+	push	dx
+	mov	dx, word ptr ds:[LP_IMAGE_LIMIT+2]
+	mov	ax, word ptr ds:[LP_IMAGE_LIMIT]
+	mov	cx, dx
+	or	cx, ax
+	je	@@1
+	cmp	word ptr ds:[IMAGE_SIZE+2], dx
+	ja	@@2
+	jb	@@1
+	cmp	word ptr ds:[IMAGE_SIZE], ax
+	ja	@@2
+@@1:	pop	dx
+	pop	cx
+	pop	ax
+	ret
+@@2:	mov	ax, M_OUT_OF_MEMORY
+	push	ax
+	xor	cx, cx
+	push	cx
+	call	FATAL
+else
 ; DEFINE_EDATA_END: under DOSSEG order with DGROUP defined, give `_edata` and `_end`, when they are
 ; referenced but undefined (SYF_EXTERNAL), offset 0 in EDATA_SEGMENT and END_SEGMENT, clearing
 ; SYF_EXTERNAL.
@@ -4396,16 +4506,19 @@ DEFINE_AT_SEGMENT_START:	mov	word ptr es:[bx], si
 	mov	al, 0EFh
 	and	byte ptr es:[bx+SY_FLAGS], al
 	ret
+endif
 ; PERFORM_LINK: the link itself: pass 1 over the objects and libraries, the layout, pass 2,
 ; the map and the output file.
 PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	mov	word ptr ds:[LINKER_CODE_SEGMENT], cs
 	mov	word ptr ds:[LINKER_CODE_SEGMENT+2], BUILTIN_TEXT
+ifndef	IDE
 	mov	al, byte ptr ds:[OVERLAYS_ENABLED]
 	or	al, byte ptr ds:[DEBUG_INFO_WANTED]
 	or	al, byte ptr ds:[NEW_EXE_OUTPUT]
 	or	byte ptr ds:[NO_EXT_DICTIONARY], al
 	mov	word ptr ds:[COM_ENTRY_OFFSET], 0
+endif
 	mov	byte ptr ds:[LINK_ERROR_FLAGS], 0
 	mov	word ptr ds:[SHARED_TYPE_START], 0
 	mov	word ptr ds:[SHARED_MEMBER_COUNT], 0
@@ -4463,6 +4576,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	jne	@@6
 	push	bx
 	mov	bx, word ptr ds:[TYPE_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@4
@@ -4500,12 +4614,12 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	mov	word ptr ds:[PASS_RECORD_TABLE], offset PASS1_RECORDS
 	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	jne	@@10
-	mov	ax, 8000h
+	mov	ax, 2*NAME_HASH_BYTES
 	mov	bx, NAME_CHAIN_TABLE+2
 	call	POOL_INIT_OR_DIE
 	mov	word ptr ds:[NAME_CHAIN_TABLE], 0
 	les	di, dword ptr ds:[NAME_CHAIN_TABLE]
-	mov	cx, 4000h
+	mov	cx, NAME_HASH_BYTES
 	rep	stosw
 @@10:	mov	byte ptr ds:[LINK_PHASE], 0
 	call	STOP_OVERLAYS
@@ -4518,13 +4632,18 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	call	STOP_OVERLAYS
 	call	PROCESS_FILE_LIST
 	mov	word ptr ds:[CURRENT_LIBRARY_ENTRY], 0
+ifndef	IDE
 	call	RELEASE_BUFFER
 	mov	byte ptr ds:[NO_EXT_DICTIONARY], 1
+endif
 	mov	byte ptr ds:[LINK_PHASE], 2
+ifndef	IDE
 	call	ADD_DOSSEG_PADDING
+endif
 	call	DEFINE_EXEINFO_SYMBOLS
 	push	bx
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, 18h
 	jae	@@11
@@ -4589,7 +4708,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	jne	@@18
 	call	CHECK_OVR_PREPARE
 @@18:	call	LINK_COMBINED_SEGMENTS
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	mov	cx, word ptr ds:[SORT_LIST_END]
 	mov	bp, offset COMPARE_SEGMENT_ORDER
 	call	SORT
@@ -4606,7 +4725,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	ax, word ptr es:[bx]
 	cmp	ax, 0FFFFh
@@ -4617,7 +4736,11 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	jne	@@21
 	call	NE_COUNT_IMPORT_RELOCS
 @@21:	call	LAYOUT_FRAMES
+ifdef	IDE
+	call	CHECK_IMAGE_SIZE
+else
 	call	DEFINE_EDATA_END
+endif
 	call	ADD_FRAME_BASES
 	call	RELOCATE_PUBLICS
 	call	CHECK_OVERLAY_MANAGER
@@ -4650,7 +4773,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	call	BUILD_PUBLIC_LIST
 @@25:	mov	bp, offset COMPARE_PUBLIC_ADDRESSES
 	mov	cx, word ptr ds:[SORT_LIST_END]
-	mov	es, word ptr ds:[SORT_LIST_SEG]
+	LOADTAB	es, <SORT_LIST_SEG>
 	call	SORT
 	jmp	@@27
 @@26:	mov	word ptr ds:[SORT_LIST_END], 0
@@ -4706,7 +4829,11 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0
 	je	@@32
 	call	WRITE_DEBUG_TABLES
-@@32:	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
+@@32:
+ifdef	IDE
+	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
+else
+	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1
 	jne	@@33
 	cmp	word ptr ds:[EXE_INITIAL_IP], 100h
 	je	@@35
@@ -4714,6 +4841,7 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 	jne	@@35
 	jmp	COM_BAD_ENTRY
 @@33:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
+endif
 	je	@@34
 	call	WRITE_NE_TABLES
 	jmp	@@35
@@ -4727,15 +4855,22 @@ PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds
 ; CREATE_OUTPUT_FILE: create the output file and keep its handle.
 CREATE_OUTPUT_FILE:	push	ds
 	mov	dx, word ptr ds:[OUTPUT_NAME_LIST]
+ifndef	IDE
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	mov	ds, word ptr [bx]
+endif
 	add	dx, 2
+ifdef	IDE
+	call	MAKE_FILE
+else
 	mov	ax, 3C00h
 	xor	cx, cx
 	call	OPEN_INPUT
+endif
 	pop	ds
 	mov	word ptr ds:[OUTPUT_FILE_HANDLE], ax
 	ret
+ifndef	IDE
 ; ADD_DOSSEG_PADDING: under DOSSEG, 10h bytes in front of _TEXT: a segment of their own with the name and class of
 ; _TEXT.
 ADD_DOSSEG_PADDING:	cmp	byte ptr ds:[DOSSEG_ORDER], 1
@@ -4758,5 +4893,6 @@ ADD_DOSSEG_PADDING:	cmp	byte ptr ds:[DOSSEG_ORDER], 1
 	mov	word ptr es:[di+SD_CLASS], bx
 	mov	word ptr ds:[DOSSEG_TEXT_SEGMENT], di
 @@1:	ret
+endif
 CODE_END
 	end

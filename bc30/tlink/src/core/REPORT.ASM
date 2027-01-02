@@ -114,8 +114,17 @@ MESSAGE_TEXT:	push	bp
 	mov	bp, sp
 	push	es
 	push	bx
+ifdef	IDE
+	mov	ax, seg MESSAGE_TABLE
+	push	ax
+	mov	ax, offset MESSAGE_TABLE
+	push	ax
+	OUTCALL	OVR_ENSURE_IMAGE_LOADED
+	mov	ds, TABLES_SEGMENT
+else
 	mov	dx, seg MESSAGE_TABLE
 	mov	ax, offset MESSAGE_TABLE
+endif
 	mov	es, dx
 	mov	bx, word ptr [bp+MT_NUMBER]
 	shl	bx, 1
@@ -128,9 +137,11 @@ MESSAGE_TEXT:	push	bp
 ; FATAL, ERROR, WARNING: report message number [sp+2] as "Fatal:", "Error:" or "Warning:", formatted with
 ; the arguments after [sp+4] (their byte count), which the call removes; " in module ..." is added when
 ; MESSAGE_IN_MODULE is 1. An error sets the exit code to 1, and a fatal error ends the link (END_FAILED).
+ifndef	IDE
 ; FATAL_BREAK: the message of Ctrl-Break: printed as a fatal one, and END_FAILED gets 100h.
 FATAL_BREAK:	mov	ax, 2
 	jmp	REPORT
+endif
 ; FATAL: report the message and end the link.
 FATAL:	mov	ax, 4
 	jmp	REPORT
@@ -152,6 +163,9 @@ REPORT:	pop	dx
 	mov	word ptr [bp+RPT_SEVERITY], ax
 	mov	word ptr [bp+RPT_RETURN], dx
 	call	BEGIN_CONSOLE_COPY
+ifdef	IDE
+	mov	word ptr ds:[MESSAGE_KIND], 0
+endif
 	cmp	word ptr [bp+RPT_SEVERITY], 1
 	jne	@@1
 	mov	byte ptr ds:[EXIT_CODE], 1
@@ -160,6 +174,9 @@ REPORT:	pop	dx
 	jmp	@@3
 @@1:	cmp	word ptr [bp+RPT_SEVERITY], 0
 	jne	@@2
+ifdef	IDE
+	mov	word ptr ds:[MESSAGE_KIND], 1
+endif
 	call	PUT_INLINE
 	db	9, 'Warning: '
 	jmp	@@3
@@ -219,13 +236,29 @@ REPORT:	pop	dx
 	call	WRITE_MODULE_OFFSET
 @@8:	mov	word ptr ds:[OUTPUT_POINTER], di
 	call	CLOSE_LINE
+ifdef	IDE
+	sub	sp, word ptr [bp+4]
+	lea	si, [bp+6]
+	mov	di, sp
+	mov	ax, ss
+	mov	ds, ax
+	mov	es, ax
+	mov	cx, word ptr [bp+4]
+	rep	movsb
+	mov	ds, TABLES_SEGMENT
+	mov	ax, word ptr [bp+2]
+	mov	cx, word ptr [bp+4]
+	call	DISPLAY_MESSAGE
+endif
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 0FFFFh
+ifndef	IDE
 	cmp	word ptr [bp+RPT_SEVERITY], 2
 	jne	@@9
 	PUSH_CONSTANT	<100h>
 	call	END_FAILED
 	add	sp, 2
 	jmp	@@10
+endif
 @@9:	cmp	word ptr [bp+RPT_SEVERITY], 4
 	jne	@@10
 	PUSH_CONSTANT	<2>

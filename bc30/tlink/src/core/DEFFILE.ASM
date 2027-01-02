@@ -7,7 +7,7 @@ DEF_KEYWORD_UPPER	equ	DEF_TOKEN_END	; the copy of a word in upper case
 CODE_ATTRIBUTES_GIVEN	equ	CODE_ATTRIBUTES+2	; the groups of attributes that the CODE statement gave
 NEW_EXPORT_RECORD	equ	NEW_EXPORT_NAME-2	; the DEF_EXPORT_REC of the line being read
 NEW_IMPORT_RECORD	equ	NEW_EXPORT_PARAM_WORDS+1	; the DEF_IMPORT_REC of the line being read
-EXPORT_NAME_BUFFER	equ	714h	; a name for the names tables, with its ordinal (was MODULE_COVERAGE_COUNT+4)
+EXPORT_NAME_BUFFER	equ	714h+MOVED_5D4	; a name for the names tables, with its ordinal (was MODULE_COVERAGE_COUNT+4)
 TOKEN_END	equ	0
 TOKEN_NEWLINE	equ	1
 TOKEN_WORD	equ	2
@@ -93,7 +93,7 @@ DEF_POOL:	push	ds
 	mov	word ptr [bx+PL_FREE], cx
 	mov	word ptr [bx], cx
 	push	cx
-	call	far ptr NEWBLOCK
+	OUTCALL	NEWBLOCK
 	ret
 ; DEF_INIT: the pools for the .DEF file's names, exports, imports and segments.
 DEF_INIT:	push	bx
@@ -186,7 +186,7 @@ DEFAULT_MODULE_NAME:	push	bx
 	push	ds
 	pop	es
 	mov	di, DEF_TOKEN_TEXT+1
-	mov	ds, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	ds, <DEF_NAME_POOL_SEG>
 	xor	ax, ax
 	lodsb
 	mov	cx, ax
@@ -392,6 +392,10 @@ DEF_READ:	mov	dx, DEF_FILE_BUFFER
 	mov	bx, word ptr ds:[DEF_FILE_HANDLE]
 	mov	ah, 3Fh
 	call	DOS_CALL
+ifdef	IDE
+	push	ds
+	pop	es
+endif
 	cmp	ax, 0FFFFh
 	je	@@2
 	mov	si, DEF_FILE_BUFFER
@@ -802,7 +806,7 @@ DEF_FIND_OR_ADD_NAME:	mov	al, byte ptr [bx]
 	mov	word ptr [si], bx
 	ret
 @@3:	xchg	bx, dx
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 @@4:	cmp	cl, byte ptr es:[bx]
 	je	@@6
 	mov	ax, word ptr es:[bx-2]
@@ -1265,7 +1269,7 @@ CREATE_RESIDENT_TABLE:	nop
 	jmp	@@4
 @@1:	mov	bx, word ptr es:[bx]
 	jmp	@@4
-@@2:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@2:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	si, word ptr es:[bx+EX_NAME]
 	mov	cx, word ptr es:[bx+EX_ORDINAL]
 	cmp	cx, -1
@@ -1323,7 +1327,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	jmp	@@2
 @@1:	mov	word ptr ds:[EXPORT_LIST_END], 0
 @@2:	mov	si, word ptr ds:[EXPORT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@6
 @@3:	cmp	word ptr es:[si+EX_ORDINAL], -1
 	je	@@5
@@ -1334,14 +1338,14 @@ BUILD_ENTRY_TABLE:	push	bp
 	jae	@@4
 	call	FAIL_TABLE_LIMIT
 @@4:	mov	word ptr es:[di], si
-@@5:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@5:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	si, word ptr es:[si]
 @@6:	or	si, si
 	jne	@@3
 	push	bp
 	mov	bp, offset ORDINAL_BELOW
 	mov	cx, word ptr ds:[EXPORT_LIST_END]
-	mov	es, word ptr ds:[EXPORT_LIST_SEG]
+	LOADTAB	es, <EXPORT_LIST_SEG>
 	call	SORT
 	pop	bp
 	xor	di, di
@@ -1354,9 +1358,9 @@ BUILD_ENTRY_TABLE:	push	bp
 	call	DUPLICATE_ORDINAL
 	jmp	@@18
 @@9:	mov	word ptr [bp+BET_ENTRY_FLAGS], 1
-	mov	es, word ptr ds:[EXPORT_LIST_SEG]
+	LOADTAB	es, <EXPORT_LIST_SEG>
 	mov	di, word ptr es:[di]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	cmp	word ptr es:[di+EX_ORDINAL], -1
 	jne	@@10
 	jmp	@@20
@@ -1381,20 +1385,20 @@ BUILD_ENTRY_TABLE:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	mov	cx, word ptr es:[bx+SY_OFFSET]
 	mov	word ptr [bp+BET_ENTRY_OFFSET], cx
 	mov	bx, word ptr es:[bx]
 	cmp	bx, -1
 	je	@@7
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	byte ptr es:[bx+SD_ACBP], 0FFh
 	je	@@18
 	mov	dx, word ptr es:[bx]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	di, word ptr es:[bx]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	cx, word ptr es:[di+GE_NUMBER]
 	mov	word ptr [bp+BET_ENTRY_SEGMENT], cx
 	mov	byte ptr [bp+BET_ENTRY_MOVABLE], 0
@@ -1432,7 +1436,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	jmp	@@26
 @@23:	push	bx
@@ -1441,7 +1445,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	test	byte ptr es:[di+SY_FLAGS], SYF_EXPORTED or SYF_IMPORTED or SYF_ABSOLUTE
 	jne	@@25
@@ -1457,14 +1461,14 @@ BUILD_ENTRY_TABLE:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx+MD_LINK_ORDER], 2
 	jb	@@25
 	mov	bx, word ptr [bp+BET_SYMBOL_SEGMENT]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[bx]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[si+GE_NUMBER]
 	mov	word ptr [bp+BET_ENTRY_SEGMENT], ax
 	test	byte ptr es:[si+GE_NE_FLAGS], 1
@@ -1493,7 +1497,7 @@ BUILD_ENTRY_TABLE:	push	bp
 	pop	bx
 	xor	di, di
 	jmp	@@32
-@@29:	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+@@29:	LOADTAB	es, <GROUP_TABLE_SEG>
 	test	byte ptr es:[di+GE_NE_FLAGS], 1
 	je	@@31
 	mov	ax, word ptr es:[di+GE_NUMBER]
@@ -1538,7 +1542,7 @@ SAME_BUNDLE:	push	di
 	cmp	al, 0FFh
 	je	@@1
 	mov	di, word ptr [bp+BET_BUNDLE_HEAD]
-	mov	es, word ptr ds:[ENTRY_TABLE_SEG]
+	LOADTAB	es, <ENTRY_TABLE_SEG>
 	cmp	byte ptr es:[di], 0FFh
 	je	@@1
 	cmp	al, byte ptr [bp+BET_ENTRY_MOVABLE]
@@ -1581,7 +1585,7 @@ NEW_BUNDLE:	push	di
 	ret
 ; ADD_FIXED_ENTRY: a 3-byte entry of a fixed segment, in the current bundle.
 ADD_FIXED_ENTRY:	push	di
-	mov	es, word ptr ds:[ENTRY_TABLE_SEG]
+	LOADTAB	es, <ENTRY_TABLE_SEG>
 	mov	di, word ptr [bp+BET_BUNDLE_HEAD]
 	inc	byte ptr es:[di]
 	mov	di, 3
@@ -1599,7 +1603,7 @@ ADD_FIXED_ENTRY:	push	di
 ; NE_MOVABLE_ENTRY_COUNT).
 ADD_MOVABLE_ENTRY:	push	di
 	inc	word ptr ds:[NE_MOVABLE_ENTRY_COUNT]
-	mov	es, word ptr ds:[ENTRY_TABLE_SEG]
+	LOADTAB	es, <ENTRY_TABLE_SEG>
 	mov	di, word ptr [bp+BET_BUNDLE_HEAD]
 	inc	byte ptr es:[di]
 	mov	di, 6
@@ -1663,7 +1667,7 @@ MAKE_NONRESIDENT_NAMES:	push	bx
 	jmp	@@3
 @@1:	mov	bx, word ptr es:[bx]
 	jmp	@@3
-@@2:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@2:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	si, word ptr es:[bx+EX_NAME]
 	mov	cx, word ptr es:[bx+EX_ORDINAL]
 	cmp	cx, -1
@@ -1748,7 +1752,7 @@ ADD_NONRESIDENT_NAME:	push	si
 ; zero (every call of ADD_RESIDENT_NAME/ADD_NONRESIDENT_NAME passes 0). CX = its length with the count byte.
 COPY_EXPORT_NAME:	test	bl, 1
 	jne	@@5
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 @@1:	xor	cx, cx
 	mov	cl, byte ptr es:[si]
 	inc	cl
@@ -1781,7 +1785,7 @@ COPY_EXPORT_NAME:	test	bl, 1
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	inc	si
 	inc	si
@@ -1844,7 +1848,7 @@ READ_HEAP_STACK:	mov	ax, word ptr ds:[DEF_HEAP_SIZE]
 ; FIND_SEGMENT_BY_NAMES: find the segment entry whose name and class entries are BX and CX;
 ; carry when there is none.
 FIND_SEGMENT_BY_NAMES:	xor	si, si
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	jmp	@@3
 @@1:	cmp	bx, word ptr es:[si]
 	jne	@@2
@@ -1909,7 +1913,7 @@ SET_ATTRIBUTES:	push	di
 	or	ax, word ptr ds:[DATA_ATTRIBUTES]
 	je	@@11
 	xor	di, di
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	jmp	@@10
 @@1:	mov	si, word ptr ds:[CODE_ATTRIBUTES]
 	cmp	byte ptr es:[di+GE_KIND], 1
@@ -1943,23 +1947,23 @@ SET_ATTRIBUTES:	push	di
 @@10:	cmp	di, word ptr ds:[GROUP_TABLE_END]
 	jb	@@1
 @@11:	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@15
 @@12:	mov	si, word ptr es:[di+DSEG_ENTRY]
 	cmp	si, -1
 	je	@@14
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[si]
 	cmp	si, -1
 	je	@@13
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	cx, word ptr es:[di+DSEG_ATTR_MASK]
 	mov	dx, word ptr es:[di+DSEG_ATTR_VALUE]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	al, byte ptr es:[si+GE_NE_FLAGS]
 	call	ATTRIBUTES_TO_FLAGS
 	mov	byte ptr es:[si+GE_NE_FLAGS], al
-@@13:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@13:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 @@14:	mov	di, word ptr es:[di]
 @@15:	or	di, di
 	jne	@@12
@@ -1991,7 +1995,7 @@ ASSIGN_ENTRY_ORDINALS:	push	bp
 	mov	si, word ptr ds:[EXPORT_LIST]
 	mov	cx, 1
 	jmp	@@5
-@@3:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@3:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	cmp	word ptr es:[si+EX_ORDINAL], -1
 	je	@@4
 	mov	word ptr es:[si+EX_ORDINAL], cx
@@ -2004,7 +2008,7 @@ ASSIGN_ENTRY_ORDINALS:	push	bp
 	call	SET_UP_POOL
 	mov	cx, 1
 	mov	si, word ptr ds:[EXPORT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@9
 @@7:	test	byte ptr es:[si+EX_FLAGS], 80h
 	je	@@8
@@ -2035,20 +2039,20 @@ ASSIGN_ENTRY_ORDINALS:	push	bp
 	mov	di, word ptr [bp+AO_ORDINAL_BITMAP]
 	mov	si, word ptr ds:[EXPORT_LIST]
 	jmp	@@14
-@@11:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@11:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	test	byte ptr es:[si+EX_FLAGS], 80h
 	je	@@13
 	mov	ax, word ptr es:[si+EX_ORDINAL]
 	cmp	ax, 0FFFFh
 	je	@@13
 	dec	ax
-	mov	es, word ptr ds:[EXPORT_LIST_SEG]
+	LOADTAB	es, <EXPORT_LIST_SEG>
 	mov	di, word ptr [bp+AO_ORDINAL_BITMAP]
 	mov	cx, word ptr ds:[EXPORT_LIST_END]
 	call	TEST_ORDINAL_BIT
 	jne	@@18
 	call	SET_ORDINAL_BIT
-@@12:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@12:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 @@13:	mov	si, word ptr es:[si]
 @@14:	or	si, si
 	jne	@@11
@@ -2058,7 +2062,7 @@ ASSIGN_ENTRY_ORDINALS:	push	bp
 	jne	@@16
 	cmp	word ptr es:[si+EX_ORDINAL], -1
 	je	@@16
-	mov	es, word ptr ds:[EXPORT_LIST_SEG]
+	LOADTAB	es, <EXPORT_LIST_SEG>
 	mov	di, word ptr [bp+AO_ORDINAL_BITMAP]
 	mov	cx, word ptr ds:[EXPORT_LIST_END]
 	call	FIND_FREE_ORDINAL
@@ -2066,13 +2070,13 @@ ASSIGN_ENTRY_ORDINALS:	push	bp
 	je	@@19
 	call	SET_ORDINAL_BIT
 	inc	ax
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	word ptr es:[si+EX_ORDINAL], ax
 @@16:	mov	si, word ptr es:[si]
 @@17:	or	si, si
 	jne	@@15
 	jmp	@@1
-@@18:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@18:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	push	word ptr es:[si+EX_ORDINAL]
 	call	DUPLICATE_ORDINAL
 	jmp	@@12
@@ -2107,7 +2111,7 @@ DUPLICATE_ORDINAL:	push	bp
 ; exports 1 and 2 are not in the entry table.
 ORDINAL_BELOW:	push	bx
 	push	ax
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	bx, word ptr es:[si+EX_ORDINAL]
 	cmp	bx, word ptr es:[di+EX_ORDINAL]
 	jg	@@1
@@ -2115,7 +2119,7 @@ ORDINAL_BELOW:	push	bx
 	jmp	@@2
 @@1:	clc
 @@2:	lahf
-	mov	es, word ptr ds:[EXPORT_LIST_SEG]
+	LOADTAB	es, <EXPORT_LIST_SEG>
 	sahf
 	pop	ax
 	pop	bx
@@ -2208,7 +2212,7 @@ LOOK_UP_ENTRY_NUMBER:	push	bp
 	test	byte ptr es:[bx+GE_NE_FLAGS], 1
 	je	@@1
 	dec	byte ptr [bp+FE_MOVABLE]
-@@1:	mov	es, word ptr ds:[ENTRY_TABLE_SEG]
+@@1:	LOADTAB	es, <ENTRY_TABLE_SEG>
 	xor	si, si
 	mov	word ptr [bp+FE_BUNDLE], si
 	cmp	byte ptr es:[si], 0
@@ -2311,29 +2315,29 @@ PROCESS_DEF_IMPORTS:	push	bp
 	push	dx
 	mov	di, word ptr ds:[IMPORT_LIST]
 	jmp	@@4
-@@1:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@1:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	si, word ptr es:[di+IM_MODULE]
 	mov	dx, word ptr es:[di+IM_ORDINAL]
 	mov	word ptr ds:[IMPORT_ORDINAL], dx
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	xor	ah, ah
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
 	call	LOOKUP_COUNTED_NAME
 	mov	word ptr ds:[IMPORT_MODULE_NAME], bx
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	si, word ptr es:[di+IM_ENTRY]
 	or	si, si
 	je	@@2
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	xor	ah, ah
 	push	di
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
 	call	LOOKUP_COUNTED_NAME
 	pop	di
 	mov	word ptr ds:[IMPORT_ENTRY_NAME], bx
-@@2:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@2:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	si, word ptr es:[di+IM_INTERNAL]
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	xor	ax, ax
 	cmp	byte ptr ds:[CASE_SENSITIVE_EXPORTS], 0
 	je	@@3
@@ -2352,7 +2356,7 @@ PROCESS_DEF_IMPORTS:	push	bp
 	push	di
 	call	NEW_IMPORT
 	pop	di
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	di, word ptr es:[di]
 @@4:	or	di, di
 	je	@@5
@@ -2386,7 +2390,7 @@ NEW_IMPORT:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx], -1
 	jne	@@2
@@ -2400,7 +2404,7 @@ NEW_IMPORT:	push	bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	mov	word ptr es:[bx], di
 	jmp	@@3
@@ -2410,7 +2414,7 @@ NEW_IMPORT:	push	bx
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	test	byte ptr es:[di+SY_FLAGS], SYF_EXTERNAL
 	je	@@4
@@ -2459,7 +2463,7 @@ NEW_EXPORT:	push	ax
 FIND_DUPLICATE_EXPORT:	push	bx
 	push	si
 	mov	si, word ptr ds:[EXPORT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@2
 @@1:	mov	ax, M_DEF_DUP_EXPORT_INTERNAL
 	mov	bx, word ptr es:[si+EX_INTERNAL]
@@ -2480,7 +2484,7 @@ FIND_DUPLICATE_EXPORT:	push	bx
 FIND_DUPLICATE_IMPORT:	push	bx
 	push	si
 	mov	si, word ptr ds:[IMPORT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@2
 @@1:	mov	ax, M_DEF_DUP_IMPORT_INTERNAL
 	mov	bx, word ptr es:[si+IM_INTERNAL]
@@ -2537,8 +2541,12 @@ TAKE_DEFINITION_FILE:	push	ds
 	push	ds
 	add	dx, 2
 	mov	ax, 3D00h
+ifdef	IDE
+	les	bx, ds:[DATA_SEGMENT_PTR]
+else
 	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	mov	ds, word ptr [bx]
+endif
 	call	OPEN_INPUT
 	pop	ds
 	mov	bx, ax
@@ -2548,7 +2556,14 @@ TAKE_DEFINITION_FILE:	push	ds
 	push	ax
 	push	bx
 	mov	bx, dx
+ifdef	IDE
+	push	cx
+	push	bx
+	OUTCALL	IDE_CLOSE
+	pop	cx
+else
 	call	CLOSE_FILE
+endif
 	pop	bx
 	pop	ax
 	and	ax, ax
@@ -2583,14 +2598,14 @@ TAKE_DEFINITION_FILE:	push	ds
 RESOLVE_EXPORT_SYMBOLS:	push	bp
 	mov	bp, sp
 	mov	di, word ptr ds:[EXPORT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@10
 @@1:	mov	dl, byte ptr es:[di+EX_FLAGS]
 	mov	bx, word ptr es:[di+EX_INTERNAL]
 	mov	cx, word ptr es:[di+EX_NAME]
 	test	dl, 1
 	jne	@@3
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	mov	si, cx
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
 	xor	ax, ax
@@ -2603,7 +2618,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	xor	ah, ah
 	call	LOOKUP_COUNTED_NAME
 	pop	si
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	push	bx
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
 	xor	ah, ah
@@ -2619,7 +2634,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	mov	bx, word ptr es:[bx]
 @@3:	cmp	bx, -1
 	je	@@12
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	word ptr es:[di+EX_SYMBOL], bx
 	mov	word ptr es:[di+EX_NAME_ENTRY], cx
 	or	byte ptr es:[di+EX_FLAGS], 1
@@ -2628,7 +2643,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	test	byte ptr es:[bx+SY_FLAGS], SYF_IMPORTED
 	jne	@@12
@@ -2638,7 +2653,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	jne	@@4
 	jmp	@@13
 @@4:	jmp	@@9
-@@5:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@5:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	test	byte ptr es:[di+EX_FLAGS], 2
 	jne	@@6
 	push	di
@@ -2647,7 +2662,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	mov	di, word ptr es:[bx+SY_MODULE]
 	push	di
@@ -2655,7 +2670,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <di+MODULE_POOL_SEGMENTS>
 	pop	di
 	cmp	word ptr es:[di+MD_LINK_ORDER], 1
 	pop	di
@@ -2669,7 +2684,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	mov	bx, word ptr es:[bx+SY_MODULE]
 	push	bx
@@ -2677,7 +2692,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <bx+MODULE_POOL_SEGMENTS>
 	pop	bx
 	cmp	word ptr es:[bx+MD_LINK_ORDER], 1
 	jne	@@7
@@ -2688,10 +2703,10 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	or	byte ptr es:[bx+SY_FLAGS], SYF_EXPORTED+SYF_REFERENCED
-@@9:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@9:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	di, word ptr es:[di]
 @@10:	or	di, di
 	je	@@11
@@ -2707,7 +2722,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	push	dx
 	push	si
 	push	di
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	push	ds
 	mov	di, MESSAGE_NAME_1
 	push	di
@@ -2728,7 +2743,7 @@ RESOLVE_EXPORT_SYMBOLS:	push	bp
 	pop	cx
 	pop	bx
 	pop	ax
-@@13:	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+@@13:	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	word ptr es:[di+EX_ORDINAL], 0FFFFh
 	jmp	@@9
 ; MATCH_DEF_SEGMENTS: find the segment entry of each segment that the .DEF file names (class CODE when it gives none).
@@ -2736,11 +2751,11 @@ MATCH_DEF_SEGMENTS:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 	push	ax
 	mov	byte ptr ds:[HASH_LOOKUP_MODE], 2
 	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@3
 @@1:	mov	si, word ptr es:[di+DSEG_NAME]
 	push	word ptr es:[di+DSEG_CLASS]
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	mov	ah, 80h
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
 	call	LOOKUP_COUNTED_NAME
@@ -2749,14 +2764,14 @@ MATCH_DEF_SEGMENTS:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 	mov	bx, word ptr ds:[CODE_NAME]
 	cmp	si, 0
 	je	@@2
-	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]
+	LOADTAB	es, <DEF_NAME_POOL_SEG>
 	mov	ah, 80h
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es
 	call	LOOKUP_COUNTED_NAME
 @@2:	mov	cx, bx
 	pop	bx
 	call	FIND_SEGMENT_BY_NAMES
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	mov	word ptr es:[di+DSEG_ENTRY], si
 	mov	di, word ptr es:[di]
 @@3:	or	di, di
@@ -2767,7 +2782,7 @@ MATCH_DEF_SEGMENTS:	mov	al, byte ptr ds:[HASH_LOOKUP_MODE]
 ; FIND_DEF_SEGMENT: the .DEF file's record (SI) of the segment entry SI; CF set and SI 0 when it has none.
 FIND_DEF_SEGMENT:	push	di
 	mov	di, word ptr ds:[DEF_SEGMENT_LIST]
-	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]
+	LOADTAB	es, <DEF_RECORD_POOL_SEG>
 	jmp	@@2
 @@1:	cmp	si, word ptr es:[di+DSEG_ENTRY]
 	je	@@3
@@ -2786,7 +2801,7 @@ SEGMENT_CODE_ATTRIBUTES:	push	bp
 	push	dx
 	push	si
 	mov	si, word ptr [bp+SCA_SEGMENT]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[si+SG_LEADER]
 	call	FIND_DEF_SEGMENT
 	mov	ax, word ptr ds:[CODE_ATTRIBUTES]

@@ -3,8 +3,10 @@
 MESSAGES	segment para public 'MESSAGES'
 MSG_NO_DPMIMEM	db	"unable to open 'dpmimem.dll'", 0
 MSG_NE_HEADER_OVERFLOW	db	'New Executable header overflowed 64K', 0
+ifndef	IDE
 MSG_GENERAL_ERROR	db	'General error', 0
 MSG_TERMINATED	db	'Terminated by user', 0
+endif
 MSG_LINKER_STACK_OVERFLOW	db	'Linker stack overflow', 0
 MSG_INTERNAL_UNDEFINED	db	'Internal undefined error', 0
 MSG_CANT_OPEN_FILE	db	"Unable to open file '%s'", 0
@@ -37,7 +39,11 @@ MSG_BAD_PARAM_CHAR	db	'Bad character in parameters', 0
 MSG_RELOC_TABLE_OVERFLOW	db	'Relocation table overflow', 0
 MSG_RECORD_32BIT	db	'32-bit record encountered', 0
 MSG_INTERNAL_ERROR	db	'Internal linker error %d', 0
+ifdef	IDE
+MSG_DEBUG_OVERFLOW	db	'Debugging information overflow.  Try fewer modules with debug information or try compressing debug info.', 0
+else
 MSG_DEBUG_OVERFLOW	db	'Debugging information overflow.  Try fewer modules with debug info and/or use the /Vt switch.', 0
+endif
 MSG_DEBUG_OVERFLOW_2	db	'Debugging information overflow.  Try fewer modules with debug info.', 0
 MSG_NE_SEGMENT_LIMIT	db	'Limit of 254 segments for new executable file exceeded', 0
 MSG_STUB_OVER_64K	db	'Stub program exceeds 64K', 0
@@ -79,8 +85,10 @@ MSG_NO_DEF_FILE	db	'No module definition file specified: using defaults', 0
 MESSAGE_TABLE	label	word
 	dw	offset MSG_NO_DPMIMEM
 	dw	offset MSG_NE_HEADER_OVERFLOW
+ifndef	IDE
 	dw	offset MSG_GENERAL_ERROR
 	dw	offset MSG_TERMINATED
+endif
 	dw	offset MSG_LINKER_STACK_OVERFLOW
 	dw	offset MSG_INTERNAL_UNDEFINED
 	dw	offset MSG_CANT_OPEN_FILE

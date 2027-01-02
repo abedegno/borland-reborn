@@ -19,6 +19,12 @@ ALLOC_FROM_POOL:	push	bp
 	sub	di, word ptr [bp+PA_SIZE]
 	cmp	di, word ptr [si+PL_FREE]
 	jbe	@@2
+ifdef	IDE
+	push	si
+	lea	si, [si+4]
+	call	TOUCH_HEAP_BLOCK
+	pop	si
+endif
 @@1:	les	di, dword ptr [si+PL_FREE]
 	add	di, word ptr [bp+PA_SIZE]
 	cmp	di, word ptr [si]
@@ -241,8 +247,8 @@ GROW_POOL:	push	ax
 	push	ax
 	push	ds
 	push	si
-	call	far ptr LOADBLOCK
-	call	far ptr SETBLOCKSIZE
+	OUTCALL	LOADBLOCK
+	OUTCALL	SETBLOCKSIZE
 	and	ax, ax
 	jne	@@3
 	pop	bp
@@ -263,8 +269,15 @@ SET_UP_POOL:	push	cx
 	add	di, 4
 	push	ds
 	push	di
+ifdef	IDE
+	push	ds
+	push	di
+endif
 	push	ax
-	call	far ptr NEWBLOCK
+	OUTCALL	NEWBLOCK
+ifdef	IDE
+	OUTCALL	SWAPBLOCK
+endif
 	pop	di
 	pop	cx
 	ret
@@ -424,9 +437,9 @@ TRIM_TABLE:	push	si
 	and	ax, ax
 	je	@@1
 	push	ax
-	call	far ptr SETBLOCKSIZE
+	OUTCALL	SETBLOCKSIZE
 	jmp	@@2
-@@1:	call	far ptr DISPOSEBLOCK
+@@1:	OUTCALL	DISPOSEBLOCK
 @@2:	and	ax, ax
 	jne	@@4
 @@3:	pop	di
@@ -453,7 +466,7 @@ SHRINK_ALL_POOLS:	cmp	byte ptr ds:[SHARE_DEBUG_TYPES], 1
 	add	di, 8
 	cmp	di, MODREF_POOL
 	jb	@@2
-	call	far ptr COMPACTHEAP
+	OUTCALL	COMPACTHEAP
 	ret
 CODE_END
 	end

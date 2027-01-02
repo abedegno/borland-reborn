@@ -53,3 +53,9 @@
 ; REPORT.ASM
 	global	ERROR:near, FATAL:near, FORMAT_TEXT:near, WARNING:near, FATAL_BREAK:near
 ; LASTERR.ASM
+ifdef	IDE
+	global	RUN:near, TOUCH_HEAP_BLOCK:near, UPDATE_STATUS:near, DELETE_OUTPUT:near, CLOSE_CACHED_FILES:near, DISPLAY_MESSAGE:near
+; IDEHOST.ASM: the files and the memory of the IDE
+	global	MAKE_FILE:near, SEEK_FILE:near, FILE_WRITE:near, FINISH_LINK:near
+	global	BREAKLINK:near, NOMEMORYINLINKER:near, STARTLINKER:near
+endif

@@ -38,10 +38,15 @@ END_FAILED:	push	bp
 	mov	di, word ptr ds:[OUTPUT_POINTER]
 	call	END_LINE
 	call	WRITE_OUT_OUTPUT
+ifdef	IDE
+	mov	ax, 0FFFFh		; the output is not good
+	jmp	near ptr FINISH_LINK
+else
 	call	CLOSE_OUTPUT
 	push	word ptr [bp+EF_EXIT_CODE]
 	call	TERMINATE
 	add	sp, 2
+endif
 	mov	sp, bp
 	pop	bp
 	ret
@@ -106,7 +111,7 @@ READ_MORE_INPUT:	push	ax
 @@3:	call	CORRUPT_OBJECT
 CORRUPT_OBJECT:	xor	ax, ax
 	push	ax
-	mov	ax, 0Ah
+	mov	ax, M_BAD_OBJECT_FILE
 	push	ax
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 3
 	cmp	word ptr ds:[MODULE_LIBRARY_PAGE], -1
@@ -131,7 +136,11 @@ SWAP_IMAGE_PAGE:	xchg	bx, si
 	xchg	dl, cl
 	mov	bx, word ptr ds:[OUTPUT_FILE_HANDLE]
 	mov	ax, 4200h
+ifdef	IDE
+	call	SEEK_FILE
+else
 	call	DOS_CALL
+endif
 	mov	bx, word ptr ds:[OUTPUT_FILE_HANDLE]
 	mov	cx, IMAGE_PAGE_SIZE
 	cmp	si, word ptr ds:[IMAGE_LAST_PAGE]
@@ -139,7 +148,9 @@ SWAP_IMAGE_PAGE:	xchg	bx, si
 	mov	cx, word ptr ds:[IMAGE_LAST_PAGE_BYTES]
 @@1:	pop	ax
 	xor	dx, dx
+ifndef	IDE
 	mov	ds, word ptr [si+IMAGE_PAGE_SEGS]
+endif
 	call	DOS_CALL_FULL
 	pop	ds
 	pop	dx
@@ -147,6 +158,31 @@ SWAP_IMAGE_PAGE:	xchg	bx, si
 	pop	bx
 	xchg	bx, si
 	ret
+ifdef	IDE
+; DOS_CALL_FULL: read or write (AH = 40h) a page of the output file through the IDE.
+DOS_CALL_FULL:	push	cx
+	push	bx
+	push	ds
+	lea	bx, [si+IMAGE_PAGE_SEGS]
+	push	bx
+	push	dx
+	push	cx
+	cmp	ah, 40h
+	je	@@1
+	OUTCALL	IDE_READ
+	add	sp, 2
+	jmp	short @@2
+@@1:	OUTCALL	IDE_WRITE
+	pop	cx
+	cmp	ax, cx
+	jne	@@3
+@@2:	ret
+@@3:	xor	cx, cx
+	push	cx
+	mov	ax, M_WRITE_FAILED
+	push	ax
+	call	FATAL
+endif
 ; FLUSH_OUTPUT_PAGES: (the end of PERFORM_LINK) write every page of the output image up to IMAGE_LAST_PAGE
 ; to the output file and free them: a page never made is written as zeros (in page 0's buffer),
 ; a discarded page is already in the file, a page in memory is written; page 0 is locked first
@@ -158,7 +194,7 @@ FLUSH_OUTPUT_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1
 @@1:	push	ds
 	mov	ax, IMAGE_PAGE_SEGS
 	push	ax
-	call	far ptr LOADBLOCK
+	OUTCALL	LOADBLOCK
 	and	ax, ax
 	je	@@2
 	jmp	@@7
@@ -169,7 +205,7 @@ FLUSH_OUTPUT_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1
 	push	ds
 	mov	ax, IMAGE_PAGE_SEGS
 	push	ax
-	call	far ptr LOADBLOCK
+	OUTCALL	LOADBLOCK
 	and	ax, ax
 	pop	bx
 	jne	@@7
@@ -187,7 +223,7 @@ FLUSH_OUTPUT_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1
 	push	ds
 	add	bx, IMAGE_PAGE_SEGS
 	push	bx
-	call	far ptr ISPURGEDBLOCK
+	OUTCALL	ISPURGEDBLOCK
 	pop	bx
 	and	ax, ax
 	jne	@@6
@@ -195,20 +231,39 @@ FLUSH_OUTPUT_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1
 	push	ds
 	add	bx, IMAGE_PAGE_SEGS
 	push	bx
-	call	far ptr LOADBLOCK
+	OUTCALL	LOADBLOCK
 	pop	bx
 	and	ax, ax
+ifdef	IDE
+	je	@@8
+	jmp	near ptr @@7
+@@8:	push	bx
+	push	ds
+	add	bx, IMAGE_PAGE_SEGS
+	push	bx
+	OUTCALL	YOMSTUNBLOCK
+	pop	bx
+else
 	jne	@@7
+endif
 	mov	ah, 40h
 	call	SWAP_IMAGE_PAGE
 	and	bx, bx
 	jne	@@5
+ifdef	IDE
+	push	bx
+	push	ds
+	add	bx, IMAGE_PAGE_SEGS
+	push	bx
+	OUTCALL	YOMUNSTUNBLOCK
+	pop	bx
+endif
 	jmp	@@6
 @@5:	push	bx
 	push	ds
 	add	bx, IMAGE_PAGE_SEGS
 	push	bx
-	call	far ptr DISPOSEBLOCK
+	OUTCALL	DISPOSEBLOCK
 	pop	bx
 @@6:	add	bx, 2
 	cmp	bx, word ptr ds:[IMAGE_LAST_PAGE]
@@ -216,7 +271,7 @@ FLUSH_OUTPUT_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1
 	push	ds
 	mov	ax, IMAGE_PAGE_SEGS
 	push	ax
-	call	far ptr DISPOSEBLOCK
+	OUTCALL	DISPOSEBLOCK
 	ret
 @@7:	call	FAIL_OUT_OF_MEMORY
 ; HEAP_PAGE_CALLBACK, IMAGE_PAGE_CALLBACK_PTR: the heap's call back for an image page: request
@@ -226,6 +281,10 @@ HEAP_PAGE_CALLBACK:	push	bp
 	push	ds
 	push	si
 	push	di
+ifdef	IDE
+	push	word ptr ss:IDE_BP
+	mov	word ptr ss:IDE_BP, bp
+endif
 	mov	ds, word ptr TABLES_SEGMENT
 	mov	ax, word ptr [bp+IPC_REQUEST]
 	dec	ax
@@ -239,6 +298,9 @@ HEAP_PAGE_CALLBACK:	push	bp
 	sub	bx, IMAGE_PAGE_SEGS
 	call	SWAP_IMAGE_PAGE
 @@3:	xor	ax, ax
+ifdef	IDE
+	pop	word ptr ss:IDE_BP
+endif
 	pop	di
 	pop	si
 	pop	ds
@@ -253,13 +315,13 @@ SET_PAGE_INFO:	push	bx
 	push	bx
 	push	word ptr cs:IMAGE_PAGE_CALLBACK_PTR+2
 	push	word ptr cs:IMAGE_PAGE_CALLBACK_PTR
-	call	far ptr SETPURGEPROC
+	OUTCALL	SETPURGEPROC
 	pop	bx
 	push	bx
 	push	ds
 	add	bx, IMAGE_PAGE_SEGS
 	push	bx
-	call	far ptr PURGESWAPBLOCK
+	OUTCALL	PURGESWAPBLOCK
 	pop	bx
 	ret
 ; ADDRESS_TO_IMAGE_BYTE: a segment (DX) and offset (CX) made linear, then as LOCATE_IMAGE_BYTE
@@ -276,6 +338,7 @@ ADDRESS_TO_IMAGE_BYTE:	push	ax
 	add	ax, cx
 	adc	dl, dh
 	jmp	LOCATE_IMAGE_BYTE
+ifndef	IDE
 ; COM_DATA_BELOW_ENTRY: "Cannot generate COM file : data below initial CS:IP defined", fatal:
 ; image data below the start offset (COM_ENTRY_OFFSET).
 COM_DATA_BELOW_ENTRY:	xor	ax, ax
@@ -283,6 +346,7 @@ COM_DATA_BELOW_ENTRY:	xor	ax, ax
 	mov	ax, M_COM_DATA_BELOW_IP
 	push	ax
 	call	FATAL
+endif
 ; LOCATE_IMAGE_BYTE_KEEP: LOCATE_IMAGE_BYTE, keeping AX, CX and DX (it pops them before returning).
 LOCATE_IMAGE_BYTE_KEEP:	push	ax
 	push	cx
@@ -292,15 +356,22 @@ LOCATE_IMAGE_BYTE_KEEP:	push	ax
 ; page: a discarded page is reloaded, a new one allocated and zeroed (IMAGE_LAST_PAGE raised),
 ; "Out of memory" if that fails. BX = the page's index * 2, also kept in CURRENT_IMAGE_PAGE. Pops
 ; DX, CX, AX: enter through LOCATE_IMAGE_BYTE_KEEP or ADDRESS_TO_IMAGE_BYTE.
-LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
+LOCATE_IMAGE_BYTE:
+ifndef	IDE
+	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
 	sbb	dx, 0
 	jb	COM_DATA_BELOW_ENTRY
+endif
 	mov	bx, -IMAGE_PAGE_SIZE
 	and	bx, ax
 	xor	ax, bx
 	xchg	ax, di
 	or	bx, dx
+ifdef	IDE
+	mov	cl, 5
+else
 	mov	cl, 2
+endif
 	rol	bx, cl
 	mov	ax, word ptr [bx+IMAGE_PAGE_SEGS]
 	cmp	ah, 0FFh
@@ -321,7 +392,7 @@ LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
 	push	ds
 	add	bx, IMAGE_PAGE_SEGS
 	push	bx
-	call	far ptr LOADBLOCK
+	OUTCALL	LOADBLOCK
 	pop	bx
 	pop	di
 	and	ax, ax
@@ -341,7 +412,7 @@ LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
 	push	bx
 	mov	ax, IMAGE_PAGE_SIZE
 	push	ax
-	call	far ptr NEWBLOCK
+	OUTCALL	NEWBLOCK
 	and	ax, ax
 	jne	@@4
 	pop	bx
@@ -353,6 +424,61 @@ LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]
 	rep	stosw
 	pop	di
 	jmp	@@3
+ifdef	IDE
+; LOCK_BUFFER: keep the heap block whose selector is at ES:DI in its place; first fetch it when it is swapped out. The segments
+; of the tables and of the code are no heap blocks.
+LOCK_BUFFER:	push	ax
+	push	bx
+	push	cx
+	push	dx
+	push	si
+	push	di
+	mov	ax, word ptr es:[di]
+	cmp	ax, word ptr ds:[TABLES_SEGMENT_WORD]
+	je	@@1
+	cmp	ax, word ptr ds:[CODE_SEGMENT_WORD]
+	je	@@1
+	push	es
+	push	di
+	push	bx
+	lar	bx, ax
+	and	bx, 8000h		; present?
+	pop	bx
+	jne	@@2
+	push	es
+	push	di
+	OUTCALL	LOADBLOCK
+@@2:	OUTCALL	YOMSTUNBLOCK
+@@1:	pop	di
+	pop	si
+	pop	dx
+	pop	cx
+	pop	bx
+	pop	ax
+	ret
+; UNLOCK_BUFFER: the block at ES:DI may move and be swapped out again.
+UNLOCK_BUFFER:	push	ax
+	push	bx
+	push	cx
+	push	dx
+	push	si
+	push	di
+	mov	ax, word ptr es:[di]
+	cmp	ax, word ptr ds:[TABLES_SEGMENT_WORD]
+	je	@@1
+	cmp	ax, word ptr ds:[CODE_SEGMENT_WORD]
+	je	@@1
+	push	es
+	push	di
+	OUTCALL	YOMUNSTUNBLOCK
+@@1:	pop	di
+	pop	si
+	pop	dx
+	pop	cx
+	pop	bx
+	pop	ax
+	ret
+endif
 ; SET_IMAGE, IMAGE_PUT_BUFFER: copy AX bytes to the output image at the address DX:CX, from SI
 ; in the segment held in the word at DI:BX (SET_IMAGE) or in DS (IMAGE_PUT_BUFFER, through
 ; DS_SEGMENT_SLOT), through the image's pages.
@@ -366,7 +492,14 @@ IMAGE_PUT_BUFFER:	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], ds
 IMAGE_PUT_COMMON:	push	ax
 	push	bx
 	push	cx
+ifdef	IDE
+	les	di, ds:[IMAGE_SOURCE_PTR]
+	call	LOCK_BUFFER
+endif
 @@1:	call	ADDRESS_TO_IMAGE_BYTE
+ifdef	IDE
+	mov	word ptr ds:[CODE_SEGMENT_WORD], cs
+endif
 	push	ds
 	lds	bx, dword ptr ds:[IMAGE_SOURCE_PTR]
 	mov	ds, word ptr [bx]
@@ -386,7 +519,12 @@ IMAGE_PUT_COMMON:	push	ax
 	je	@@5
 @@2:	cmp	cx, word ptr ds:[IMAGE_HIGH_PAGE]
 	jge	@@6
-@@3:	pop	cx
+@@3:
+ifdef	IDE
+	les	di, ds:[IMAGE_SOURCE_PTR]
+	call	UNLOCK_BUFFER
+endif
+	pop	cx
 	pop	bx
 	pop	ax
 	ret
@@ -420,7 +558,14 @@ IMAGE_WRITE_FAR:	push	ax
 	push	dx
 	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], ds
 	mov	word ptr ds:[IMAGE_SOURCE_PTR], bx
+ifdef	IDE
+	les	di, ds:[IMAGE_SOURCE_PTR]
+	call	LOCK_BUFFER
+endif
 @@1:	call	LOCATE_IMAGE_BYTE_KEEP
+ifdef	IDE
+	mov	word ptr ds:[CODE_SEGMENT_WORD], cs
+endif
 	push	ds
 	lds	bx, dword ptr ds:[IMAGE_SOURCE_PTR]
 	mov	ds, word ptr [bx]
@@ -436,7 +581,12 @@ IMAGE_WRITE_FAR:	push	ax
 	mov	cx, word ptr ds:[CURRENT_IMAGE_PAGE]
 	cmp	cx, word ptr ds:[IMAGE_LAST_PAGE]
 	je	@@4
-@@2:	pop	dx
+@@2:
+ifdef	IDE
+	les	di, ds:[IMAGE_SOURCE_PTR]
+	call	UNLOCK_BUFFER
+endif
+	pop	dx
 	pop	cx
 	pop	bx
 	pop	ax
@@ -553,7 +703,7 @@ STOP_OVERLAYS:	push	ds
 ADD_UNIQUE_WORD:	push	ds
 	mov	ds, word ptr TABLES_SEGMENT
 	xor	di, di
-	mov	es, word ptr ds:[NAME_WORD_TABLE_SEG]
+	LOADTAB	es, <NAME_WORD_TABLE_SEG>
 	cmp	di, word ptr ds:[NAME_WORD_TABLE_END]
 	jae	@@2
 @@1:	scasw
@@ -641,9 +791,12 @@ FILE_LIST_OPTION:	push	bx
 	jmp	@@10
 @@6:	call	STOP_OVERLAYS
 	jmp	@@10
-@@7:	mov	al, 0
+@@7:
+ifndef	IDE
+	mov	al, 0
 	cmp	byte ptr es:[OUTPUT_FILE_KIND], 1
 	je	@@10
+endif
 	mov	al, 1
 	jmp	@@9
 @@8:	xor	ax, ax
@@ -707,7 +860,7 @@ PROCESS_FILE_LIST:	push	bp
 	les	bx, dword ptr ds:[DATA_SEGMENT_PTR]
 	push	word ptr es:[bx]
 	push	si
-	call	far ptr STRING_COPY
+	OUTCALL	STRING_COPY
 	cmp	word ptr ds:[LIB_SEARCH_PATHS], 0
 	je	@@4
 	cmp	byte ptr ds:[LINK_PHASE], 1
@@ -724,7 +877,7 @@ PROCESS_FILE_LIST:	push	bp
 	mov	di, INPUT_FILE_NAME
 	push	es
 	push	di
-	call	far ptr STRING_LENGTH
+	OUTCALL	STRING_LENGTH
 	mov	cx, ax
 	mov	al, 5Ch
 	repne	scasb
@@ -757,26 +910,42 @@ PROCESS_FILE_LIST:	push	bp
 	mov	cx, 80h
 	rep	movsb
 	mov	ds, word ptr TABLES_SEGMENT
-@@4:	xor	dx, dx
+@@4:
+ifdef	IDE
+	call	UPDATE_STATUS
+endif
+	xor	dx, dx
 	mov	word ptr ds:[BUFFER_FILE_POS], dx
 	mov	word ptr ds:[BUFFER_FILE_POS+2], dx
 	mov	word ptr ds:[FILE_READ_POS], dx
 	mov	word ptr ds:[FILE_READ_POS+2], dx
 	mov	byte ptr ds:[INPUT_IS_LIBRARY], dl
 	cmp	byte ptr ds:[PASS_TWO_FLAG], 1
+ifdef	IDE
+	je	@@13
+else
 	jne	@@5
 	jmp	@@13
+endif
 @@5:	push	ds
+ifndef	IDE
 	cmp	byte ptr ds:[LINK_PHASE], 1
 	jne	@@6
+endif
 	mov	dx, INPUT_FILE_NAME
 	push	ds
+ifdef	IDE
+	pop	es
+	mov	bx, TABLES_SEGMENT_WORD
+	xor	ax, ax
+else
 	push	dx
 	call	FILE_SIZE
 	mov	word ptr ds:[LIBRARY_FILE_SIZE], ax
 	mov	word ptr ds:[LIBRARY_FILE_SIZE+2], dx
 @@6:	mov	ax, 3D00h
 	mov	dx, INPUT_FILE_NAME
+endif
 	call	OPEN_INPUT
 	pop	ds
 	cmp	word ptr ds:[FILE_CACHING_ENABLED], 0
@@ -789,11 +958,13 @@ PROCESS_FILE_LIST:	push	bp
 	mov	ah, 3Fh
 	mov	dx, INPUT_BUFFER
 	mov	cx, INPUT_BUFFER_SIZE
+ifndef	IDE
 	cmp	byte ptr ds:[NO_EXT_DICTIONARY], 0
 	jne	@@8
 	cmp	byte ptr ds:[LINK_PHASE], 1
 	jne	@@8
 	mov	cx, 200h
+endif
 @@8:	call	DOS_CALL
 	or	ax, ax
 	je	@@12
@@ -801,9 +972,12 @@ PROCESS_FILE_LIST:	push	bp
 	adc	word ptr ds:[FILE_READ_POS+2], 0
 	add	dx, ax
 	mov	word ptr ds:[INPUT_BUFFER_END], dx
+ifndef	IDE
 	cmp	byte ptr ds:[LINK_PHASE], 1
 	jne	@@9
+endif
 	jmp	@@19
+ifndef	IDE
 @@9:	cmp	ax, INPUT_BUFFER_SIZE
 	jb	@@10
 	jmp	@@19
@@ -812,10 +986,13 @@ PROCESS_FILE_LIST:	push	bp
 	jmp	@@19
 @@11:	call	CACHE_INPUT_FILE
 	jmp	@@19
+endif
 @@12:	call	CORRUPT_OBJECT
 @@13:	mov	si, word ptr ds:[CURRENT_LIBRARY_ENTRY]
+ifndef	IDE
 	mov	al, byte ptr [si+FL_FLAGS]
 	mov	byte ptr ds:[FILE_NO_DEBUG], al
+endif
 	mov	ax, word ptr [si+FL_PAGE_SIZE]
 	mov	word ptr ds:[LIBRARY_PAGE_SIZE], ax
 	or	al, ah
@@ -824,6 +1001,7 @@ PROCESS_FILE_LIST:	push	bp
 	mov	word ptr ds:[LIBRARY_DICT_POS], ax
 	mov	ax, word ptr [si+FL_DICT_POS+2]
 	mov	word ptr ds:[LIBRARY_DICT_POS+2], ax
+ifndef	IDE
 	cmp	byte ptr [si+FL_CACHED], 1
 	jne	@@15
 	push	bx
@@ -862,6 +1040,7 @@ PROCESS_FILE_LIST:	push	bp
 	push	ax
 	call	far ptr DISPOSEBLOCK
 	jmp	@@19
+endif
 @@15:	mov	ax, word ptr [si]
 	and	ax, ax
 	je	@@16
@@ -870,11 +1049,22 @@ PROCESS_FILE_LIST:	push	bp
 	xor	cx, cx
 	mov	dx, cx
 	mov	ax, 4200h
+ifdef	IDE
+	call	SEEK_FILE
+else
 	call	DOS_CALL
+endif
 	jmp	@@17
 @@16:	push	ds
 	mov	dx, INPUT_FILE_NAME
+ifdef	IDE
+	push	ds
+	pop	es
+	mov	bx, TABLES_SEGMENT_WORD
+	xor	ax, ax
+else
 	mov	ax, 3D00h
+endif
 	call	OPEN_INPUT
 	pop	ds
 	mov	word ptr ds:[INPUT_FILE_HANDLE], ax
@@ -884,8 +1074,12 @@ PROCESS_FILE_LIST:	push	bp
 	mov	cx, INPUT_BUFFER_SIZE
 	call	DOS_CALL
 	or	ax, ax
+ifdef	IDE
+	je	@@12
+else
 	jne	@@18
 	jmp	@@12
+endif
 @@18:	add	word ptr ds:[FILE_READ_POS], ax
 	adc	word ptr ds:[FILE_READ_POS+2], 0
 	add	dx, ax
@@ -898,6 +1092,13 @@ PROCESS_FILE_LIST:	push	bp
 	cmp	byte ptr ds:[PASS_TWO_FLAG], 1
 	je	@@20
 	cmp	word ptr ds:[FILE_CACHING_ENABLED], 0
+ifdef	IDE
+	je	@@20
+	jmp	@@22
+@@20:	mov	word ptr [si], 0
+	push	bx
+	OUTCALL	IDE_CLOSE
+else
 	je	@@21
 	cmp	byte ptr [si+FL_CACHED], 0
 	je	@@22
@@ -913,6 +1114,7 @@ PROCESS_FILE_LIST:	push	bp
 	jmp	@@22
 @@21:	mov	word ptr [si], 0
 	call	CLOSE_FILE
+endif
 @@22:	mov	word ptr ds:[INPUT_FILE_HANDLE], 0FFFFh
 	add	word ptr ds:[CURRENT_LIBRARY_ENTRY], FILE_ENTRY_SIZE
 	les	si, dword ptr ds:[DATA_SEGMENT_PTR]
@@ -923,6 +1125,41 @@ PROCESS_FILE_LIST:	push	bp
 @@23:	mov	sp, bp
 	pop	bp
 	ret
+ifdef	IDE
+; TOUCH_HEAP_BLOCK: fetch the heap block whose selector is at DS:SI, unless it is present.
+TOUCH_HEAP_BLOCK:	push	bx
+	lar	bx, word ptr [si]
+	and	bx, 8000h		; present?
+	pop	bx
+	je	@@1
+	ret
+@@1:	push	ax
+	push	bx
+	push	cx
+	push	dx
+	push	si
+	push	di
+	nop
+	push	ds
+	push	bp
+	mov	ds, TABLES_SEGMENT
+	push	ds
+	push	si
+	OUTCALL	LOADBLOCK
+	or	ax, ax
+	je	@@2
+	nop
+@@2:	pop	bp
+	pop	ds
+	nop
+	pop	di
+	pop	si
+	pop	dx
+	pop	cx
+	pop	bx
+	pop	ax
+	ret
+else
 ; HEAP_CALLBACK_PTR, HEAP_CALLBACK: the far routine the heap calls back (retf 8): for request 1,
 ; it clears MODULE_CACHE_ENABLED and the file's FL_CACHED; it returns 1.
 	org	$	; (match: TASM begins an object record here; the order of the relocations shows it)
@@ -995,6 +1232,7 @@ HEAP_CALLBACK:	push	bp
 	pop	ds
 	pop	bp
 	retf	8
+endif
 ; GO_TO_NEXT_LINKED_MODULE: (pass 2, in a library; entered by jmp) find the next module entry of
 ; this library that is linked (MD_LINK_ORDER 2 or more) and go on reading at it (jmp NEXT_RECORD):
 ; from the record buffer if its page (MD_LIBRARY_PAGE) is there, else seek to it and refill.
@@ -1045,7 +1283,7 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <di+MODULE_POOL_SEGMENTS>
 	pop	di
 	mov	si, word ptr [si+2]
 	jmp	@@2
@@ -1061,7 +1299,11 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]
 	xchg	ax, dx
 	mov	bx, word ptr ds:[INPUT_FILE_HANDLE]
 	mov	ax, 4200h
+ifdef	IDE
+	call	SEEK_FILE
+else
 	call	DOS_CALL
+endif
 	mov	word ptr ds:[BUFFER_FILE_POS], ax
 	mov	word ptr ds:[BUFFER_FILE_POS+2], dx
 	mov	word ptr ds:[FILE_READ_POS], ax
@@ -1106,7 +1348,7 @@ PUT_OTHER_MODULE_NAME:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>
 	pop	si
 	mov	si, word ptr es:[si]
 	call	WRITE_ENTRYS_NAME
@@ -1187,7 +1429,7 @@ LOOKUP_COUNTED_NAME:	push	bp
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <di+NAME_POOL_SEGMENTS>
 	pop	di
 	inc	di
 	inc	di
@@ -1222,6 +1464,7 @@ LOOKUP_COUNTED_NAME:	push	bp
 @@11:	and	al, 0F8h
 	push	bx
 	mov	bx, word ptr ds:[NAME_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	cmp	di, word ptr [bx]
@@ -1254,13 +1497,22 @@ LOOKUP_COUNTED_NAME:	push	bp
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	ds, word ptr [bx+NAME_POOL_SEGMENTS]
+	LOADSEG	ds, <bx+NAME_POOL_SEGMENTS>
 	pop	bx
 	dec	bx
 	dec	bx
 @@14:	mov	word ptr [bx], di
 	mov	bp, di
 	pop	ds
+ifdef	IDE
+	push	bp
+	and	bp, 7
+	shl	bp, 1
+	shl	bp, 1
+	shl	bp, 1
+	LOADSEG	es, <bp+NAME_POOL_SEGMENTS>
+	pop	bp
+endif
 	jmp	@@7
 @@15:	call	NAME_POOL_ALLOC_CHAIN
 	pop	bx
@@ -1281,13 +1533,13 @@ LOOK_UP_SYMBOL:	call	LOOKUP_COUNTED_NAME
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	test	byte ptr es:[bx+SY_FLAGS], SYF_REFERENCED
 	jne	@@3
 	push	bx
 	mov	bx, word ptr es:[bx]
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	cmp	byte ptr es:[bx+SD_ACBP], 0FFh
 	pop	bx
 	je	@@1
@@ -1367,6 +1619,35 @@ SORT:	cmp	cx, 2
 	or	dx, dx
 	jne	@@6
 	ret
+ifdef	IDE
+; UPDATE_STATUS: show the lines, the file and the module in the window of the IDE; stop when the user pressed Ctrl-Break.
+UPDATE_STATUS:	push	ax
+	push	bx
+	push	cx
+	push	dx
+	push	es
+	push	ds
+	push	bp
+	mov	al, byte ptr ds:[PASS_TWO_FLAG]
+	lds	bx, ds:[DATA_SEGMENT_PTR]
+	mov	ds, word ptr [bx]
+	push	ds
+	push	si
+	inc	al
+	cbw
+	push	ax
+	push	ss
+	pop	ds
+	OUTCALL	SHOWLINKMODULE
+	pop	bp
+	pop	ds
+	pop	es
+	pop	dx
+	pop	cx
+	pop	bx
+	pop	ax
+	ret
+endif
 ; PRINT_DECIMAL_PADDED: AX in decimal, right-aligned in CX+1 columns (CX spaces less one per extra
 ; digit, at least one space; CX must be at least the digit count; recursive, a digit per call).
 PRINT_DECIMAL_PADDED:	cmp	ax, 0Ah
@@ -1422,11 +1703,13 @@ PUT_NAME_PADDED:	push	cx
 ; the output file named in OUTPUT_NAME_LIST, when its name is known
 ; (OUTPUT_NAME_KNOWN) and DATA_SEGMENT_PTR is set (not FFFFh).
 DELETE_OUTPUT:	push	ds
+ifndef	IDE
 	mov	ds, word ptr cs:DATA_SEGMENT
 	cmp	byte ptr ds:[OUTPUT_NAME_KNOWN], 0
 	pop	ds
 	je	@@2
 	push	ds
+endif
 	mov	dx, word ptr ds:[DATA_SEGMENT_PTR]
 	cmp	dx, -1
 	je	@@1
@@ -1438,6 +1721,7 @@ DELETE_OUTPUT:	push	ds
 	int	21h
 @@1:	pop	ds
 @@2:	ret
+ifndef	IDE
 ; IS_COM_OUTPUT: zero flag set when the output file's extension is .com.
 IS_COM_OUTPUT:	mov	di, word ptr ds:[OUTPUT_NAME_LIST]
 	les	bx, dword ptr ds:[DATA_SEGMENT_PTR]
@@ -1450,24 +1734,25 @@ IS_COM_OUTPUT:	mov	di, word ptr ds:[OUTPUT_NAME_LIST]
 	jne	@@1
 	cmp	byte ptr es:[di-2], 6Dh
 @@1:	ret
+endif
 ; FIND_EXTERNAL_LINK_ENTRY: for the external of index BX (from 4001h), the entry of [CURRENT_MODULE_NUMBER] in its
 ; symbol's list of COMMUNAL_RECs (SY_COMMUNAL_LIST); carry when there is none.
 FIND_EXTERNAL_LINK_ENTRY:	push	ax
 	sub	bx, 4001h
 	shl	bx, 1
 	add	bx, word ptr ds:[MODULE_EXTERN_BASE]
-	mov	es, word ptr ds:[EXTERN_TABLE_SEG]
+	LOADTAB	es, <EXTERN_TABLE_SEG>
 	mov	bx, word ptr es:[bx]
 	push	bx
 	and	bx, 3
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>
 	pop	bx
 	push	bx
 	mov	bx, word ptr es:[bx+SY_COMMUNAL_LIST]
-	mov	es, word ptr ds:[COMMUNAL_LIST_SEG]
+	LOADTAB	es, <COMMUNAL_LIST_SEG>
 	mov	ax, word ptr ds:[CURRENT_MODULE_NUMBER]
 	jmp	@@2
 @@1:	cmp	ax, word ptr es:[bx+CM_MODULE]
@@ -1486,17 +1771,17 @@ FIND_EXTERNAL_LINK_ENTRY:	push	ax
 ; (GE_NUMBER) for NE output; else its paragraph, or for an overlay frame (kind 3/4) the
 ; paragraph of the frame of its first segment's stub segment.
 GET_FRAME:	push	si
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 	mov	ax, word ptr es:[si+GE_NUMBER]
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0
 	jne	@@2
 	cmp	byte ptr es:[si+GE_KIND], 3
 	jl	@@1
 	mov	si, word ptr es:[si+GE_FIRST_SEGMENT]
-	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]
+	LOADTAB	es, <SEGMENT_TABLE_SEG>
 	mov	si, word ptr es:[si+SG_STUB_SEGMENT]
 	mov	si, word ptr es:[si+SG_FRAME]
-	mov	es, word ptr ds:[GROUP_TABLE_SEG]
+	LOADTAB	es, <GROUP_TABLE_SEG>
 @@1:	mov	ax, word ptr es:[si+GE_PARAGRAPH]
 @@2:	pop	si
 	ret
@@ -1515,7 +1800,7 @@ SYMBOL_IS_USED:	push	di
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+MODULE_POOL_SEGMENTS]
+	LOADSEG	es, <di+MODULE_POOL_SEGMENTS>
 	pop	di
 	cmp	word ptr es:[di+MD_LINK_ORDER], 2
 	jb	@@3
@@ -1529,12 +1814,12 @@ SYMBOL_IS_USED:	push	di
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+SYMBOL_POOL_SEGS]
+	LOADSEG	es, <di+SYMBOL_POOL_SEGS>
 	pop	di
 	sahf
 	ret
 @@5:	mov	di, word ptr es:[di+SY_IMPORT]
-	mov	es, word ptr ds:[IMPORT_TABLE_SEG]
+	LOADTAB	es, <IMPORT_TABLE_SEG>
 	cmp	word ptr es:[di+IMP_REFERENCED], 0
 	jne	@@2
 	jmp	@@3
@@ -1554,7 +1839,12 @@ CLOSE_CACHED_FILES:	mov	word ptr ds:[FILE_CACHING_ENABLED], 0
 	ret
 @@3:	mov	word ptr [si], 0
 	push	dx
+ifdef	IDE
+	push	bx
+	OUTCALL	IDE_CLOSE
+else
 	call	CLOSE_FILE
+endif
 	pop	dx
 	clc
 	ret
@@ -1608,7 +1898,32 @@ ALLOC_NEAR_BYTES:	mov	di, word ptr ds:[TABLE_ALLOC_PTR]
 	add	ax, di
 	mov	word ptr ds:[TABLE_ALLOC_PTR], ax
 	cmp	ax, word ptr ds:[TABLE_ALLOC_LIMIT]
+ifdef	IDE
+	jb	@@2
+@@3:	add	word ptr ds:[TABLE_ALLOC_LIMIT], 400h
+	jb	@@1
+	cmp	ax, word ptr ds:[TABLE_ALLOC_LIMIT]
+	jae	@@3
+	push	di
+	push	ss
+	mov	ax, offset LINKER_TABLES_SEGMENT
+	push	ax
+	push	ss
+	push	ax
+	push	word ptr ds:[TABLE_ALLOC_LIMIT]
+	push	ss
+	push	ax
+	OUTCALL	UNFIXHEAPNODE
+	OUTCALL	SETBLOCKSIZE
+	OUTCALL	LOCKBLOCK
+	mov	ds, TABLES_SEGMENT
+	pop	di
+	and	ax, ax
+	jne	@@1
+@@2:
+else
 	jae	@@1
+endif
 	push	ds
 	pop	es
 	ret
@@ -1660,7 +1975,7 @@ CLASS_KIND:	push	bx
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	ds, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	mov	bl, byte ptr [si+NM_LENGTH]
 	and	bx, 3Fh
@@ -1681,7 +1996,7 @@ SEGMENT_CLASS_KIND:	push	si
 	mov	si, word ptr es:[si+SD_CLASS]
 	call	CLASS_KIND
 	pop	si
-	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]
+	LOADTAB	es, <SEGDEF_TABLE_SEG>
 	ret
 ; PASCAL_TO_ASCIZ: copy a counted string ([bp+P2A_SOURCE]) to [bp+P2A_DEST] as an ASCIZ string.
 PASCAL_TO_ASCIZ:	push	bp
@@ -1709,6 +2024,7 @@ PASCAL_TO_ASCIZ:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret	8
+ifndef	IDE
 ; CLOSE_OUTPUT: close the map file and the output file.
 CLOSE_OUTPUT:	push	bx
 	mov	bx, word ptr ds:[MAP_FILE_HANDLE]
@@ -1764,6 +2080,7 @@ EXIT_TO_DOS:	push	bp
 	int	21h
 	pop	bp
 	ret	2
+endif
 ; LINKER_FAULT: "Internal linker error" with a number.
 LINKER_FAULT:	push	ax
 	mov	ax, 2
@@ -1816,6 +2133,7 @@ LOOK_UP_ENV_STRING:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret	0Ah
+ifndef	IDE
 ; FIND_PROGRAM_PATH: (DOS 3 and later) the path TLINK was run from, after the environment's
 ; strings, so that TLINK.CFG can be looked for in its directory.
 FIND_PROGRAM_PATH:	push	es
@@ -1842,6 +2160,7 @@ FIND_PROGRAM_PATH:	push	es
 	pop	cx
 	pop	es
 	ret
+endif
 ; SCAN_PATHS: try each directory of a ';'-separated list in turn for a file.
 ; bug (read, not run): TP_END_OF_LIST is never tested, so when no directory has the file the search goes on with the
 ; strings behind the list: for PATH= the next variables of the environment, up to an empty string.
@@ -1965,6 +2284,7 @@ STORE_IMAGE_SIZE:	push	ax
 	pop	bx
 	pop	ax
 	ret
+ifndef	IDE
 DOS_CALL:	push	bx
 	int	21h
 	pop	bx
@@ -1991,7 +2311,7 @@ DOS_CALL_FULL:	cmp	ah, 40h
 	je	@@1
 	xor	cx, cx
 	push	cx
-	mov	ax, 7
+	mov	ax, M_WRITE_FAILED
 	push	ax
 	call	FATAL
 @@1:	ret
@@ -2058,6 +2378,7 @@ FILE_SIZE:	push	bp
 @@2:	xor	ax, ax
 	cwd
 	jmp	@@1
+endif
 ; how the key goes on for each kind of type: (kind, handler) for 26 kinds, then the handler for any other
 TYPE_KEY_HANDLERS	db	24h
 	dw	KEY_BYTE
@@ -2288,7 +2609,11 @@ KEY_NONE:	mov	word ptr ds:[HASH_BUCKET], -1
 	stosb
 	jmp	KEY_RETURN
 ; KEY_DONE: the key is complete: store its length and bucket.
-KEY_DONE:	and	dx, 7Eh
+KEY_DONE:ifdef	IDE
+	and	dx, 3Eh
+else
+	and	dx, 7Eh
+endif
 	mov	word ptr ds:[HASH_BUCKET], dx
 	mov	ax, TYPE_KEY_BUFFER
 	xchg	di, ax
@@ -2327,7 +2652,7 @@ FIND_TYPE:	push	si
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+TYPE_POOL_SEGS]
+	LOADSEG	es, <di+TYPE_POOL_SEGS>
 	pop	di
 	add	di, 6
 	inc	di
@@ -2368,6 +2693,7 @@ ADD_UNSHARED_TYPE:	push	si
 	and	al, 0FCh
 	push	bx
 	mov	bx, word ptr ds:[TYPE_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@1
@@ -2417,6 +2743,7 @@ ADD_TYPE:	push	si
 	and	al, 0FCh
 	push	bx
 	mov	bx, word ptr ds:[TYPE_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@1
@@ -2448,10 +2775,19 @@ ADD_TYPE:	push	si
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	ds, word ptr [bx+TYPE_POOL_SEGS]
+	LOADSEG	ds, <bx+TYPE_POOL_SEGS>
 	pop	bx
 @@3:	mov	word ptr [bx], di
 	pop	ds
+ifdef	IDE
+	push	di
+	and	di, 3
+	shl	di, 1
+	shl	di, 1
+	shl	di, 1
+	LOADSEG	es, <di+TYPE_POOL_SEGS>
+	pop	di
+endif
 	pop	bp
 	pop	dx
 	pop	cx
@@ -2484,7 +2820,7 @@ READ_TYPE_INDEX:	sub	bx, bx
 	jb	@@2
 	sub	bx, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+PL_SEG
-@@2:	mov	es, word ptr [si]
+@@2:	LOADAT	es
 	shl	bx, 1
 	pop	si
 	mov	bx, word ptr es:[bx]
@@ -2493,7 +2829,7 @@ READ_TYPE_INDEX:	sub	bx, bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+TYPE_POOL_SEGS]
+	LOADSEG	es, <bx+TYPE_POOL_SEGS>
 	pop	bx
 	mov	bx, word ptr es:[bx+TY_NUMBER]
 	ret
@@ -2509,7 +2845,7 @@ READ_TYPE_INDEX:	sub	bx, bx
 	jb	@@4
 	sub	bx, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
-@@4:	mov	es, word ptr [si]
+@@4:	LOADAT	es
 	shl	bx, 1
 	pop	si
 	mov	bx, word ptr es:[bx]
@@ -2539,7 +2875,7 @@ READ_KNOWN_TYPE_INDEX:	sub	bx, bx
 	jb	@@2
 	sub	bx, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
-@@2:	mov	es, word ptr [si]
+@@2:	LOADAT	es
 	shl	bx, 1
 	pop	si
 	mov	bx, word ptr es:[bx]
@@ -2553,7 +2889,7 @@ READ_KNOWN_TYPE_INDEX:	sub	bx, bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+TYPE_POOL_SEGS]
+	LOADSEG	es, <bx+TYPE_POOL_SEGS>
 	pop	bx
 	cmp	byte ptr es:[bx+TY_WRITTEN], 0
 	je	@@5
@@ -2605,7 +2941,7 @@ READ_MEMBER_LIST:	push	bx
 @@5:	push	di
 	call	READ_TYPE_INDEX
 	pop	di
-	mov	es, word ptr ds:[TYPE_DATA_SEG]
+	LOADTAB	es, <TYPE_DATA_SEG>
 @@6:	mov	ax, bx
 	stosw
 	jmp	@@9
@@ -2728,7 +3064,7 @@ HASH_MEMBER_LIST:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+TYPE_DATA_SEG]
+	LOADSEG	ds, <si+TYPE_DATA_SEG>
 	pop	si
 	mov	bx, cx
 @@1:	lodsb
@@ -2741,7 +3077,11 @@ HASH_MEMBER_LIST:	push	ax
 	rol	bx, 1
 	loop	@@1
 @@2:	xor	bl, bh
+ifdef	IDE
+	and	bx, 3Eh
+else
 	and	bx, 7Eh
+endif
 	pop	ds
 	mov	word ptr ds:[HASH_BUCKET], bx
 	pop	di
@@ -2763,8 +3103,13 @@ FIND_MEMBER_LIST:	push	si
 	mov	si, word ptr [bx]
 	cmp	si, -1
 	je	@@4
+ifdef	IDE
+	push	ax
+	HOLDTAB	LOCK_BUFFER, TYPE_DATA_SEG
+	pop	ax
+endif
 	xor	di, di
-	mov	es, word ptr ds:[TYPE_DATA_SEG]
+	LOADTAB	es, <TYPE_DATA_SEG>
 	mov	dx, cx
 	push	ds
 @@1:	mov	bp, si
@@ -2776,7 +3121,7 @@ FIND_MEMBER_LIST:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+MEMBER_LIST_POOL_SEGS]
+	LOADSEG	ds, <si+MEMBER_LIST_POOL_SEGS>
 	pop	si
 	cmp	ax, word ptr [si+ML_LENGTH]
 	jne	@@2
@@ -2789,6 +3134,9 @@ FIND_MEMBER_LIST:	push	si
 	cmp	si, -1
 	jne	@@1
 	pop	ds
+ifdef	IDE
+	HOLDTAB	UNLOCK_BUFFER, TYPE_DATA_SEG
+endif
 	xor	dx, dx
 	jmp	@@4
 @@3:	push	ds
@@ -2815,11 +3163,15 @@ ADD_MEMBER_LIST:	push	si
 	push	dx
 	push	bp
 	push	ax
+ifdef	IDE
+	HOLDTAB	LOCK_BUFFER, TYPE_DATA_SEG
+endif
 	mov	ax, cx
 	add	ax, 0Ah
 	and	al, 0FCh
 	push	bx
 	mov	bx, word ptr ds:[MEMBER_LIST_POOL_CURRENT]
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]
 	add	di, ax
 	jae	@@1
@@ -2838,7 +3190,7 @@ ADD_MEMBER_LIST:	push	si
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+TYPE_DATA_SEG]
+	LOADSEG	ds, <si+TYPE_DATA_SEG>
 	pop	si
 	mov	ax, -1
 	stosw
@@ -2851,6 +3203,9 @@ ADD_MEMBER_LIST:	push	si
 	rep	movsw
 	rcl	cx, 1
 	rep	movsb
+ifdef	IDE
+	HOLDTAB	UNLOCK_BUFFER, TYPE_DATA_SEG
+endif
 	pop	ds
 	pop	di
 	push	ds
@@ -2861,10 +3216,19 @@ ADD_MEMBER_LIST:	push	si
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	ds, word ptr [bx+MEMBER_LIST_POOL_SEGS]
+	LOADSEG	ds, <bx+MEMBER_LIST_POOL_SEGS>
 	pop	bx
 @@3:	mov	word ptr [bx], di
 	pop	ds
+ifdef	IDE
+	push	di
+	and	di, 3
+	shl	di, 1
+	shl	di, 1
+	shl	di, 1
+	LOADSEG	es, <di+MEMBER_LIST_POOL_SEGS>
+	pop	di
+endif
 	pop	bp
 	pop	dx
 	pop	cx
@@ -2895,7 +3259,7 @@ READ_LIST_INDEX:	sub	bx, bx
 	jb	@@2
 	sub	bx, WORD_TABLE_HALF
 	mov	si, LIST_REF_POOLS+1*POOL_STEP+PL_SEG
-@@2:	mov	es, word ptr [si]
+@@2:	LOADAT	es
 	shl	bx, 1
 	pop	si
 	mov	bx, word ptr es:[bx]
@@ -2904,7 +3268,7 @@ READ_LIST_INDEX:	sub	bx, bx
 	shl	bx, 1
 	shl	bx, 1
 	shl	bx, 1
-	mov	es, word ptr [bx+MEMBER_LIST_POOL_SEGS]
+	LOADSEG	es, <bx+MEMBER_LIST_POOL_SEGS>
 	pop	bx
 	mov	bx, word ptr es:[bx+ML_NUMBER]
 @@3:	ret
@@ -2929,7 +3293,7 @@ PACK_TYPE_REFS:	push	ax
 	jb	@@2
 	sub	di, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
-@@2:	mov	es, word ptr [si]
+@@2:	LOADAT	es
 	shl	di, 1
 	pop	si
 	cmp	word ptr es:[di], -1
@@ -2947,7 +3311,7 @@ PACK_TYPE_REFS:	push	ax
 	jb	@@4
 	sub	di, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
-@@4:	mov	es, word ptr [si]
+@@4:	LOADAT	es
 	shl	di, 1
 	pop	si
 	mov	word ptr es:[di], ax
@@ -2998,7 +3362,7 @@ BUILD_MODULE_TYPES:	push	ax
 	jb	@@3
 	sub	di, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+1*POOL_STEP+PL_SEG
-@@3:	mov	es, word ptr [si]
+@@3:	LOADAT	es
 	shl	di, 1
 	pop	si
 	mov	bx, word ptr es:[di]
@@ -3009,7 +3373,7 @@ BUILD_MODULE_TYPES:	push	ax
 	jb	@@4
 	sub	di, WORD_TABLE_HALF
 	mov	si, TYPE_REF_POOLS+PL_SEG
-@@4:	mov	es, word ptr [si]
+@@4:	LOADAT	es
 	shl	di, 1
 	pop	si
 	mov	word ptr es:[di], bx
@@ -3020,7 +3384,7 @@ BUILD_MODULE_TYPES:	push	ax
 	shl	di, 1
 	shl	di, 1
 	shl	di, 1
-	mov	es, word ptr [di+TYPE_POOL_SEGS]
+	LOADSEG	es, <di+TYPE_POOL_SEGS>
 	pop	di
 	xor	ax, ax
 	mov	al, byte ptr es:[di+TY_KIND]

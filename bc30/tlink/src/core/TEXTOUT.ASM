@@ -6,6 +6,7 @@ PFS_STRING	equ	4	; argument: far pointer to the ASCIZ string, e.g. the formatted
 PDS_STRING	equ	4	; argument of PRINT_DOS_STRING: offset of the string
 
 CODE_BEGIN
+ifndef	IDE
 ; PRINT_DOS_STRING: print the '$'-terminated string at DS:PDS_STRING. Only GP_FAULT_HANDLER calls it, with 2.
 PRINT_DOS_STRING:	push	bp
 	mov	bp, sp
@@ -15,6 +16,7 @@ PRINT_DOS_STRING:	push	bp
 	mov	sp, bp
 	pop	bp
 	ret	2
+endif
 ; WRITE_OUT_OUTPUT: write the output buffer (OUTPUT_BUFFER up to DI) to the map file (handle at
 ; [MAP_FILE_HANDLE], unless FFFFh) and, when [CONSOLE_COPY_FLAG] is 1, to the console too; at most
 ; OUTPUT_BUFFER_SIZE bytes at a time; whatever went past OUTPUT_BUFFER_END is moved back to the start.  DI is left
@@ -35,12 +37,19 @@ WRITE_OUT_OUTPUT:	push	ax
 	mov	bx, word ptr ds:[MAP_FILE_HANDLE]
 	cmp	bx, -1
 	je	@@2
+ifdef	IDE
+	call	FILE_WRITE
+else
 	call	DOS_CALL
-@@2:	cmp	byte ptr ds:[CONSOLE_COPY_FLAG], 1
+endif
+@@2:
+ifndef	IDE
+	cmp	byte ptr ds:[CONSOLE_COPY_FLAG], 1
 	jne	@@3
 	mov	ah, 40h
 	mov	bx, 1
 	call	DOS_CALL
+endif
 @@3:	mov	si, OUTPUT_BUFFER_END
 	mov	cx, di
 	mov	di, OUTPUT_BUFFER
@@ -233,9 +242,11 @@ UNMANGLE_NAME:	push	es
 	push	ax
 	inc	ax
 	push	ax
+ifndef	IDE
 	mov	ax, _DATA
 	mov	ds, ax
-	call	far ptr UNMANGLE
+endif
+	OUTCALL	UNMANGLE
 	mov	ds, word ptr TABLES_SEGMENT
 	push	ds
 	pop	es
@@ -250,7 +261,7 @@ PUT_SYMBOL_NAME:	push	cx
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	cmp	byte ptr es:[si+NM_TEXT], 40h
 	je	@@2
@@ -303,7 +314,7 @@ WRITE_ENTRYS_NAME:	push	cx
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	push	si
 	inc	si
@@ -378,6 +389,45 @@ BEGIN_CONSOLE_COPY:	mov	ds, word ptr TABLES_SEGMENT
 END_CONSOLE:	call	WRITE_OUT_OUTPUT
 	mov	byte ptr ds:[CONSOLE_COPY_FLAG], 0FFh
 	ret
+ifdef	IDE
+; DISPLAY_MESSAGE: give message AX, with CX bytes of arguments on the stack, to the message window of the IDE, with the module
+; that is being read; MESSAGE_KIND says whether it is a warning. It takes the arguments off the stack.
+DISPLAY_MESSAGE:	mov	ds, TABLES_SEGMENT
+	pop	word ptr ds:[MESSAGE_RETURN]
+	add	cx, 2
+	mov	word ptr ds:[MESSAGE_ARGUMENT_BYTES], cx
+	xor	bx, bx
+	mov	cx, bx
+	cmp	word ptr ds:[MESSAGE_IN_MODULE], 0FFFFh
+	je	@@1
+	cmp	word ptr ds:[MESSAGE_IN_MODULE], 2
+	mov	word ptr ds:[MESSAGE_IN_MODULE], 0FFFFh
+	je	@@2
+	mov	si, word ptr ds:[MODULE_NAME]
+	mov	di, MODULE_NAME_TEXT
+	push	di
+	push	ax
+	call	TAKE_NAME
+	pop	ax
+	pop	bx
+	mov	cx, ds
+@@1:	mov	word ptr ss:LINKMODULE, bx
+	mov	word ptr ss:LINKMODULE+2, cx
+@@2:	mov	word ptr ss:MESSAGE_FILE, 0
+	mov	word ptr ss:MESSAGE_FILE+2, 0
+	push	ax
+	cmp	word ptr ds:[MESSAGE_KIND], 1
+	push	ss
+	pop	ds
+	je	@@3
+	OUTCALL	_REPORT_ERROR
+@@4:	mov	ds, TABLES_SEGMENT
+	mov	word ptr ds:[MESSAGE_KIND], 0FFFFh
+	add	sp, word ptr ds:[MESSAGE_ARGUMENT_BYTES]
+	jmp	word ptr ds:[MESSAGE_RETURN]
+@@3:	OUTCALL	_REPORT_WARNING
+	jmp	short @@4
+endif
 ; TAKE_NAME: the name of name entry SI to DI in TLINK's tables (ES is set here) as an ASCIZ string.
 TAKE_NAME:	push	ds
 	mov	es, word ptr TABLES_SEGMENT
@@ -386,7 +436,7 @@ TAKE_NAME:	push	ds
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	ds, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	ds, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	lodsw
 	lodsb
@@ -417,7 +467,7 @@ TAKE_READABLE_NAME:	push	ax
 	shl	si, 1
 	shl	si, 1
 	shl	si, 1
-	mov	es, word ptr [si+NAME_POOL_SEGMENTS]
+	LOADSEG	es, <si+NAME_POOL_SEGMENTS>
 	pop	si
 	cmp	byte ptr es:[si+NM_TEXT], 40h
 	je	@@1
